@@ -64,7 +64,7 @@ Press to call out. A wave of sound spreads through the room, bends around corner
 Short, hand-made rooms that grow from a single empty hall into corridors, pillar halls, serpents and four-room mazes. Each level is one puzzle: find the exit with as few waves as you can.
 
 KEYS, PLATES AND CLOCKS
-Locked doors need a key you have to find by sound. Pressure plates open doors only while you stand on them. Clock doors open and close on a rhythm. Dripping taps, ticking clocks and bells make their own sound in the dark, and every sound they make lights the room around them.
+Locked doors need a key you have to find by sound. Pressure plates open doors, some only for a few seconds. Clock doors open and close on a rhythm. Dripping taps, ticking clocks and bells make their own sound in the dark, and every sound they make lights the room around them.
 
 RED WALLS
 Some walls swallow sound and never echo. You only see them when you call out right next to them, and on some levels touching red ends the run.
