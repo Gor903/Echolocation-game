@@ -10,57 +10,76 @@ safety has to be resubmitted.
 
 ## Basis
 
-Verified against the artifact, not from memory. See
-`docs/publishing/release-build.md` for the commands and their output.
+Checked against the code on 19 Dec 2026 (build 1.0 (9), the first with ads
+and purchases). Re-check against the bundle (`bundletool dump manifest`)
+before each upload.
 
-| Fact | How it was established |
+| Fact | Where |
 | --- | --- |
-| No network code, no `INTERNET`/`ACCESS_NETWORK_STATE` permission | `Assets/Plugins/Android/AndroidManifest.xml` strips both via `tools:node="remove"`; `bundletool dump manifest` on the signed AAB, `grep -c "permission.INTERNET"` → 0, same for `ACCESS_NETWORK_STATE` → 0 |
-| No analytics, crash reporting, ads, or IAP SDK | `Packages/manifest.json` reviewed directly — only Input System, uGUI, test-framework and engine modules (audio/physics2d/ui/etc.) are dependencies; no third-party SDK package present |
-| No identifier of any kind generated or stored | `grep -rn "PlayerPrefs\|SystemInfo.deviceUniqueIdentifier\|Analytics\|Firebase\|AdMob\|Unity.Ads"` across `Assets/Core`, `Assets/Game`, `Assets/Editor` → no matches |
-| No save data, no persisted state | Explicit non-goal in `docs/CONTRACT.md` §7; every run re-randomises the room's objects from a fresh seed, nothing is written to disk between sessions |
-| No purchases | No billing package in `Packages/manifest.json`; `docs/DECISIONS.md` #3 fixes monetisation as free, no ads, no IAP |
-
-The save file holds exactly: nothing — there is no save file. No identifier of any kind is generated or stored, confirmed by the `grep` row above rather than asserted from memory.
+| `INTERNET` and `ACCESS_NETWORK_STATE` are requested | `Assets/Plugins/Android/AndroidManifest.xml`: level packs download from GitHub Pages (`CloudLevels.DefaultBaseUrls`), `ConnectionPrompt` reads reachability |
+| Google Mobile Ads SDK (AdMob) + UMP consent | `Packages/manifest.json` `com.google.ads.mobile` 11.7.0; `Assets/Game/Shop/AdMobAdService.cs`. One rewarded unit, shown only when the player taps WATCH AD. No banners, no interstitials |
+| `com.google.android.gms.permission.AD_ID` | merged in by the ads SDK (play-services-ads-identifier) |
+| Google Play Billing through Unity IAP 5.3.1 | `Assets/Game/Shop/UnityIapPurchaseService.cs`; one-time product per pack (e.g. `pack_41_80`, $0.99) |
+| No analytics, no crash reporting of our own | Unity Analytics, Cloud Diagnostics and Performance Reporting are off in `ProjectSettings/UnityConnectSettings.asset`; no Firebase |
+| What stays on the device | PlayerPrefs: stars per level, chosen level, sound and exit-twinkle settings, unlocked packs and bought products (`LevelSession`, `SoundSettings`, `PackOwnership`); downloaded packs |
+| No account, no sign-in | none in the code |
 
 ## Store listing
 
-- **Category:** Games → Puzzle (closest fit — no built-in "Exploration" or "Simulation" category matches a sound-first listening game better)
-- **Tags:** audio, exploration, relaxing, accessibility
-- **Contains ads:** **No** — no ad SDK is present in `Packages/manifest.json`
-- **In-app purchases:** **No** — no billing package present
-- **Free or paid:** **Free** — `docs/DECISIONS.md` #3; free → paid is not reversible
+- **Category:** Games → Puzzle
+- **Tags:** puzzle, exploration, relaxing, audio
+- **Contains ads:** **Yes** — rewarded ads only, played when the player chooses to unlock a pack
+- **In-app purchases:** **Yes** — level packs, one-time, $0.99 during a pack's first week
+- **Free or paid:** **Free**
 
 ## App access
 
-**All functionality is available without restriction from a clean install — no login, no account, no locked content, no credentials needed.** A reviewer presses Start and reaches gameplay immediately.
-
-> State what a reviewer reaches from a clean install, whether anything
-> starts locked and how it unlocks, and whether credentials must be
-> supplied. Cosmetic unlocks that cost nothing are still "available
-> without special access".
+**All functionality is available without special access.** No login and
+no credentials. Levels 1–40 are open from a clean install (each unlocks
+when the one before is passed). A downloaded level pack is bought during
+its first week, then unlocks with one rewarded ad; with nothing on sale,
+MORE LEVELS shows COMING SOON.
 
 ## Ads
 
-**This app does not contain ads.** No ad SDK is compiled in, and the custom manifest leaves no network path for one to call out over.
+**Yes, the app contains ads.** Google AdMob rewarded video, shown only
+after the player taps WATCH AD to unlock a level pack.
 
-When ads are added, the following all change together: this answer, the
-ads declaration, the advertising-ID declaration, the Data safety form,
-the `INTERNET` permission, and the privacy policy.
+**Advertising ID:** **Yes**, used. Purpose: **Advertising or marketing**
+(and Analytics, Fraud prevention, as the ads SDK does).
 
 ## Data safety
 
-- **Does the app collect user data?** **No**
-- **Does it share data with third parties?** **No**
-- **Encryption in transit:** Not applicable — the app makes no network requests
-- **Deletion on request:** Not applicable — nothing is collected or stored to delete
+All data below is collected by the Google Mobile Ads SDK
+([Google's guidance](https://developers.google.com/admob/android/privacy/play-data-disclosure)).
+The game itself sends nothing about the player anywhere.
 
-Data that never leaves the device and goes away with the app is not
-"collection" in this form's terms. The keys involved are listed under
-Basis above.
+- **Does the app collect or share any of the required user data types?** **Yes**
+- **Is all of the user data encrypted in transit?** **Yes**
+- **Account creation:** the app has no accounts (answer "My app does not allow users to create an account")
+- **Way to request data deletion:** **No** (we hold no data; Google's own controls apply)
 
-Expected result: a Data safety section reading "No data collected" and
-"No data shared".
+| Data type | Collected | Shared | Ephemeral | Required | Purposes |
+| --- | --- | --- | --- | --- | --- |
+| Location → Approximate location (from IP) | Yes | Yes | No | Required | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
+| App activity → App interactions | Yes | Yes | No | Required | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
+| App info and performance → Crash logs | Yes | Yes | No | Required | Analytics, Fraud prevention, security and compliance |
+| App info and performance → Diagnostics | Yes | Yes | No | Required | Analytics, Fraud prevention, security and compliance |
+| Device or other IDs | Yes | Yes | No | Required | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
+
+Not declared, and why:
+
+- **Purchase history / financial info:** payment is handled by Google Play;
+  the app keeps the bought product id on the device only.
+- **Level downloads:** plain file downloads from GitHub Pages with no
+  identifier sent; GitHub sees the IP as any web server does, which is not
+  collection by the app in this form's terms. (If Play review disagrees,
+  this is the line to revisit.)
+
+Expected result on the listing: "Data shared with third parties:
+Location, App activity, App info and performance, Device or other IDs" and
+the same under "Data collected"; "Data is encrypted in transit"; "You
+can't request that data be deleted".
 
 ## Content rating questionnaire
 
@@ -71,11 +90,11 @@ Category: **Game**.
 | --- | --- |
 | Violence, blood, fear | None — no combat, no characters at risk; the dark setting is a game mechanic (echolocation), not a horror theme |
 | Sexual content, nudity | None |
-| Profanity | None — the only text is five UI strings (title, Start, Resume, Quit, the headphones notice) |
+| Profanity | None — UI strings only (`Strings.cs`) |
 | Drugs, alcohol, tobacco | None |
 | Gambling and simulated gambling | None |
-| Real-money purchases | None — free, no IAP |
-| Data sharing, location | None — no network access, no location access |
+| Real-money purchases | Yes — digital purchases (level packs) |
+| Data sharing, location | No location sharing with other users; the ads SDK derives approximate location from IP (declared in Data safety) |
 | User interaction, user-generated content | None — single-player, no chat, no UGC, no multiplayer |
 
 Expected result: **Everyone (PEGI 3 / equivalent)**. The
@@ -86,7 +105,7 @@ rating is not applied until the questionnaire is submitted.
 - **Age groups:** 13–15, 16–17, 18+ (house default, see `ACCOUNT.md`) — 13 and under deliberately excluded
 - **Appeals to children by design:** No
 
-Stark black-and-white abstract palette, no characters, no mascots, no reward loops or collection mechanics aimed at children — the whole design is built around spatial/audio reasoning, not child-oriented engagement. Selecting any under-13 age group would trigger the Families policy and a stricter SDK/ads regime that this build does not need.
+Dark abstract palette (cyan outlines on black), no characters, no mascots, no reward loops or collection mechanics aimed at children — the whole design is built around spatial/audio reasoning, not child-oriented engagement. Selecting any under-13 age group would trigger the Families policy and a stricter SDK/ads regime that this build does not need.
 
 > Draw the reason from the actual art and copy — palette, characters,
 > reward loops, language. Selecting any group under 13 brings the
@@ -97,33 +116,25 @@ Stark black-and-white abstract palette, no characters, no mascots, no reward loo
 
 | Declaration | Answer |
 | --- | --- |
-| Contains ads | No |
-| Advertising ID | **Not used** — `com.google.android.gms.permission.AD_ID` is not in the manifest (`bundletool dump manifest \| grep -c AD_ID` → 0) |
-| Restricted permissions | None requested. The only manifest entry beyond the stripped Unity defaults is `com.gor903.echolocation.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, an Android-Gradle-generated self-permission for a runtime broadcast receiver — not a sensitive/restricted permission. See the Phase 11 dump in `release-build.md` |
+| Contains ads | Yes |
+| Advertising ID | Yes — used for advertising, analytics and fraud prevention by the AdMob SDK |
+| Restricted permissions | None. `INTERNET`, `ACCESS_NETWORK_STATE`, `AD_ID` and the billing permission are normal permissions |
 | Background location | No |
 | Health, finance, government, news | No |
-| Data safety resubmission needed | No, unless scope changes (ads, analytics, network features added later) |
-
-For restricted permissions, point at the Phase 11 permission dump rather
-than asserting it from memory.
 
 ## Privacy policy
 
-- **URL:** `https://echolocation-privacy.gor-beglaryan-rw.workers.dev/` — goes
-  in both **Store listing → Privacy policy** and **App content → Privacy
-  policy**. **Not deployed yet** — see `docs/publishing/privacy/DEPLOY.md`;
-  deploying needs your own `npx wrangler login`, which cannot be done by an
-  agent
-- **Source:** `docs/publishing/privacy/index.html` plus `style.css`,
-  self-contained, no scripts and no external resources, so any static
-  host will serve it
-- **Host:** Cloudflare Workers, project `echolocation-privacy` (same
-  Cloudflare account as the other two games — `ACCOUNT.md`, slug
-  `gor-beglaryan-rw`)
-
-The page must stay reachable after publication. A 404 on the privacy
-policy is grounds for removal, not merely rejection — so a host that
-hands out a URL without an account does not qualify.
+- **URL:** `https://gor903.github.io/Echolocation/privacy/` — in both
+  **Store settings → Privacy policy** and **App content → Privacy policy**,
+  and opened by Settings → PRIVACY in the game when no consent form applies
+  (`AdSettings.PrivacyPolicyUrl`)
+- **Source:** `docs/publishing/privacy/index.html` + `style.css`
+- **Host:** GitHub Pages, published by `.github/workflows/pages.yml` on
+  every push to main that touches `docs/publishing/privacy/` — so a merged
+  edit is live within minutes. Same site as the level packs, free.
+- The old Cloudflare page (`echolocation-privacy.gor-beglaryan-rw.workers.dev`)
+  still shows the Nov 2026 text ("no ads"). Nothing links to it any more;
+  delete it in the Cloudflare dashboard or leave it.
 
 ## Developer contacts
 

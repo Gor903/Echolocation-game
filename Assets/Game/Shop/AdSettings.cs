@@ -24,7 +24,7 @@ namespace EchoLocation.Game
         public const string TestIosAppId = "ca-app-pub-3940256099942544~1458002511";
         public const string TestIosRewardedId = "ca-app-pub-3940256099942544/1712485313";
 
-        public const string PrivacyPolicyUrl = "https://echolocation-privacy.gor-beglaryan-rw.workers.dev/";
+        public const string PrivacyPolicyUrl = "https://gor903.github.io/Echolocation/privacy/";
 
         public string AndroidRewardedPack = TestAndroidRewardedId;
         public string IosRewardedPack = TestIosRewardedId;

@@ -4,6 +4,7 @@
 #   tools/ci_unity.sh tests      EditMode then PlayMode, categories in CI_EXCLUDE left out
 #   tools/ci_unity.sh release    signed .aab through EchoLocation.EditorTools.ReleaseTool.CIBuildRelease
 #   tools/ci_unity.sh apk        one debug-signed APK, to check the Android build (ads, store) compiles and links
+#   tools/ci_unity.sh shots      store screenshots (PlayMode StoreShots) under Xvfb, into .artifacts/store-art/screenshots
 #
 # Every trap this script steps around cost a CI round on Hypnotic Rings; see unity/_shared/CI.md.
 set -uo pipefail
@@ -12,7 +13,7 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_DIR="$PROJECT_ROOT/.logs"
 RESULTS_DIR="$PROJECT_ROOT/.artifacts/tests"
 UNITY_BIN="/opt/unity/Editor/Unity"
-CI_EXCLUDE="${CI_EXCLUDE:-!Endurance;!Device}"
+CI_EXCLUDE="${CI_EXCLUDE:-!Endurance;!Device;!StoreShots}"
 mkdir -p "$LOG_DIR" "$RESULTS_DIR"
 # ArtifactPaths would otherwise write under the container's home, outside the workspace
 export ECHOLOCATION_ARTIFACTS="$PROJECT_ROOT/.artifacts"
@@ -22,8 +23,8 @@ fail() { printf '  FAIL  %s\n' "$*" >&2; }
 
 job="${1:-}"
 case "$job" in
-  tests|release|diag|apk) ;;
-  *) echo "usage: $0 tests | release | diag | apk" >&2; exit 2 ;;
+  tests|release|diag|apk|shots) ;;
+  *) echo "usage: $0 tests | release | diag | apk | shots" >&2; exit 2 ;;
 esac
 
 command -v python3 >/dev/null 2>&1 || { apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null; }
@@ -177,6 +178,28 @@ PY
     return 1
   fi
   ls -l "$ECHOLOCATION_ARTIFACTS"/Build/Echolocation-check.apk
+}
+
+shots() {
+  # Camera.Render needs a real graphics device: a virtual X display and Mesa's software GL, not -nographics.
+  if ! command -v xvfb-run >/dev/null 2>&1; then
+    apt-get update -qq >/dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglu1-mesa >/dev/null
+  fi
+  local out="$ECHOLOCATION_ARTIFACTS/store-art/screenshots"
+  rm -rf "$out"; mkdir -p "$out"
+  rm -f "$RESULTS_DIR/shots.xml"
+  xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY_BIN" -batchmode -projectPath "$PROJECT_ROOT" \
+    -logFile "$LOG_DIR/shots.log" -force-glcore -runTests -testPlatform PlayMode -testCategory StoreShots \
+    -testResults "$RESULTS_DIR/shots.xml"
+  local status=0
+  summarise PlayMode-shots "$RESULTS_DIR/shots.xml" || status=1
+  grep -E "GfxDevice|OpenGL|Renderer:|Version:  " "$LOG_DIR/shots.log" | head -8
+  if [ "$status" -ne 0 ] || [ -z "$(ls "$out" 2>/dev/null)" ]; then
+    grep -vE "^\s*$" "$LOG_DIR/shots.log" | tail -80 | sed 's/^/  | /'
+    status=1
+  fi
+  ls -l "$out"
+  return "$status"
 }
 
 "$job"
