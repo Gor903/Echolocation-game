@@ -4,8 +4,6 @@ name: android build check
 # Gradle libraries) goes through. Nothing is published; the APK is kept 3 days.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-dsgrxw]
 
 permissions:
   contents: read
