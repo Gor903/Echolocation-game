@@ -55,11 +55,13 @@ namespace EchoLocation.Tests
         {
             var listed = new HashSet<string>();
             foreach (var pack in Packs()) listed.UnionWith(pack.Levels);
+            // Files only older builds still download (index.json) count as listed too.
+            foreach (var pack in CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "index.json")), "index.json")) listed.UnionWith(pack.Levels);
             foreach (var path in Directory.GetFiles(CloudDir, "*.json"))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
                 if (id == "index" || id == "packs") continue;
-                Assert.IsTrue(listed.Contains(id), $"cloud/levels/{id}.json is not in packs.json");
+                Assert.IsTrue(listed.Contains(id), $"cloud/levels/{id}.json is not in packs.json or index.json");
             }
         }
 
