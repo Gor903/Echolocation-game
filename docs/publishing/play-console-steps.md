@@ -30,7 +30,7 @@ reach Step 5 fast and polish while the clock runs.
 | Store icon | `store-art/store-icon-512.png` — 512×512 |
 | Feature graphic | `store-art/feature-graphic-1024x500.png` — 1024×500 |
 | Screenshots | `store-art/screenshots/` — 6, 960x540 |
-| Privacy policy | https://echolocation-privacy.gor-beglaryan-rw.workers.dev/ |
+| Privacy policy | https://gor903.github.io/Echolocation/privacy/ |
 | Support email | `gor.beglaryan.rw@gmail.com` |
 
 Build facts the console may ask for, all taken from the artifact:
@@ -110,7 +110,7 @@ Paste the URL into **App content → Privacy policy**. It also goes into
 URL, and the listing one is easy to miss.
 
 ```
-https://echolocation-privacy.gor-beglaryan-rw.workers.dev/
+https://gor903.github.io/Echolocation/privacy/
 ```
 
 The page must stay reachable after publication. A 404 here is grounds
@@ -292,7 +292,7 @@ higher. Bump it with the release script, never by hand.
 
 ## After launch
 
-- Keep https://echolocation-privacy.gor-beglaryan-rw.workers.dev/ alive. A 404 there is grounds for removal.
+- Keep https://gor903.github.io/Echolocation/privacy/ alive. A 404 there is grounds for removal.
 - Re-submit Data safety and the ads declaration the moment ads,
   analytics or leaderboards are added. Today's answers are true because
   of what is *not* in the build.

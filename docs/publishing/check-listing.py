@@ -223,7 +223,8 @@ def check_privacy():
 
         # Self-contained: a web font or CDN script turns a dead host into a
         # broken policy page, and the URL may not 404 after publication.
-        if re.search(r'(src|href)\s*=\s*["\']https?://', html):
+        # Links to other sites are fine; only loaded resources are not.
+        if re.search(r'<(script|img|link|iframe|style)\b[^>]*(src|href)\s*=\s*["\']https?://', html):
             problem(f"{rel} loads an external resource; it must be self-contained")
         else:
             note(f"{rel:34s} self-contained, no external resources")

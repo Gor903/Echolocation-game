@@ -32,9 +32,10 @@ they move.
 
 In `~/Desktop/games/game-artifacts/EchoLocation/` (outside the repo).
 
-- `store-art/store-icon-512.png` — 512×512
-- `store-art/feature-graphic-1024x500.png` — 1024×500
-- `store-art/screenshots/` — 6 frames, 960×540 each
+- `store-art/store-icon-512.png` — 512×512, Sonar palette (`docs/publishing/art/make-store-art.py`)
+- `store-art/feature-graphic-1024x500.png` — 1024×500, same script
+- `store-art/screenshots/` — 1920×1080 frames from the real game, captured in
+  GitHub Actions by the `store screenshots` workflow
 
 ## Default locale — en-US
 
@@ -47,7 +48,7 @@ Echolocation
 ### Short description
 
 ```
-Voice a wave, hear the room, watch what you learned fade from memory.
+Find the exit in total darkness. Send a sound wave and see what echoes back.
 ```
 
 > One line: what the player does, plus the one thing that sets it apart.
@@ -55,23 +56,29 @@ Voice a wave, hear the room, watch what you learned fade from memory.
 ### Full description
 
 ```
-Echolocation is a sound-first exploration game played mostly in the dark.
+Stand in a room you cannot see. Somewhere in the dark is the exit.
 
-Stand in a room you cannot see. Press the voice button. A wave of sound spreads out, bends around corners, and folds back from every wall and object it touches. The instant an echo returns to you, that surface lights up — then slowly fades from memory, the way it would if you were really listening instead of looking.
+Press to call out. A wave of sound spreads through the room, bends around corners and comes back from every wall it touches. The walls your echo reaches light up for a moment, then fade from memory. Remember the shape of the room, call again, and find your way out.
 
-HOW IT PLAYS
-Move with a thumbstick, WASD or a gamepad. Press to voice. Watch the wave ripple outward in real time, weakening with distance and with every bounce. Each room drops its furniture — boxes, tables, a round pillar, a chair, a shelf — in a different spot every time you play, so no two rounds sound the same.
+40 LEVELS
+Short, hand-made rooms that grow from a single empty hall into corridors, pillar halls, serpents and four-room mazes. Each level is one puzzle: find the exit with as few waves as you can.
 
-WHAT STAYS DARK
-Nothing is shown to you that your own echo hasn't earned. A wall hidden behind an object stays dark until its echo finds a way around it. What you remember fades the way real memory does, so standing still and listening again is part of the game, not a chore.
+KEYS, PLATES AND CLOCKS
+Locked doors need a key you have to find by sound. Pressure plates open doors only while you stand on them. Clock doors open and close on a rhythm. Dripping taps, ticking clocks and bells make their own sound in the dark, and every sound they make lights the room around them.
 
-HEADPHONES RECOMMENDED
-Echo direction and distance are rendered around your head, not just left and right. The picture tells you what came back; the sound tells you where it came from.
+RED WALLS
+Some walls swallow sound and never echo. You only see them when you call out right next to them, and on some levels touching red ends the run.
 
-This is an early build, made to answer one question: does listening to a room feel good? There are no goals, levels or collectibles yet — just a room, a voice, and whatever comes back.
+EARN STARS
+Every level rewards a careful listener: the fewer waves you use, the more stars you earn. Replay any level to beat your best.
 
-PRIVACY
-No personal data is collected, no ads, no in-app purchases, no account, and no network access. Full privacy policy linked from the store page.
+MORE LEVELS
+New level packs are added over time and download into the game, with no app update needed. A new pack can be bought during its first week; after that one rewarded ad unlocks it for good. The 40 built-in levels are free.
+
+MADE FOR HEADPHONES
+Echoes are placed around you in stereo, so you can hear where a wall is before you see it.
+
+No account, no sign-in and no ads between levels: an ad plays only when you choose to watch one to unlock a pack. Privacy policy linked below.
 ```
 
 > Shape that has worked twice: what the game is in plain words; how it
@@ -85,7 +92,7 @@ No personal data is collected, no ads, no in-app purchases, no account, and no n
 > well-known game's name through a listing is what triggers impersonation
 > takedowns, and `KEYWORD_CAPS` in `check-listing.py` counts it.
 
-## Release notes — en-US, 1.0 (1)
+## Release notes — en-US, 1.0 (9)
 
 The console presents this field already wrapped in `<en-US>` tags. Paste
 the text between them and leave the tags alone; they are how the console
@@ -97,7 +104,7 @@ app.
 ### Release notes
 
 ```
-First internal testing build. One hand-varied room, randomly furnished, with move and voice controls. No goals or levels yet — this build exists to find out whether listening to a room feels good. Headphones recommended.
+40 levels with keys, pressure plates, clock doors, sound sources and red walls. Earn up to three stars per level by using fewer waves. New level packs can be downloaded from the MORE LEVELS box. Headphones recommended.
 ```
 
 No version number in the text. The console shows it beside the notes
@@ -105,35 +112,30 @@ already, and a number repeated by hand is a number that goes stale.
 
 ## Screenshots
 
-Uploaded in this order:
+1920×1080 landscape (16:9, at least 1080 px, the size Play wants for
+games to be eligible for its larger showcase formats). Uploaded in this order:
 
 | File | What is on the frame |
 | --- | --- |
-| `store_0_start_screen.png` | Start screen — title and the headphones-required notice |
-| `gameplay_1_start.png` | The room in total darkness before the first voice |
-| `gameplay_2_wave_0.15s.png` | The wave 0.15s after voicing — the expanding ring |
-| `gameplay_3_wave_0.6s.png` | 0.6s later — the front folding back off the near wall |
-| `gameplay_4_notch_arc_1.2s.png` | 1.2s later — the wave bending as an arc around the room's inner corner |
-| `gameplay_5_memory_fade_5s.png` | 5s after voicing — revealed surfaces fading back to black |
+| `03_pillar_hall.png` | Level 7: a wave among square pillars, the hall half remembered |
+| `05_the_key.png` | Level 17: the key, the locked door and the room around them |
+| `06_deadly_red.png` | Level 23: red blocks show up only beside the wave |
+| `07_orchestra.png` | Level 39: four sound sources and a clock door |
+| `04_furniture.png` | Level 5: furniture lit by two waves |
+| `08_hotel.png` | Level 22: the hotel corridor |
+| `09_level_complete.png` | Level complete, with stars, over the blurred room |
+| `02_level_select.png` | The 40-level picker with stars |
 
-Captured by code through the editor seams in `CaptureTool.cs`, not
-played by hand. Each frame uses the same forced seed and the debug seams
-(`ForceSeed`, `ForcePlayerAt`, `ForceVoice`, `AdvanceClock`) so every
-position shown is one the rules can actually produce. Regenerate the
-whole set headlessly with
-`-executeMethod EchoLocation.EditorTools.CaptureTool.CIShotSet`.
+`01_start_screen.png` is captured too but not uploaded: store
+screenshots of a title screen sell nothing.
 
-Seeds and timings are defined at the top of `CaptureTool.CIShotSet` —
-edit there, not in the images.
-
-**What the set does not show:** the pause overlay, and any single still
-frame cannot show the binaural audio or the live fade animation — both
-are gameplay-only, described instead in the full description. Store
-screenshots of menus sell nothing.
-
-Editor captures have no status bar, no cutout and no gesture bar. That
-does not violate store rules, and it is not a substitute for the device
-run in Phase 13.
+Captured from the real game by `Assets/Tests/PlayMode/ScreenshotCapture.cs`
+(category `StoreShots`), which `tools/ci_unity.sh shots` runs in GitHub
+Actions under Xvfb with software OpenGL. The `store screenshots` workflow
+runs on a push that changes that file (or by hand) and publishes the PNGs
+as a pre-release asset named `shots-<commit>`. Levels, positions and
+timings are at the top of `ScreenshotCapture.Gameplay`: edit there, not
+in the images. The touch controls are not drawn in editor captures.
 
 ## Additional locales
 

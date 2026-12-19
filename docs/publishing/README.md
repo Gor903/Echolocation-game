@@ -153,17 +153,16 @@ the user's report, not as verification.
 
 ### Monetisation
 
-Free, no in-app purchases, no ads (`../DECISIONS.md` #3). No billing or
-ad SDK is present in `Packages/manifest.json`, so this is a fact about
-the build, not a plan. If ads are added later, six things move together:
-a requires-internet constant, the manifest entry currently stripping
-`INTERNET`, the ads declaration, the advertising-ID declaration, the
-Data safety form, and the privacy policy — moving some but not all of
-them is how a listing ends up lying.
+Since 19 Dec 2026 (build 1.0 (9)): rewarded AdMob ads and Google Play
+Billing for downloadable level packs (`docs/` and project notes:
+paid for a pack's first week, then one ad unlocks it). The 40 built-in
+levels are free. The ads declaration, advertising ID, Data safety and
+privacy policy were all moved together; answers in
+`play-console-answers.md`.
 
 ### Everything else in the console
 
-- Privacy policy hosting — Cloudflare Workers, project echolocation-privacy (not deployed yet - human OAuth step), and it must outlive publication
+- Privacy policy hosting — GitHub Pages, https://gor903.github.io/Echolocation/privacy/, published from `docs/publishing/privacy/` on every merge (pages.yml)
 - Content rating, data safety, target audience — answers in
   `play-console-answers.md`
 - Testing track requirements — read the current rule in the console
@@ -178,8 +177,8 @@ every player.
       `Build/Echolocation-sideload-debugsigned.apk`, rebuilt on 2026-11-30
       from the shipping bundle. Editor captures have no status bar,
       cutout or gesture bar and are not a test
-- [ ] **Put the policy URL in both console fields.** The page is live at
-      https://echolocation-privacy.gor-beglaryan-rw.workers.dev/ (not live yet) — re-verified 2026-11-30. A 404 here after publication
+- [ ] **Put the policy URL in both console fields:**
+      https://gor903.github.io/Echolocation/privacy/ . A 404 here after publication
       is grounds for removal, not just rejection
 - [ ] **Signing key backed up off this machine**
 - [ ] **Closed testing period** — weeks of calendar, and the critical

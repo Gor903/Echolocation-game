@@ -1,13 +1,14 @@
 name: level packs site
 
 # Publishes cloud/ to GitHub Pages, so the game downloads level packs from
-# https://gor903.github.io/Echolocation/levels/ (CloudLevels.DefaultBaseUrls).
+# https://gor903.github.io/Echolocation/levels/ (CloudLevels.DefaultBaseUrls),
+# and the privacy policy to https://gor903.github.io/Echolocation/privacy/ (AdSettings.PrivacyPolicyUrl, Play Console).
 # Needs Settings > Pages > Source: GitHub Actions, set once on github.com.
 
 on:
   push:
     branches: [main]
-    paths: ['cloud/**', '.github/workflows/pages.yml']
+    paths: ['cloud/**', 'docs/publishing/privacy/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -r cloud/levels _site/levels
+          mkdir -p _site/privacy
+          cp docs/publishing/privacy/index.html docs/publishing/privacy/style.css _site/privacy/
           # No Jekyll: serve the JSON files as they are.
           touch _site/.nojekyll
 
