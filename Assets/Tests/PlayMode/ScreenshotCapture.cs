@@ -1,41 +1,39 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.SceneManagement;
+using EchoLocation.Core;
 using EchoLocation.Game;
 
 namespace EchoLocation.Tests
 {
-    // Phase 8 store screenshots. Not a correctness test - a utility that
-    // reuses the PlayMode harness because it is the one play-mode path
-    // confirmed to actually complete under -batchmode on this machine (see
-    // the comment on Editor/CaptureTool.cs). Two capture methods were tried
-    // and rejected before this one, both confirmed on this machine:
-    //  - Camera.Render() into a RenderTexture under -nographics segfaults
-    //    (no real graphics device to render with).
-    //  - ScreenCapture.CaptureScreenshotAsTexture + WaitForEndOfFrame hangs
-    //    indefinitely under -batchmode (a known Unity limitation - batch
-    //    mode does not run the frame pump WaitForEndOfFrame waits on).
-    // What works: Camera.Render() into a RenderTexture, run WITHOUT
-    // -nographics (a real DISPLAY, confirmed present on this machine) so a
-    // real graphics device exists. That path originally missed the UI
-    // because Canvases were Screen Space - Overlay, which composites
-    // straight to the display rather than through the camera - fixed by
-    // switching both scenes to Screen Space - Camera in SceneBuilder.
+    // Store screenshots, not a correctness test. Runs on CI through
+    // `tools/ci_unity.sh shots` (Xvfb + software GL), never under -nographics:
+    //  - Camera.Render() under -nographics has no graphics device and segfaults the editor.
+    //  - ScreenCapture + WaitForEndOfFrame hangs under -batchmode (no frame pump).
+    // So each frame is the main camera rendered into a 1920x1080 texture; the
+    // Canvas is Screen Space - Camera, so the UI comes along.
+    [Category("StoreShots")]
     public class ScreenshotCapture
     {
-        private static string OutDir => ArtifactPaths.Dir("store-art", "screenshots");
+        const int Width = 1920, Height = 1080;
+        const float Step = 1f / 30f;
 
-        // Camera.Render under -nographics (CI) has no graphics device and
-        // segfaults the editor (seen again 18 Dec, once the exit became a
-        // star sprite): only capture where there is a real device.
+        static string OutDir => ArtifactPaths.Dir("store-art", "screenshots");
+
+        RenderTexture _rt;
+        readonly Dictionary<string, int> _savedStars = new Dictionary<string, int>();
+        int _savedIndex;
+
         [SetUp]
-        public void NeedsAGraphicsDevice()
+        public void SetUp()
         {
             Assume.That(SystemInfo.graphicsDeviceType, Is.Not.EqualTo(UnityEngine.Rendering.GraphicsDeviceType.Null),
                 "screenshots need a graphics device (not -nographics)");
+            _rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            _savedIndex = LevelSession.CurrentIndex;
         }
 
         [TearDown]
@@ -43,77 +41,140 @@ namespace EchoLocation.Tests
         {
             ClockDriver.EchoClock.Manual = false;
             LevelSession.ForcedLevelId = null;
+            foreach (var kv in _savedStars)
+            {
+                if (kv.Value > 0) PlayerPrefs.SetInt("levelStars." + kv.Key, kv.Value);
+                else PlayerPrefs.DeleteKey("levelStars." + kv.Key);
+            }
+            _savedStars.Clear();
+            LevelSession.CurrentIndex = _savedIndex;
+            if (Camera.main != null) Camera.main.targetTexture = null;
+            if (_rt != null) { _rt.Release(); Object.Destroy(_rt); }
         }
 
+        // The menu, then LEVEL with the first dozen levels already passed.
         [UnityTest]
-        public IEnumerator CaptureStartScreen()
+        public IEnumerator Menus()
         {
+            GiveStars(12);
             TestScenes.LoadMenu();
-            yield return null;
-            yield return null; // let Awake finish wiring the scene
+            yield return Settle();
+            yield return Shoot("01_start_screen");
 
-            Shoot("store_0_start_screen");
+            var screen = Object.FindFirstObjectByType<StartScreen>();
+            Assume.That(screen, Is.Not.Null);
+            screen.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Settle();
+            yield return Shoot("02_level_select");
         }
 
+        // Each scene: a level, then waves voiced at a few spots; every
+        // wave is followed for `after` seconds on the echo clock.
         [UnityTest]
-        public IEnumerator CaptureGameplaySequence()
+        public IEnumerator Gameplay()
         {
-            LevelSession.ForcedLevelId = "22-hotel";
-            TestScenes.LoadGame();
-            yield return null;
-            yield return null;
-
-            var player = Object.FindFirstObjectByType<PlayerController>();
-            var waveSystem = Object.FindFirstObjectByType<WaveSystem>();
-            Assume.That(player, Is.Not.Null);
-            Assume.That(waveSystem, Is.Not.Null);
-
-            DebugSeams.AdvanceClock(0f); // engage manual clock mode for deterministic timing
-            yield return null;
-            Shoot("gameplay_1_start");
-
-            DebugSeams.ForceVoice(waveSystem, player.transform.position);
-            yield return null;
-            DebugSeams.AdvanceClock(0.15f);
-            yield return null;
-            Shoot("gameplay_2_wave_0.15s");
-
-            DebugSeams.AdvanceClock(0.45f);
-            yield return null;
-            Shoot("gameplay_3_wave_0.6s");
-
-            DebugSeams.AdvanceClock(0.6f);
-            yield return null;
-            Shoot("gameplay_4_notch_arc_1.2s");
-
-            DebugSeams.AdvanceClock(3.8f);
-            yield return null;
-            Shoot("gameplay_5_memory_fade_5s");
+            yield return Scene("03_pillar_hall", "07-pillar-hall",
+                (new Vector2(-6.2f, -3.2f), 1.6f), (new Vector2(-2.8f, -1.1f), 0.55f));
+            yield return Scene("04_furniture", "05-furniture",
+                (new Vector2(-3.5f, -2.8f), 1.4f), (new Vector2(0f, 0.6f), 0.5f));
+            yield return Scene("05_the_key", "17-the-key",
+                (new Vector2(-4f, -2f), 1.5f), (new Vector2(-3.2f, 0.8f), 0.6f));
+            yield return Scene("06_deadly_red", "23-deadly-red",
+                (new Vector2(-4f, -2.2f), 1.2f), (new Vector2(-2.2f, -0.4f), 0.5f));
+            yield return Scene("07_orchestra", "39-orchestra",
+                (new Vector2(-6f, 3f), 1.4f), (new Vector2(-3.5f, 1.8f), 0.6f));
+            yield return Scene("08_hotel", "22-hotel",
+                (new Vector2(-2f, 0f), 1.4f), (new Vector2(4f, 0f), 0.6f));
         }
 
-        private static void Shoot(string name)
+        // Walking onto the exit: the level complete panel over the blurred room.
+        [UnityTest]
+        public IEnumerator LevelComplete()
+        {
+            yield return StartLevel("05-furniture");
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            var waves = Object.FindFirstObjectByType<WaveSystem>();
+            yield return Voice(player, waves, new Vector2(1.5f, 1.2f), 0.6f);
+            var boot = Object.FindFirstObjectByType<GameBootstrap>();
+            DebugSeams.ForcePlayerAt(player, boot.Level.Level.Exit.Center.ToUnity());
+            yield return Settle();
+            yield return Settle();
+            yield return Shoot("09_level_complete");
+        }
+
+        IEnumerator Scene(string shot, string level, params (Vector2 at, float after)[] voices)
+        {
+            yield return StartLevel(level);
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            var waves = Object.FindFirstObjectByType<WaveSystem>();
+            Assume.That(player, Is.Not.Null);
+            Assume.That(waves, Is.Not.Null);
+            foreach (var v in voices)
+                yield return Voice(player, waves, v.at, v.after);
+            yield return Shoot(shot);
+        }
+
+        IEnumerator StartLevel(string id)
+        {
+            LevelSession.ForcedLevelId = id;
+            TestScenes.LoadGame();
+            yield return Settle();
+            DebugSeams.AdvanceClock(0f); // manual echo clock: the same frame every run
+            yield return null;
+        }
+
+        static IEnumerator Voice(PlayerController player, WaveSystem waves, Vector2 at, float after)
+        {
+            DebugSeams.ForcePlayerAt(player, at);
+            yield return null;
+            DebugSeams.ForceVoice(waves, at);
+            for (float t = 0f; t < after; t += Step)
+            {
+                DebugSeams.AdvanceClock(Step);
+                yield return null;
+            }
+        }
+
+        void GiveStars(int levels)
+        {
+            var order = LevelSession.Order;
+            for (int i = 0; i < levels && i < order.Count; i++)
+            {
+                string id = order[i];
+                if (!_savedStars.ContainsKey(id)) _savedStars[id] = LevelSession.BestStars(id);
+                PlayerPrefs.SetInt("levelStars." + id, i % 4 == 2 ? 2 : 3);
+            }
+        }
+
+        // Points the camera at the shot's texture first, so the Canvas lays out at 1920x1080.
+        IEnumerator Settle()
+        {
+            yield return null;
+            yield return null;
+            if (Camera.main != null) Camera.main.targetTexture = _rt;
+            yield return null;
+            yield return null;
+        }
+
+        IEnumerator Shoot(string name)
         {
             var cam = Camera.main;
-            Assert.IsNotNull(cam, $"no main camera found for step {name}");
-
-            var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
-            var prev = cam.targetTexture;
-            cam.targetTexture = rt;
+            Assert.IsNotNull(cam, $"no main camera for {name}");
+            cam.targetTexture = _rt;
+            yield return null;
+            Canvas.ForceUpdateCanvases();
             cam.Render();
 
-            RenderTexture.active = rt;
-            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = _rt;
+            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             tex.Apply();
             RenderTexture.active = null;
-            cam.targetTexture = prev;
-            rt.Release();
 
             Directory.CreateDirectory(OutDir);
             string path = Path.Combine(OutDir, name + ".png");
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Object.Destroy(tex);
-
             TestContext.WriteLine($"ScreenshotCapture wrote {path}");
             Assert.IsTrue(File.Exists(path), $"{path} was not written");
         }

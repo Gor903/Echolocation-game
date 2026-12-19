@@ -50,8 +50,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           ENDURANCE: ${{ inputs.endurance }}
         run: |
-          exclude='!Endurance;!Device'
-          [ "$ENDURANCE" = "true" ] && exclude='!Device'
+          exclude='!Endurance;!Device;!StoreShots'
+          [ "$ENDURANCE" = "true" ] && exclude='!Device;!StoreShots'
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e CI_EXCLUDE="$exclude" \
