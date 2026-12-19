@@ -20,7 +20,10 @@
 //   "version" so their game fetches it again.
 // - "format" is the world file format the pack needs; older games leave it
 //   alone and say "Update the game".
-// index.json is the list builds from before paid packs read; leave it as it is.
+// index.json is the list builds from before paid packs read; leave it as it is
+// (41-43 stay in this folder for those builds only).
+// Gor (19 Dec): the game has 1-40 for now; 41-80 comes later, maybe after
+// release. Give it its levels and a "release" day when it is ready.
 // CloudLevelFileTests checks every file here like the shipped levels.
 {
   "format": 1,
@@ -31,13 +34,8 @@
       "version": 1,
       "format": 1,
       "size": 40,
-      "release": "2026-12-19",
       "product": "pack_41_80",
-      "levels": [
-        "41-mirror-key",
-        "42-clock-and-red",
-        "43-drip-plate"
-      ]
+      "levels": []
     },
     {
       "id": "pack-81-120",
