@@ -3,6 +3,7 @@
     "rootNamespace": "EchoLocation.Tests",
     "references": [
         "EchoLocation.Core",
+        "EchoLocation.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
