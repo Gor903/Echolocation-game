@@ -105,6 +105,16 @@ tests() {
   return "$status"
 }
 
+# Writes play-services-ads and UMP into mainTemplate.gradle; a build without them still succeeds and ships no ads.
+resolve_android() {
+  unity resolve-android -buildTarget Android -executeMethod EchoLocation.EditorTools.AndroidAdsDependencies.CIResolve || {
+    fail "Android dependency resolution failed"
+    grep -E "RESOLVE|\[GoogleMobileAds\]|Exception" "$LOG_DIR/resolve-android.log" | tail -20
+    return 1
+  }
+  say "Android dependencies resolved"
+}
+
 release() {
   if grep -q '"com.unity.pipeline"' "$PROJECT_ROOT/Packages/manifest.json"; then
     python3 - "$PROJECT_ROOT/Packages/manifest.json" <<'PY'
@@ -127,11 +137,15 @@ PY
   cp "$ECHOLOCATION_KEYSTORE" "$ks" && chmod 600 "$ks" || { fail "could not copy the upload key"; return 1; }
   export ECHOLOCATION_KEYSTORE="$ks"
 
-  unity build-release -executeMethod EchoLocation.EditorTools.ReleaseTool.CIBuildRelease
+  resolve_android || return 1
+  # -buildTarget Android compiles GMA's #if UNITY_ANDROID editor steps; without it the bundle ships without ads.
+  unity build-release -buildTarget Android -executeMethod EchoLocation.EditorTools.ReleaseTool.CIBuildRelease
+  local build_status=$?
+  grep -E "Echolocation release|BUNDLE CHECK|release preflight" "$LOG_DIR/build-release.log" | tail -20
   local aab
-  aab=$(ls "$ECHOLOCATION_ARTIFACTS"/Build/Echolocation-*.aab 2>/dev/null | grep -v UNSIGNED | head -1)
-  if [ -z "$aab" ]; then
-    fail "no signed bundle produced"
+  aab=$(ls "$ECHOLOCATION_ARTIFACTS"/Build/Echolocation-*.aab 2>/dev/null | grep -v -e UNSIGNED -e FAILED-CHECK | head -1)
+  if [ "$build_status" -ne 0 ] || [ -z "$aab" ]; then
+    fail "no valid signed bundle produced (unity exit $build_status)"
     grep -E "error CS|Exception|preflight|BUILD|Build FAILED|Unable to sign" "$LOG_DIR/build-release.log" | tail -40
     return 1
   fi
@@ -171,7 +185,8 @@ with open(path, "w") as f:
     json.dump(manifest, f, indent=2)
     f.write("\n")
 PY
-  unity build-apk -executeMethod EchoLocation.EditorTools.DiagBuild.CIBuildCheckApk
+  resolve_android || return 1
+  unity build-apk -buildTarget Android -executeMethod EchoLocation.EditorTools.DiagBuild.CIBuildCheckApk
   if ! ls "$ECHOLOCATION_ARTIFACTS"/Build/Echolocation-check.apk >/dev/null 2>&1; then
     fail "check apk missing"
     grep -E "error CS|Exception|DiagBuild|Build FAILED|FAILURE|What went wrong" -A3 "$LOG_DIR/build-apk.log" | tail -60

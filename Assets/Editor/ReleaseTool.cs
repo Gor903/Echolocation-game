@@ -188,6 +188,12 @@ namespace EchoLocation.EditorTools
             double megabytes = new FileInfo(path).Length / (1024.0 * 1024.0);
             Debug.Log($"Echolocation release: built {path}, {megabytes:F1} MB, {summary.totalTime.TotalMinutes:F1} min, signed={signed}");
 
+            if (!CheckBundle(path))
+            {
+                Fail("the bundle was built without the ads SDK, its app id or billing; renamed -FAILED-CHECK so it is never uploaded");
+                return;
+            }
+
             if (!signed)
             {
                 Debug.LogWarning($"Echolocation release: UNSIGNED - set {ReleaseEnvKeystore}/{ReleaseEnvKeystorePass}/{ReleaseEnvAlias}/{ReleaseEnvAliasPass} and rebuild before this ever reaches Console.");
@@ -377,6 +383,8 @@ namespace EchoLocation.EditorTools
                 problems.Add($"AdMob IDs are not set: {string.Join(", ", AdSettings.AndroidVars)} must all be in the environment (GitHub secrets)");
             }
 
+            problems.AddRange(VerifyAdsBuildSteps());
+
             var scenes = EditorBuildSettings.scenes;
             if (scenes.Length != 1 || !scenes[0].path.EndsWith("Game.unity"))
             {
@@ -398,6 +406,44 @@ namespace EchoLocation.EditorTools
             }
 
             return problems;
+        }
+
+        // GMA's manifest and gradle steps are #if UNITY_ANDROID, so an editor launched for another target skips them silently.
+        private static IEnumerable<string> VerifyAdsBuildSteps()
+        {
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                yield return $"editor scripts are compiled for {EditorUserBuildSettings.activeBuildTarget}; launch Unity with -buildTarget Android";
+
+            if (Type.GetType("GoogleMobileAds.Editor.ManifestProcessor, GoogleMobileAds.Editor") == null)
+                yield return "GMA Android build steps are not compiled; the bundle would ship without the ads app id";
+
+            if (!File.Exists(AndroidAdsDependencies.MainTemplatePath))
+                yield return $"{AndroidAdsDependencies.MainTemplatePath} is missing; the ads libraries would not be in the bundle";
+            else
+            {
+                List<string> missing = AndroidAdsDependencies.MissingArtifacts(File.ReadAllText(AndroidAdsDependencies.MainTemplatePath));
+                if (missing.Count > 0)
+                    yield return $"{AndroidAdsDependencies.MainTemplatePath} lacks {string.Join(", ", missing)}";
+            }
+        }
+
+        // An unreadable bundle fails closed, and a failed one is renamed so nobody uploads it.
+        private static bool CheckBundle(string path)
+        {
+            List<string> problems;
+            try { problems = AabCheck.Problems(path); }
+            catch (Exception e) { problems = new List<string> { $"bundle could not be read: {e.GetType().Name}" }; }
+            if (problems.Count == 0)
+            {
+                Debug.Log("Echolocation release: BUNDLE CHECK OK");
+                return true;
+            }
+
+            foreach (string p in problems) Debug.LogError($"Echolocation release: BUNDLE CHECK: {p}");
+            string failed = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "-FAILED-CHECK.aab");
+            if (File.Exists(failed)) File.Delete(failed);
+            if (File.Exists(path)) File.Move(path, failed);
+            return false;
         }
 
         private static bool ApplyReleaseSigning(out string problem)
