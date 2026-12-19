@@ -74,17 +74,17 @@ namespace EchoLocation.Tests
         public IEnumerator Gameplay()
         {
             yield return Scene("03_pillar_hall", "07-pillar-hall",
-                (new Vector2(-6.2f, -3.2f), 1.6f), (new Vector2(-2.8f, -1.1f), 0.55f));
+                (new Vector2(-6.2f, -3.2f), 0.5f), (new Vector2(-2.8f, -1.1f), 0.45f), (new Vector2(0f, 1.1f), 0.5f));
             yield return Scene("04_furniture", "05-furniture",
-                (new Vector2(-3.5f, -2.8f), 1.4f), (new Vector2(0f, 0.6f), 0.5f));
+                (new Vector2(-3.5f, -2.8f), 0.5f), (new Vector2(-0.6f, 0.2f), 0.45f), (new Vector2(2.6f, 0.4f), 0.5f));
             yield return Scene("05_the_key", "17-the-key",
-                (new Vector2(-4f, -2f), 1.5f), (new Vector2(-3.2f, 0.8f), 0.6f));
+                (new Vector2(-4f, -2f), 0.5f), (new Vector2(-3.2f, 0.8f), 0.45f), (new Vector2(-0.5f, 1.8f), 0.5f));
             yield return Scene("06_deadly_red", "23-deadly-red",
-                (new Vector2(-4f, -2.2f), 1.2f), (new Vector2(-2.2f, -0.4f), 0.5f));
+                (new Vector2(-4f, -2.2f), 0.5f), (new Vector2(-2.2f, -0.4f), 0.45f), (new Vector2(-1.6f, 1.9f), 0.5f));
             yield return Scene("07_orchestra", "39-orchestra",
-                (new Vector2(-6f, 3f), 1.4f), (new Vector2(-3.5f, 1.8f), 0.6f));
+                (new Vector2(-6f, 3f), 0.5f), (new Vector2(-3.5f, 1.8f), 0.45f), (new Vector2(-1.2f, 0f), 0.5f));
             yield return Scene("08_hotel", "22-hotel",
-                (new Vector2(-2f, 0f), 1.4f), (new Vector2(4f, 0f), 0.6f));
+                (new Vector2(-2f, 0f), 0.5f), (new Vector2(2f, 0f), 0.45f), (new Vector2(5.5f, 0f), 0.5f));
         }
 
         // Walking onto the exit: the level complete panel over the blurred room.
@@ -128,6 +128,9 @@ namespace EchoLocation.Tests
             DebugSeams.ForcePlayerAt(player, at);
             yield return null;
             DebugSeams.ForceVoice(waves, at);
+            // As a real press does: counts the wave and lights the exit, keys and plates.
+            var boot = Object.FindFirstObjectByType<GameBootstrap>();
+            if (boot != null && boot.Level != null) boot.Level.OnWave(at);
             for (float t = 0f; t < after; t += Step)
             {
                 DebugSeams.AdvanceClock(Step);
