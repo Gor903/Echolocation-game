@@ -56,7 +56,7 @@ namespace EchoLocation.Game
         {
             if (!started || loadingRewarded.Contains(placement) || rewarded.ContainsKey(placement)) return;
             loadingRewarded.Add(placement);
-            RewardedAd.Load(settings.RewardedId(placement), new AdRequest(), (ad, error) => OnMain(() =>
+            RewardedAd.Load(settings.RewardedId(placement, CloudLevels.TestMode), new AdRequest(), (ad, error) => OnMain(() =>
             {
                 loadingRewarded.Remove(placement);
                 if (error != null) Debug.LogWarning($"Rewarded ad for {placement} failed to load: {error.GetMessage()}");
