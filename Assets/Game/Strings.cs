@@ -63,6 +63,7 @@ namespace EchoLocation.Game
         WaveCounterLimit,
         OutOfWaves,
         OutOfWavesOnLevel,
+        QuitGame,
         PackFree,
         PackAfterPrevious,
         BuyPack,
@@ -180,6 +181,8 @@ namespace EchoLocation.Game
             { StringKey.OutOfWaves, "Out of waves" },
             // {0} waves allowed, {1} level number.
             { StringKey.OutOfWavesOnLevel, "All {0} waves used · Level {1:00}" },
+            // Start menu: closes the game (not shown on iOS).
+            { StringKey.QuitGame, "Quit" },
         };
 
         private static readonly Dictionary<SystemLanguage, Dictionary<StringKey, string>> ByLanguage = new()
