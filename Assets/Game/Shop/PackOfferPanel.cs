@@ -94,7 +94,8 @@ namespace EchoLocation.Game
         {
             if (this == null || _busy) return;
             var packs = CloudLevels.NotInstalled();
-            int levelsBefore = LevelSession.Count;
+            var remote = new List<CloudPack>(CloudLevels.Remote);
+            int shipped = LevelSession.ShippedOrder.Count;
             for (int i = 0; i < _lines.Count; i++)
             {
                 if (i >= packs.Count)
@@ -105,8 +106,8 @@ namespace EchoLocation.Game
                 var pack = packs[i];
                 var state = CloudLevels.StateOf(pack);
                 string status = i == 0 || state == PackState.Upcoming ? StatusText(pack, state) : Strings.Get(StringKey.PackAfterPrevious);
-                _lines[i].text = SonarStyle.Caps(Strings.Format(StringKey.PackLevels, PackAccess.RangeLabel(levelsBefore, pack)) + " · " + status);
-                levelsBefore += Math.Max(pack.Levels.Count, pack.Size);
+                string range = PackAccess.RangeLabelAt(shipped, remote, pack.Id) ?? PackAccess.RangeLabel(LevelSession.Count, pack);
+                _lines[i].text = SonarStyle.Caps(Strings.Format(StringKey.PackLevels, range) + " · " + status);
             }
 
             _next = packs.Count > 0 ? packs[0] : null;

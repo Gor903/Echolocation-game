@@ -131,5 +131,22 @@ namespace EchoLocation.Tests
             Assert.AreEqual("41-80", PackAccess.RangeLabel(40, Paid("41-a", "42-b")));
             Assert.AreEqual("41-41", PackAccess.RangeLabel(40, new CloudPack { Id = "x" }));
         }
+
+        // Gor (20 Dec): packs are always 41-80, 81-120..., even when the
+        // phone already holds a few early levels of 41-80 (41-43).
+        [Test]
+        public void RangeLabelAt_FollowsThePackOrder_NotTheLevelsOnThePhone()
+        {
+            var remote = new List<CloudPack>
+            {
+                new CloudPack { Id = "pack-41-80", Size = 40 },
+                new CloudPack { Id = "pack-81-120", Size = 40 },
+                new CloudPack { Id = "pack-121-160", Size = 40 },
+            };
+            Assert.AreEqual("41-80", PackAccess.RangeLabelAt(40, remote, "pack-41-80"));
+            Assert.AreEqual("81-120", PackAccess.RangeLabelAt(40, remote, "pack-81-120"));
+            Assert.AreEqual("121-160", PackAccess.RangeLabelAt(40, remote, "pack-121-160"));
+            Assert.IsNull(PackAccess.RangeLabelAt(40, remote, "nope"));
+        }
     }
 }
