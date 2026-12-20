@@ -100,8 +100,61 @@ that from where the player sends a wave never lights.
 }
 ```
 
-Shapes: keep objects square or polygonal. Round objects only reveal as a
-faceted outline, so don't use them (Gor, 17 Dec).
+## Shapes (format 2)
+
+Rooms don't have to be square (Gor, 20 Dec). Any list of corners works
+(triangles, hexagons, odd outlines), and format 2 adds round and regular
+shapes. A file that uses `circle`, `sides`, `arc` or `waveLimit` must start
+with `"format": 2`, so older games skip it and say "Update the game"; a
+downloaded pack with such a level needs `"format": 2` too.
+
+```jsonc
+// The whole room as one shape ("type" sets every wall's type):
+"room": { "circle": 6, "at": [0, 0] },
+"room": { "sides": 6, "radius": 5, "at": [0, 0], "turn": 90, "type": 0.5 },
+//   sides 3..24; "turn" (degrees, default 90) points the first corner,
+//   so 90 puts a triangle's tip at the top; 22.5 gives an octagon flat
+//   sides at the top, bottom and sides.
+
+// Curves inside a list of corners: an arc of wall, degrees from +x,
+// counter-clockwise when "to" > "from". Arcs that meet join up.
+"room": [
+  { "arc": [0, 0], "radius": 7, "from": -90, "to": 90 },
+  { "arc": [0, 0], "radius": 7, "from": 90, "to": 270, "type": "silent" }
+],
+"room": [[0, -3], { "arc": [0, 0], "radius": 3, "from": -90, "to": 90 }, [0, 3]],
+
+// Objects and doors: a round one, a regular one, or a curved wall
+// ("width" default 0.2, turning less than 360 degrees).
+{ "kind": "pillar", "circle": 0.4, "at": [3, 0] },
+{ "kind": "box", "sides": 3, "radius": 0.5, "at": [1, 1] },
+{ "kind": "wall", "arc": [0, 0], "radius": 4.3, "from": 110, "to": 430 },
+// A door that fills the gap in that curved wall (1 degree into each end):
+{ "arc": [0, 0], "radius": 4.3, "width": 0.16, "from": 69, "to": 111, "plate": "p" }
+```
+
+Round things must look perfectly round (Gor, 17 Dec), so a circle is traced
+with enough short walls that none strays more than 5 mm from the true circle
+(`Core/Shapes.cs`), about half a pixel at the game's zoom. The old 16-sided
+pillar looked faceted; don't hand-write round shapes as a few corners.
+
+## Boss levels (format 2)
+
+Every tenth level (10, 20, 30, 40, and 50, 60... in downloaded packs) is a
+boss (Gor, 20 Dec): a harder map in an odd shape that uses everything from
+its pack, and a wave limit:
+
+```jsonc
+"waveLimit": 14,   // waves in all; stars.two must fit inside it
+"hint": "Boss: 14 waves, no more. ..."   // tests want "Boss:" and the number
+```
+
+The wave counter shows `WAVES 03 / 14` (red for the last two), the title and
+HUD say BOSS in red, and the level select tile has a red BOSS tag. Pressing
+with no waves left loses the level: SIGNAL LOST / OUT OF WAVES, TRY AGAIN.
+`LevelFileTests` checks that exactly every tenth level has a `waveLimit`, and
+that every pack has at least two rooms that are not square-cornered, bosses
+included.
 
 To wall off part of a room with a doorway, put the dividing wall in the room
 outline itself (see `17-the-key.json`) rather than as wall objects, so there
@@ -115,7 +168,9 @@ ids never change (`RoomBuilder.SetDoorOpen`).
 
 ## Shipped levels
 
-Forty levels in four packs of ten (Gor, 18 Dec). Each file's top comment
+Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old
+names when a level is redesigned (stars are saved by file name), so
+`10-four-rooms` is now the Round maze boss. Each file's top comment
 says what it teaches. `LevelFileTests.FortyLevels_InFourPacks` keeps the
 packs honest (no red before 21, no sounds before 31, and so on).
 
@@ -127,44 +182,44 @@ packs honest (no red before 21, no sounds before 31, and so on).
 | 3 | `03-around-the-corner` | Around the corner |
 | 4 | `04-zigzag` | Zigzag |
 | 5 | `05-furniture` | Furniture |
-| 6 | `06-soft-walls` | Soft walls |
+| 6 | `06-soft-walls` | Soft walls (hexagon) |
 | 7 | `07-pillar-hall` | Pillar hall |
 | 8 | `08-two-doorways` | Two doorways |
 | 9 | `09-serpent` | Serpent |
-| 10 | `10-four-rooms` | Four rooms |
+| 10 | `10-four-rooms` | **Boss:** Round maze (14 waves) |
 | | **11-20: plates, keys and doors** | |
 | 11 | `11-pressure-plate` | Pressure plate |
 | 12 | `12-hidden-plate` | Hidden plate |
-| 13 | `13-two-plates` | Two plates |
+| 13 | `13-two-plates` | Two plates (triangle) |
 | 14 | `14-hurry` | Hurry |
 | 15 | `15-pick-a-plate` | Pick a plate |
 | 16 | `16-long-run` | Long run |
 | 17 | `17-the-key` | The key |
 | 18 | `18-plate-then-key` | Plate, then key |
 | 19 | `19-quick-key` | Quick key |
-| 20 | `20-locked-hotel` | Locked hotel |
+| 20 | `20-locked-hotel` | **Boss:** Locked rotunda (14 waves) |
 | | **21-30: red walls** (deadly in all of them) | |
 | 21 | `21-red-walls` | Red walls |
 | 22 | `22-hotel` | The hotel |
 | 23 | `23-deadly-red` | Deadly red |
 | 24 | `24-slalom` | Slalom |
-| 25 | `25-red-pillars` | Red pillars |
+| 25 | `25-red-pillars` | Red pillars (round hall) |
 | 26 | `26-red-plate` | Red plate |
 | 27 | `27-red-key` | Red key |
 | 28 | `28-red-run` | Red run |
 | 29 | `29-red-serpent` | Red serpent |
-| 30 | `30-red-hotel` | Red hotel |
+| 30 | `30-red-hotel` | **Boss:** Red spiral (14 waves) |
 | | **31-40: sounds on a beat** (sound sources, clock doors) | |
 | 31 | `31-dripping-tap` | Dripping tap |
 | 32 | `32-follow-the-drips` | Follow the drips |
 | 33 | `33-clock-door` | Clock door |
 | 34 | `34-ticking-danger` | Ticking danger |
 | 35 | `35-two-clocks` | Two clocks |
-| 36 | `36-dark-hall` | Dark hall |
+| 36 | `36-dark-hall` | Dark hall (round) |
 | 37 | `37-bell-and-plate` | Bell and plate |
 | 38 | `38-red-rhythm` | Red rhythm |
 | 39 | `39-orchestra` | Orchestra |
-| 40 | `40-last-echo` | Last echo |
+| 40 | `40-last-echo` | **Boss:** Last echo (16 waves) |
 
 ## Downloaded level packs (41 and on)
 

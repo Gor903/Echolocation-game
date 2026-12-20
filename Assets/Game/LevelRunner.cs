@@ -61,6 +61,12 @@ namespace EchoLocation.Game
         private float _startedAt;
 
         public int WavesUsed { get; private set; }
+        // Why the level was lost (red, or no waves left on a boss level).
+        public enum LossReason { None, TouchedRed, OutOfWaves }
+        public LossReason Loss { get; private set; }
+        // Boss level: every tenth (Core.Boss), or any level with a wave
+        // limit when it is played on its own (tests, forced level).
+        public bool IsBoss { get; private set; }
         public bool Completed { get; private set; }
         public bool Dead => _diedAt >= 0f;
         public int KeysHeld => _keysHeld.Count;
@@ -111,6 +117,10 @@ namespace EchoLocation.Game
             _sfx.playOnAwake = false;
             _sfx.spatialBlend = 0f;
             _startedAt = Time.unscaledTime;
+            {
+                int n = LevelSession.ForcedLevelId == null ? LevelSession.CurrentIndex + 1 : 0;
+                IsBoss = Boss.IsBossLevel(n) || (n == 0 && level.HasWaveLimit);
+            }
 
             _uiRoot = pause != null && pause.panel != null ? pause.panel.transform.parent as RectTransform : null;
             if (_uiRoot == null) return; // no UI in this scene (tests)
@@ -121,12 +131,18 @@ namespace EchoLocation.Game
             _hudLevel = SonarStyle.MakeText(_uiRoot, "HudLevel", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(1000f, 50f), TextAnchor.MiddleLeft);
             SonarStyle.Label(_hudLevel, SonarStyle.LabelFontSize, SonarStyle.Ink);
             _hudLevel.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.HudLevel, number, level.Name) : level.Name);
+            if (IsBoss)
+            {
+                _hudLevel.text = SonarStyle.Caps(Strings.Get(StringKey.BossTag)) + " · " + _hudLevel.text;
+                _hudLevel.color = SonarStyle.Red;
+            }
             PerfReadout.Attach(_hudLevel, _uiRoot);
             _waveCounter = SonarStyle.MakeText(_uiRoot, "WaveCounter", new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(500f, 50f));
             SonarStyle.Label(_waveCounter, SonarStyle.LabelFontSize, SonarStyle.Echo);
             _title = SonarStyle.MakeText(_uiRoot, "LevelTitle", new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1600f, 90f));
             SonarStyle.Title(_title, 56, SonarStyle.Ink, 0.3f);
-            _title.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.LevelTitle, number, level.Name) : level.Name);
+            _title.text = SonarStyle.Caps(number > 0 ? Strings.Format(IsBoss ? StringKey.BossTitle : StringKey.LevelTitle, number, level.Name) : level.Name);
+            if (IsBoss) _title.color = SonarStyle.Red;
             _hint = SonarStyle.MakeText(_uiRoot, "LevelHint", new Vector2(0.5f, 1f), new Vector2(0f, -265f), new Vector2(1600f, 60f));
             SonarStyle.Label(_hint, 30, SonarStyle.Muted, 0f);
             _hint.text = level.Hint;
@@ -161,6 +177,16 @@ namespace EchoLocation.Game
                 });
                 pause.AddRestart(restart);
             }
+        }
+
+        // Asked before each voice press goes out. On a boss level with every
+        // wave used, the press loses the level instead (OUT OF WAVES).
+        public bool AllowWave()
+        {
+            if (Completed || Dead) return false;
+            if (Boss.CanSendWave(WavesUsed, _level.WaveLimit)) return true;
+            Die(LossReason.OutOfWaves);
+            return false;
         }
 
         // One per voice press, counted when the wave actually goes out.
@@ -213,7 +239,7 @@ namespace EchoLocation.Game
             UpdateTimedDoors(pos);
             if (_level.RedKills && TouchingRed(pos))
             {
-                Die();
+                Die(LossReason.TouchedRed);
                 return;
             }
             if (_level.Exit.Contains(pos)) Complete();
@@ -351,12 +377,13 @@ namespace EchoLocation.Game
             return false;
         }
 
-        private void Die()
+        private void Die(LossReason reason)
         {
+            Loss = reason;
             _diedAt = Time.unscaledTime;
-            _player.enabled = false;
+            if (_player != null) _player.enabled = false;
             Play(Sfx.Death);
-            Debug.Log($"Level {_level.Id}: touched red");
+            Debug.Log(reason == LossReason.OutOfWaves ? $"Level {_level.Id}: out of waves" : $"Level {_level.Id}: touched red");
         }
 
         private static float DistanceToLoop(Vec2[] loop, Vec2 p)
@@ -443,11 +470,15 @@ namespace EchoLocation.Game
             label.text = SonarStyle.Caps(Strings.Get(StringKey.SignalLost));
             var title = SonarStyle.MakeText(panel, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1600f, 110f));
             SonarStyle.Title(title, 70, SonarStyle.Red);
-            title.text = SonarStyle.Caps(Strings.Get(StringKey.RedIsDeadly));
+            bool outOfWaves = Loss == LossReason.OutOfWaves;
+            title.text = SonarStyle.Caps(Strings.Get(outOfWaves ? StringKey.OutOfWaves : StringKey.RedIsDeadly));
             int number = LevelSession.ForcedLevelId == null ? LevelSession.CurrentIndex + 1 : 0;
             var detail = SonarStyle.MakeText(panel, "Detail", new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(1600f, 50f));
             SonarStyle.Label(detail, SonarStyle.LabelFontSize, SonarStyle.Muted);
-            detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.TouchedRedOnLevel, number) : Strings.Get(StringKey.TouchedRed));
+            if (outOfWaves)
+                detail.text = SonarStyle.Caps(Strings.Format(StringKey.OutOfWavesOnLevel, _level.WaveLimit, number));
+            else
+                detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.TouchedRedOnLevel, number) : Strings.Get(StringKey.TouchedRed));
 
             var retry = CloneButton(_pause.resumeButton, panel);
             SonarStyle.StyleButton(retry, SonarStyle.Kind.Danger, Strings.Get(StringKey.TryAgain), 455f, new Vector2(-211f, -160f));
@@ -563,7 +594,19 @@ namespace EchoLocation.Game
 
         private void RefreshCounter()
         {
-            if (_waveCounter != null) _waveCounter.text = Strings.Format(StringKey.WaveCounter, WavesUsed);
+            if (_waveCounter != null)
+            {
+                if (_level.HasWaveLimit)
+                {
+                    _waveCounter.text = Strings.Format(StringKey.WaveCounterLimit, WavesUsed, _level.WaveLimit);
+                    // Red for the last two waves.
+                    _waveCounter.color = Boss.WavesLeft(WavesUsed, _level.WaveLimit) <= 2 ? SonarStyle.Red : SonarStyle.Echo;
+                }
+                else
+                {
+                    _waveCounter.text = Strings.Format(StringKey.WaveCounter, WavesUsed);
+                }
+            }
             if (_keyCounter != null) _keyCounter.text = Strings.Format(StringKey.KeyCounter, _keysHeld.Count, _level.Keys.Count);
         }
 

@@ -189,6 +189,17 @@ namespace EchoLocation.Game
                 label.rectTransform.offsetMax = new Vector2(0f, -6f);
             }
 
+            // Every tenth level is a boss (Core.Boss): a small red BOSS tag
+            // along the tile's top edge.
+            if (Boss.IsBossLevel(index + 1))
+            {
+                var tag = SonarStyle.MakeText(rect, "BossTag", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(TileSize, 24f));
+                SonarStyle.Label(tag, 18, state == LevelState.Locked
+                    ? new Color(SonarStyle.Red.r, SonarStyle.Red.g, SonarStyle.Red.b, 0.45f) : SonarStyle.Red);
+                tag.text = SonarStyle.Caps(Strings.Get(StringKey.BossTag));
+                tag.raycastTarget = false;
+            }
+
             switch (state)
             {
                 case LevelState.Passed:

@@ -13,7 +13,7 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_DIR="$PROJECT_ROOT/.logs"
 RESULTS_DIR="$PROJECT_ROOT/.artifacts/tests"
 UNITY_BIN="/opt/unity/Editor/Unity"
-CI_EXCLUDE="${CI_EXCLUDE:-!Endurance;!Device;!StoreShots}"
+CI_EXCLUDE="${CI_EXCLUDE:-!Endurance;!Device;!StoreShots;!LevelShots}"
 mkdir -p "$LOG_DIR" "$RESULTS_DIR"
 # ArtifactPaths would otherwise write under the container's home, outside the workspace
 export ECHOLOCATION_ARTIFACTS="$PROJECT_ROOT/.artifacts"
@@ -200,11 +200,15 @@ shots() {
   if ! command -v xvfb-run >/dev/null 2>&1; then
     apt-get update -qq >/dev/null && apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglu1-mesa >/dev/null
   fi
+  # SHOTS_CATEGORY=LevelShots: pictures of levels to check by eye (LevelShots.cs),
+  # kept apart from the store screenshots.
+  local category="${SHOTS_CATEGORY:-StoreShots}"
   local out="$ECHOLOCATION_ARTIFACTS/store-art/screenshots"
+  [ "$category" = "LevelShots" ] && out="$ECHOLOCATION_ARTIFACTS/store-art/level-shots"
   rm -rf "$out"; mkdir -p "$out"
   rm -f "$RESULTS_DIR/shots.xml"
   xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY_BIN" -batchmode -projectPath "$PROJECT_ROOT" \
-    -logFile "$LOG_DIR/shots.log" -force-glcore -runTests -testPlatform PlayMode -testCategory StoreShots \
+    -logFile "$LOG_DIR/shots.log" -force-glcore -runTests -testPlatform PlayMode -testCategory "$category" \
     -testResults "$RESULTS_DIR/shots.xml"
   local status=0
   summarise PlayMode-shots "$RESULTS_DIR/shots.xml" || status=1

@@ -178,6 +178,54 @@ namespace EchoLocation.Tests
             }
         }
 
+        // Gor (20 Dec): every tenth level is a boss with a wave limit, and
+        // only those; its stars must be reachable inside the limit.
+        [Test]
+        public void EveryTenthLevel_IsABoss_WithAWaveLimit()
+        {
+            var order = LevelOrder();
+            for (int i = 0; i < order.Count; i++)
+            {
+                var level = Load(order[i]);
+                bool boss = Boss.IsBossLevel(i + 1);
+                Assert.AreEqual(boss, level.HasWaveLimit, $"{order[i]}: {(boss ? "a boss level needs" : "only boss levels have")} a waveLimit");
+                if (!boss) continue;
+                Assert.LessOrEqual(level.TwoStarWaves, level.WaveLimit, order[i]);
+                StringAssert.StartsWith("Boss:", level.Hint, $"{order[i]}: the hint tells the player it is a boss");
+                StringAssert.Contains(level.WaveLimit.ToString(), level.Hint, $"{order[i]}: the hint says how many waves");
+            }
+        }
+
+        // Gor (20 Dec): not only square rooms. Every pack has at least two
+        // levels with a wall that is not straight up or across (triangles,
+        // circles, many-sided rooms), and every boss is one of them.
+        [Test]
+        public void EveryPack_HasRoomsThatAreNotSquare()
+        {
+            var order = LevelOrder();
+            for (int pack = 0; pack < order.Count / 10; pack++)
+            {
+                int shaped = 0;
+                for (int i = pack * 10; i < pack * 10 + 10; i++)
+                {
+                    bool odd = !AllWallsSquare(Load(order[i]).Room);
+                    if (odd) shaped++;
+                    if (Boss.IsBossLevel(i + 1)) Assert.IsTrue(odd, $"{order[i]}: a boss room is not a plain square-cornered room");
+                }
+                Assert.GreaterOrEqual(shaped, 2, $"levels {pack * 10 + 1}-{pack * 10 + 10}: at least two rooms that are not square");
+            }
+        }
+
+        private static bool AllWallsSquare(Vec2[] room)
+        {
+            for (int i = 0; i < room.Length; i++)
+            {
+                var d = room[(i + 1) % room.Length] - room[i];
+                if (Math.Abs(d.X) > 1e-3f && Math.Abs(d.Y) > 1e-3f) return false;
+            }
+            return true;
+        }
+
         private static bool HasRed(LevelData level)
         {
             foreach (var r in level.RoomReflectivity) if (r <= 0.01f) return true;

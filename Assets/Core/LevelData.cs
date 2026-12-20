@@ -113,7 +113,12 @@ namespace EchoLocation.Core
     // it into colliders and segments.
     public sealed class LevelData
     {
-        public const int FormatVersion = 1;
+        // 2 (20 Dec): round and many-sided shapes ("circle", "sides",
+        // "arc") and boss wave limits ("waveLimit"). A file that uses them
+        // must say "format": 2, so older games skip it ("Update the game").
+        public const int FormatVersion = 2;
+        // The format the file declared (1 when it says nothing).
+        public int Format = 1;
 
         public string Id;
         public string Name;
@@ -134,6 +139,9 @@ namespace EchoLocation.Core
         // Waves allowed for 3 and for 2 stars; more than TwoStarWaves = 1 star.
         public int ThreeStarWaves;
         public int TwoStarWaves;
+        // Boss levels: waves allowed in all (0 = no limit). See Boss.
+        public int WaveLimit;
+        public bool HasWaveLimit => WaveLimit > 0;
 
         public int StarsFor(int wavesUsed) => LevelScore.Stars(wavesUsed, ThreeStarWaves, TwoStarWaves);
 
@@ -190,9 +198,10 @@ namespace EchoLocation.Core
             if (obj == null) throw new LevelFormatException($"{id}: the file must be one {{ ... }} object");
 
             var level = new LevelData { Id = id };
-            int format = (int)Number(obj, "format", id, required: false, fallback: LevelData.FormatVersion);
+            int format = (int)Number(obj, "format", id, required: false, fallback: 1);
             if (format > LevelData.FormatVersion)
                 throw new LevelFormatException($"{id}: format {format} is newer than this game understands ({LevelData.FormatVersion})");
+            level.Format = format;
 
             level.Name = Text(obj, "name", id) ?? id;
             level.Hint = Text(obj, "hint", id) ?? "";
@@ -204,6 +213,9 @@ namespace EchoLocation.Core
             ParseKeysPlatesDoors(obj, level, id);
             ParseSources(obj, level, id);
             ParseStars(obj, level, id);
+            ParseWaveLimit(obj, level, id);
+            if (level.Format < 2 && UsesFormat2(root))
+                throw new LevelFormatException($"{id}: round or many-sided shapes and waveLimit need \"format\": 2 at the top of the file");
             if (obj.TryGetValue("redKills", out var redKills) && redKills != null)
             {
                 if (!(redKills is bool b)) throw new LevelFormatException($"{id}: redKills must be true or false");
@@ -214,25 +226,90 @@ namespace EchoLocation.Core
 
         private static void ParseRoom(Dictionary<string, object> obj, LevelData level, string id)
         {
-            var list = Required(obj, "room", id) as List<object>;
-            if (list == null || list.Count < 3)
-                throw new LevelFormatException($"{id}: room must be a list of at least 3 corners, like [[0,0],[4,0],[4,3]]");
+            var raw = Required(obj, "room", id);
+            var points = new List<Vec2>();
+            var reflectivity = new List<float>();
 
-            var points = new Vec2[list.Count];
-            var reflectivity = new float[list.Count];
-            for (int i = 0; i < list.Count; i++)
+            if (raw is Dictionary<string, object> whole)
             {
-                string where = $"{id}: room corner {i + 1}";
-                var corner = list[i] as List<object>;
-                if (corner == null || corner.Count < 2 || corner.Count > 3)
-                    throw new LevelFormatException($"{where} must be [x, y] or [x, y, wall type]");
-                points[i] = new Vec2(ToFloat(corner[0], where), ToFloat(corner[1], where));
-                reflectivity[i] = corner.Count == 3 ? Surface(corner[2], where) ?? 1f : 1f;
+                // The whole room is one shape: { "circle": 5, "at": [0, 0] }
+                // or { "sides": 6, "radius": 5, "at": [0, 0], "turn": 90 }.
+                string where = $"{id}: room";
+                var shape = RoundOrRegular(whole, where) ?? throw new LevelFormatException(
+                    $"{where} must be a list of corners, or {{ \"circle\": 5, \"at\": [0, 0] }} or {{ \"sides\": 6, \"radius\": 5, \"at\": [0, 0] }}");
+                float type = whole.TryGetValue("type", out var t) && t != null ? Surface(t, where) ?? 1f : 1f;
+                foreach (var p in shape)
+                {
+                    points.Add(p);
+                    reflectivity.Add(type);
+                }
+            }
+            else
+            {
+                var list = raw as List<object>;
+                if (list == null || list.Count < 3 && !list.Exists(e => e is Dictionary<string, object>))
+                    throw new LevelFormatException($"{id}: room must be a list of at least 3 corners, like [[0,0],[4,0],[4,3]]");
+                for (int i = 0; i < list.Count; i++)
+                {
+                    string where = $"{id}: room corner {i + 1}";
+                    if (list[i] is Dictionary<string, object> arc)
+                    {
+                        // A curved stretch of wall in the outline:
+                        // { "arc": [cx, cy], "radius": 4, "from": 0, "to": 90 }
+                        // (degrees from +x; to > from runs counter-clockwise).
+                        var centre = Point(Required(arc, "arc", where), $"{where}: arc");
+                        float radius = Number(arc, "radius", where, required: true, fallback: 0f);
+                        if (radius <= 0f) throw new LevelFormatException($"{where}: radius must be above 0");
+                        float from = Number(arc, "from", where, required: true, fallback: 0f);
+                        float to = Number(arc, "to", where, required: true, fallback: 0f);
+                        if (Math.Abs(to - from) < 1f || Math.Abs(to - from) > 360f)
+                            throw new LevelFormatException($"{where}: an arc must turn between 1 and 360 degrees");
+                        float type = arc.TryGetValue("type", out var t) && t != null ? Surface(t, where) ?? 1f : 1f;
+                        var arcPoints = Shapes.Arc(centre, radius, from, to);
+                        // A full turn ends where it started: drop the repeat.
+                        int count = Math.Abs(Math.Abs(to - from) - 360f) < 1e-3f ? arcPoints.Length - 1 : arcPoints.Length;
+                        for (int k = 0; k < count; k++)
+                        {
+                            points.Add(arcPoints[k]);
+                            reflectivity.Add(type);
+                        }
+                        continue;
+                    }
+                    var corner = list[i] as List<object>;
+                    if (corner == null || corner.Count < 2 || corner.Count > 3)
+                        throw new LevelFormatException($"{where} must be [x, y], [x, y, wall type] or an arc {{ \"arc\": [x, y], ... }}");
+                    points.Add(new Vec2(ToFloat(corner[0], where), ToFloat(corner[1], where)));
+                    reflectivity.Add(corner.Count == 3 ? Surface(corner[2], where) ?? 1f : 1f);
+                }
+                // Arcs that meet (one ends where the next starts) give the
+                // same corner twice: keep one, with the later wall type -
+                // it is the wall that runs on from there.
+                for (int k = points.Count - 1; k > 0; k--)
+                {
+                    if (Vec2.Distance(points[k], points[k - 1]) > 1e-3f) continue;
+                    reflectivity[k - 1] = reflectivity[k];
+                    points.RemoveAt(k);
+                    reflectivity.RemoveAt(k);
+                }
+                if (points.Count > 1 && Vec2.Distance(points[points.Count - 1], points[0]) <= 1e-3f)
+                {
+                    points.RemoveAt(points.Count - 1);
+                    reflectivity.RemoveAt(reflectivity.Count - 1);
+                }
+                if (points.Count < 3)
+                    throw new LevelFormatException($"{id}: room must have at least 3 corners");
             }
 
-            // Walls must run counter-clockwise (the room's inside on their
-            // left). Accept either winding and fix it here, carrying each
-            // wall's type with it.
+            Orient(points.ToArray(), reflectivity.ToArray(), out var room, out var walls);
+            level.Room = room;
+            level.RoomReflectivity = walls;
+        }
+
+        // Walls must run counter-clockwise (the room's inside on their
+        // left). Accept either winding and fix it here, carrying each wall's
+        // type with it.
+        private static void Orient(Vec2[] points, float[] reflectivity, out Vec2[] outPoints, out float[] outReflectivity)
+        {
             if (new Polygon(points).SignedArea() < 0f)
             {
                 int n = points.Length;
@@ -246,9 +323,32 @@ namespace EchoLocation.Core
                 points = p2;
                 reflectivity = r2;
             }
+            outPoints = points;
+            outReflectivity = reflectivity;
+        }
 
-            level.Room = points;
-            level.RoomReflectivity = reflectivity;
+        // { "circle": r, "at": [x, y] } or { "sides": n, "radius": r,
+        // "at": [x, y], "turn": degrees }; null when the object has neither.
+        private static Vec2[] RoundOrRegular(Dictionary<string, object> o, string where)
+        {
+            bool circle = o.ContainsKey("circle");
+            bool regular = o.ContainsKey("sides");
+            if (!circle && !regular) return null;
+            if (circle && regular) throw new LevelFormatException($"{where}: use \"circle\" or \"sides\", not both");
+            var at = Point(Required(o, "at", where), $"{where}: at");
+            if (circle)
+            {
+                float r = Number(o, "circle", where, required: true, fallback: 0f);
+                if (r <= 0f) throw new LevelFormatException($"{where}: circle (the radius) must be above 0");
+                return Shapes.Circle(at, r);
+            }
+            float sides = Number(o, "sides", where, required: true, fallback: 0f);
+            if (sides < 3f || sides > 24f || sides != (int)sides)
+                throw new LevelFormatException($"{where}: sides must be a whole number from 3 to 24");
+            float radius = Number(o, "radius", where, required: true, fallback: 0f);
+            if (radius <= 0f) throw new LevelFormatException($"{where}: radius must be above 0");
+            float turn = Number(o, "turn", where, required: false, fallback: 90f);
+            return Shapes.Regular(at, radius, (int)sides, turn);
         }
 
         private static void ParseExit(Dictionary<string, object> obj, LevelData level, string id)
@@ -300,6 +400,29 @@ namespace EchoLocation.Core
         // optional when the kind has a default).
         private static Vec2[] Shape(Dictionary<string, object> o, LevelObjectKind kind, string where)
         {
+            if (o.TryGetValue("arc", out var rawArc))
+            {
+                // A curved wall: { "arc": [cx, cy], "radius": 4, "from": 0,
+                // "to": 270, "width": 0.2 }.
+                if (o.ContainsKey("points") || o.ContainsKey("size") || o.ContainsKey("circle") || o.ContainsKey("sides"))
+                    throw new LevelFormatException($"{where}: an arc wall takes \"arc\", \"radius\", \"from\", \"to\" and \"width\" only");
+                var centre = Point(rawArc, $"{where}: arc");
+                float radius = Number(o, "radius", where, required: true, fallback: 0f);
+                float width = Number(o, "width", where, required: false, fallback: 0.2f);
+                float from = Number(o, "from", where, required: true, fallback: 0f);
+                float to = Number(o, "to", where, required: true, fallback: 0f);
+                if (width <= 0f || radius <= width) throw new LevelFormatException($"{where}: width must be above 0 and less than radius");
+                if (Math.Abs(to - from) < 1f || Math.Abs(to - from) >= 360f)
+                    throw new LevelFormatException($"{where}: an arc wall must turn between 1 and 359 degrees");
+                return Shapes.ArcBand(centre, radius, width, from, to);
+            }
+            var round = RoundOrRegular(o, where);
+            if (round != null)
+            {
+                if (o.ContainsKey("points") || o.ContainsKey("size"))
+                    throw new LevelFormatException($"{where}: give \"circle\"/\"sides\" or \"points\"/\"size\", not both");
+                return round;
+            }
             if (o.TryGetValue("points", out var rawPoints))
             {
                 var pl = rawPoints as List<object>;
@@ -430,6 +553,37 @@ namespace EchoLocation.Core
             level.TwoStarWaves = (int)Number(s, "two", $"{id}: stars", required: true, fallback: 0);
             if (level.ThreeStarWaves < 1 || level.TwoStarWaves < level.ThreeStarWaves)
                 throw new LevelFormatException($"{id}: stars needs 1 <= three <= two");
+        }
+
+        // Does any object in the file use a format 2 key?
+        private static bool UsesFormat2(object node)
+        {
+            if (node is Dictionary<string, object> d)
+            {
+                foreach (var kv in d)
+                {
+                    if (kv.Key == "circle" || kv.Key == "sides" || kv.Key == "arc" || kv.Key == "waveLimit") return true;
+                    if (UsesFormat2(kv.Value)) return true;
+                }
+            }
+            else if (node is List<object> list)
+            {
+                foreach (var item in list) if (UsesFormat2(item)) return true;
+            }
+            return false;
+        }
+
+        // Boss levels (every tenth): "waveLimit": n waves in all. Pressing
+        // once more with none left loses the level. Stars still count, so
+        // the star targets must fit inside the limit.
+        private static void ParseWaveLimit(Dictionary<string, object> obj, LevelData level, string id)
+        {
+            if (!obj.TryGetValue("waveLimit", out var raw) || raw == null) return;
+            float n = ToFloat(raw, $"{id}: waveLimit");
+            if (n < 1f || n != (int)n) throw new LevelFormatException($"{id}: waveLimit must be a whole number, 1 or more");
+            level.WaveLimit = (int)n;
+            if (level.TwoStarWaves > level.WaveLimit)
+                throw new LevelFormatException($"{id}: stars.two ({level.TwoStarWaves}) can't be more than waveLimit ({level.WaveLimit})");
         }
 
         // "echo" (default), "silent" (red, reflectivity 0) or a number 0..1.
