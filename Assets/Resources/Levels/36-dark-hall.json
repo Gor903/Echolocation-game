@@ -1,33 +1,33 @@
-// Level 36: a big dark hall with a low hum in each corner. The hums
-// take turns lighting the hall, so you barely need your own waves.
+// Level 36: a big round dark hall with a low hum at four points of the
+// wall. The hums take turns lighting the hall, so you barely need your
+// own waves.
 {
-  "format": 1,
+  "format": 2,
   "name": "Dark hall",
   "hint": "Let the hums show you the hall",
 
-  "room": [
-    [-8, -4.5], [8, -4.5], [8, 4.5], [-8, 4.5]
-  ],
+  "room": { "circle": 6.8, "at": [0, 0] },
 
-  "spawn": [-7, -3.5],
-  "exit": { "at": [7, 3.5], "size": 0.8 },
+  "spawn": [-4.6, -4.2],
+  "exit": { "at": [4.4, 4.2], "size": 0.8 },
 
   "objects": [
-    { "kind": "table", "at": [-5, 2] },
-    { "kind": "box", "at": [-3, -1] },
-    { "kind": "shelf", "at": [-1, 3] },
-    { "kind": "pillar", "at": [0, 0], "size": [1, 1] },
-    { "kind": "chair", "at": [2, -2.5] },
-    { "kind": "box", "at": [3, 2] },
-    { "kind": "table", "at": [5, -1] },
-    { "kind": "wall", "at": [5.5, 2.5], "size": [0.2, 2.6] }
+    { "kind": "pillar", "circle": 0.6, "at": [0, 0] },
+    // Two curved walls across the middle.
+    { "kind": "wall", "arc": [0, 0], "radius": 3.2, "from": 100, "to": 200 },
+    { "kind": "wall", "arc": [0, 0], "radius": 3.2, "from": -80, "to": 20 },
+    { "kind": "table", "at": [-3.8, 2.4] },
+    { "kind": "box", "at": [2.2, -4.6] },
+    { "kind": "shelf", "at": [-0.6, 5.2] },
+    { "kind": "chair", "at": [4.9, -1.4] },
+    { "kind": "wall", "at": [3.2, 4.4], "size": [0.2, 2.2] }
   ],
 
   "sources": [
-    { "at": [-7.3, 3.8], "sound": "hum", "every": 6, "offset": 1 },
-    { "at": [7.3, -3.8], "sound": "hum", "every": 6, "offset": 2.5 },
-    { "at": [-7.3, -3.8], "sound": "hum", "every": 6, "offset": 4 },
-    { "at": [7.3, 3.8], "sound": "hum", "every": 6, "offset": 5.5 }
+    { "at": [-4.6, 4.6], "sound": "hum", "every": 6, "offset": 1 },
+    { "at": [4.6, -4.6], "sound": "hum", "every": 6, "offset": 2.5 },
+    { "at": [-5.9, -1.2], "sound": "hum", "every": 6, "offset": 4 },
+    { "at": [5.9, 1.2], "sound": "hum", "every": 6, "offset": 5.5 }
   ],
 
   "stars": { "three": 1, "two": 3 }

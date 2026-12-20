@@ -2,11 +2,17 @@ name: store screenshots
 
 # The Play listing's screenshots, captured from the real game (Assets/Tests/PlayMode/ScreenshotCapture.cs)
 # under Xvfb. Published as a pre-release asset so they can be fetched without the Actions artifact service.
+# category LevelShots (Assets/Tests/PlayMode/LevelShots.cs): pictures of levels to check by eye,
+# published as levelshots-* so the store art on Pages (newest shots-*) is left alone.
 on:
   push:
     branches-ignore: [main]
     paths: ['Assets/Tests/PlayMode/ScreenshotCapture.cs', '.github/workflows/store-shots.yml']
   workflow_dispatch:
+    inputs:
+      category:
+        description: StoreShots (Play listing) or LevelShots (levels to check by eye)
+        default: StoreShots
 
 permissions:
   contents: write
@@ -41,19 +47,23 @@ jobs:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          SHOTS_CATEGORY: ${{ inputs.category || 'StoreShots' }}
         run: |
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
-            -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD -e SHOTS_CATEGORY \
             "$UNITY_IMAGE" tools/ci_unity.sh shots
 
       - name: Publish as a pre-release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          SHOTS_CATEGORY: ${{ inputs.category || 'StoreShots' }}
         run: |
           sudo chown -R "$(id -u)" .artifacts .logs || true
-          ls .artifacts/store-art/screenshots/*.png >/dev/null 2>&1 || exit 0
-          tag="shots-${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}"
-          (cd .artifacts/store-art && zip -qr "$GITHUB_WORKSPACE/screenshots.zip" screenshots)
+          dir=screenshots; prefix=shots
+          if [ "$SHOTS_CATEGORY" = "LevelShots" ]; then dir=level-shots; prefix=levelshots; fi
+          ls .artifacts/store-art/$dir/*.png >/dev/null 2>&1 || exit 0
+          tag="$prefix-${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}"
+          (cd .artifacts/store-art && zip -qr "$GITHUB_WORKSPACE/screenshots.zip" $dir)
           gh release create "$tag" screenshots.zip --prerelease --target "$GITHUB_SHA" \
             --title "Store screenshots $tag" --notes "Play listing screenshots captured by CI. Not a build."

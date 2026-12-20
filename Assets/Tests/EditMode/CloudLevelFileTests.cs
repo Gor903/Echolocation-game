@@ -102,6 +102,22 @@ namespace EchoLocation.Tests
                 }
         }
 
+        // Every tenth level is a boss in the downloaded packs too.
+        [Test]
+        public void BossLevels_HaveAWaveLimit()
+        {
+            int number = ShippedIds().Count;
+            foreach (var pack in Packs())
+                foreach (var id in pack.Levels)
+                {
+                    number++;
+                    var level = LevelParser.Parse(File.ReadAllText(Path.Combine(CloudDir, id + ".json")), id);
+                    Assert.AreEqual(Boss.IsBossLevel(number), level.HasWaveLimit, $"{id}: only every tenth level (a boss) has a waveLimit");
+                    // Older games read the pack's format to know they can't play it.
+                    Assert.GreaterOrEqual(pack.Format, level.Format, $"{id}: says format {level.Format}, so its pack needs \"format\": {level.Format} too");
+                }
+        }
+
         [Test]
         public void EveryDoor_Matters()
         {

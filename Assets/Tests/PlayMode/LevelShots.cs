@@ -1,0 +1,128 @@
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using EchoLocation.Core;
+using EchoLocation.Game;
+
+namespace EchoLocation.Tests
+{
+    // Pictures of levels to check by eye, not a correctness test: the
+    // round, many-sided and boss rooms (Gor, 20 Dec) with a few waves sent,
+    // the camera pulled back to show the whole room. Runs on CI through
+    // the "store screenshots" workflow with category LevelShots (Xvfb +
+    // software GL, like ScreenshotCapture), published as levelshots-*.
+    [Category("LevelShots")]
+    public class LevelShots
+    {
+        const int Width = 1920, Height = 1080;
+        const float Step = 1f / 30f;
+
+        static string OutDir => ArtifactPaths.Dir("store-art", "level-shots");
+
+        RenderTexture _rt;
+
+        [SetUp]
+        public void SetUp()
+        {
+            Assume.That(SystemInfo.graphicsDeviceType, Is.Not.EqualTo(UnityEngine.Rendering.GraphicsDeviceType.Null),
+                "pictures need a graphics device (not -nographics)");
+            _rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            ClockDriver.EchoClock.Manual = false;
+            LevelSession.ForcedLevelId = null;
+            if (Camera.main != null) Camera.main.targetTexture = null;
+            if (_rt != null) { _rt.Release(); Object.Destroy(_rt); }
+        }
+
+        [UnityTest]
+        public IEnumerator ShapedAndBossLevels()
+        {
+            // Close up: a round pillar at the game's own zoom.
+            yield return Shot("a_round_pillars_closeup", "25-red-pillars", zoomOut: false,
+                new Vector2(-3.1f, 0f), new Vector2(-1.2f, -0.9f));
+            yield return Shot("b_round_maze_boss", "10-four-rooms", zoomOut: true,
+                new Vector2(0f, -5.6f), new Vector2(4.2f, -3.6f), new Vector2(5.4f, 2.5f));
+            yield return Shot("c_hexagon", "06-soft-walls", zoomOut: true,
+                new Vector2(-3.2f, -3f), new Vector2(0f, 0f), new Vector2(3.6f, 1.2f));
+            yield return Shot("d_triangle", "13-two-plates", zoomOut: true,
+                new Vector2(4.6f, -2.8f), new Vector2(-4f, -1.8f), new Vector2(0f, 1f));
+            yield return Shot("e_rotunda_boss", "20-locked-hotel", zoomOut: true,
+                new Vector2(0f, 5.7f), new Vector2(-5.6f, 0f), new Vector2(0f, -3.7f + 0.6f));
+            yield return Shot("f_red_pillars", "25-red-pillars", zoomOut: true,
+                new Vector2(-5.1f, 0f), new Vector2(-3.1f, 0f), new Vector2(0f, 0f), new Vector2(3.1f, 0f));
+            yield return Shot("g_red_spiral_boss", "30-red-hotel", zoomOut: true,
+                new Vector2(0.6f, -6.25f), new Vector2(-6.1f, 0f), new Vector2(0f, 6.2f), new Vector2(4.6f, 0f));
+            yield return Shot("h_dark_hall", "36-dark-hall", zoomOut: true,
+                new Vector2(-4.6f, -4.2f), new Vector2(0f, -1.6f));
+            yield return Shot("i_last_echo_boss", "40-last-echo", zoomOut: true,
+                new Vector2(0f, -5.6f), new Vector2(5.4f, -1.4f), new Vector2(-5.4f, 1f), new Vector2(0f, 3.4f));
+        }
+
+        IEnumerator Shot(string name, string level, bool zoomOut, params Vector2[] voices)
+        {
+            LevelSession.ForcedLevelId = level;
+            TestScenes.LoadGame();
+            yield return null;
+            yield return null;
+            var cam = Camera.main;
+            Assert.IsNotNull(cam, $"no main camera for {name}");
+            cam.targetTexture = _rt;
+            var boot = Object.FindFirstObjectByType<GameBootstrap>();
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            var waves = Object.FindFirstObjectByType<WaveSystem>();
+            Assume.That(boot != null && player != null && waves != null);
+            if (zoomOut)
+            {
+                // Hold the camera on the whole room.
+                var rig = Object.FindFirstObjectByType<CameraRig>();
+                if (rig != null) rig.target = null;
+                var room = boot.Level.Level.Room;
+                float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+                foreach (var p in room)
+                {
+                    minX = Mathf.Min(minX, p.X); minY = Mathf.Min(minY, p.Y);
+                    maxX = Mathf.Max(maxX, p.X); maxY = Mathf.Max(maxY, p.Y);
+                }
+                cam.transform.position = new Vector3((minX + maxX) * 0.5f, (minY + maxY) * 0.5f, -10f);
+                cam.orthographicSize = Mathf.Max((maxY - minY) * 0.5f, (maxX - minX) * 0.5f * Height / Width) + 0.8f;
+            }
+            yield return null;
+            yield return null;
+            DebugSeams.AdvanceClock(0f);
+            yield return null;
+
+            foreach (var at in voices)
+            {
+                DebugSeams.ForcePlayerAt(player, at);
+                yield return null;
+                DebugSeams.ForceVoice(waves, at);
+                boot.Level.OnWave(at);
+                for (float t = 0f; t < 0.5f; t += Step)
+                {
+                    DebugSeams.AdvanceClock(Step);
+                    yield return null;
+                }
+            }
+
+            cam.targetTexture = _rt;
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            cam.Render();
+            RenderTexture.active = _rt;
+            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            string path = Path.Combine(OutDir, name + ".png");
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.Destroy(tex);
+            TestContext.WriteLine($"LevelShots wrote {path}");
+        }
+    }
+}

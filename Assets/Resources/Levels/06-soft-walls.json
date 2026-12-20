@@ -1,22 +1,26 @@
-// Level 6: soft walls. Some walls echo weakly (reflectivity below 1):
-// they glow dimmer and sound quieter. The exit hides behind a soft inner wall.
+// Level 6: soft walls, in a six-sided room. Every other wall echoes
+// weakly (reflectivity below 1): it glows dimmer and sounds quieter.
+// The exit hides behind a soft inner corner.
 {
-  "format": 1,
+  "format": 2,
   "name": "Soft walls",
-  "hint": "Some walls only whisper back. Look for the dim ones",
+  "hint": "Six walls, and some only whisper back",
 
+  // A hexagon, flat at the top and bottom. Every second wall is soft.
   "room": [
-    [-6, -3.5, 0.45], [6, -3.5], [6, 3.5, 0.45], [-6, 3.5]
+    [5.5, 0], [2.75, 4.76, 0.45], [-2.75, 4.76], [-5.5, 0, 0.45],
+    [-2.75, -4.76], [2.75, -4.76, 0.45]
   ],
 
-  "spawn": [-5, -2.6],
-  "exit": { "at": [4.6, 2.4], "size": 0.8 },
+  "spawn": [-3.2, -3],
+  "exit": { "at": [1.8, 3.2], "size": 0.8 },
 
   "objects": [
-    { "kind": "wall", "at": [2.8, 1.2], "size": [3.6, 0.2], "type": 0.35 },
-    { "kind": "wall", "at": [1.1, 2.3], "size": [0.2, 2], "type": 0.35 },
-    { "kind": "table", "at": [-2.5, 1.5] },
-    { "kind": "chair", "at": [-1.5, 1.5] }
+    { "kind": "wall", "at": [1.7, 1.4], "size": [2.8, 0.2], "type": 0.35 },
+    { "kind": "wall", "at": [0.4, 2.75], "size": [0.2, 2.9], "type": 0.35 },
+    { "kind": "table", "at": [-2.4, 1.5] },
+    { "kind": "chair", "at": [-1.2, 1.5] },
+    { "kind": "box", "at": [1.5, -2.6] }
   ],
 
   "stars": { "three": 2, "two": 5 }

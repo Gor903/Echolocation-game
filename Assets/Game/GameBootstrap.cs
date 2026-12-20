@@ -141,6 +141,8 @@ namespace EchoLocation.Game
 
             player.OnVoice += () =>
             {
+                // A boss level with no waves left: this press loses it.
+                if (Level != null && !Level.AllowWave()) return;
                 echoAudio.PlayOwnVoice();
                 waveSystem.EmitVoice(player.transform.position);
                 if (Level != null) Level.OnWave(player.transform.position);

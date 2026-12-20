@@ -1,50 +1,51 @@
-// Level 40: the last level. A plate, a key, red blocks, sounds in the
-// dark and a clock door before the exit: everything at once.
+// Level 40, BOSS: the last level. A six-sided hall around two round
+// walls: find the key in the outer ring (past red pillars), open the
+// round wall's gap with it, then wait for the clock door into the
+// middle. Sounds help you see. 16 waves in all.
 {
-  "format": 1,
+  "format": 2,
   "name": "Last echo",
-  "hint": "Everything you know. Good luck",
+  "hint": "Boss: 16 waves, no more. Everything you know",
   "redKills": true,
+  "waveLimit": 16,
 
+  // Six sides, a point at the top and the bottom; the two lower walls
+  // are red.
   "room": [
-    [-8, -4], [-3.1, -4], [-3.1, -3], [-2.9, -3],
-    [-2.9, -4], [2.9, -4], [2.9, 1.8], [3.1, 1.8],
-    [3.1, -4], [8, -4], [8, -1.1], [4.4, -1.1],
-    [4.4, -0.9], [8, -0.9], [8, 4, "silent"], [3.1, 4],
-    [3.1, 3], [2.9, 3], [2.9, 4, "silent"], [-2.9, 4],
-    [-2.9, -1.8], [-3.1, -1.8], [-3.1, 4, "silent"], [-8, 4]
+    [0, -7.5, "silent"], [6.5, -3.75], [6.5, 3.75], [0, 7.5],
+    [-6.5, 3.75], [-6.5, -3.75, "silent"]
   ],
 
-  "spawn": [-7, 3],
-  "exit": { "at": [6, -3], "size": 0.8 },
+  "spawn": [0, -5.6],
+  "exit": { "at": [0, 0], "size": 0.8 },
 
   "objects": [
-    { "kind": "box", "at": [-5.5, 0], "size": [2, 0.4], "type": "silent" },
-    { "kind": "box", "at": [0, 2], "size": [0.6, 0.6], "type": "silent" },
-    { "kind": "box", "at": [0, -2], "size": [0.6, 0.6], "type": "silent" },
-    { "kind": "table", "at": [-6, -2.5] },
-    { "kind": "box", "at": [5.5, 1.5], "size": [2, 0.4], "type": "silent" }
+    // Outer round wall, gap on the left (closed by the key door).
+    { "kind": "wall", "arc": [0, 0], "radius": 4.4, "from": 210, "to": 510 },
+    // Round room in the middle, gap at the top (the clock door).
+    { "kind": "wall", "arc": [0, 0], "radius": 2.4, "from": 120, "to": 420 },
+    { "kind": "pillar", "circle": 0.25, "at": [4.4, -4.1], "type": "silent" },
+    { "kind": "pillar", "circle": 0.25, "at": [5.9, 1.4], "type": "silent" },
+    { "kind": "pillar", "circle": 0.25, "at": [-2.37, 5.08], "type": "silent" },
+    { "kind": "pillar", "circle": 0.25, "at": [-3.4, 0.9], "type": "silent" },
+    { "kind": "pillar", "circle": 0.3, "at": [2.4, 5.4] },
+    { "kind": "table", "at": [-4.9, -1.6], "size": [0.6, 1.0] }
   ],
 
   "keys": [
-    { "id": "pink", "at": [0, 0] }
-  ],
-
-  "plates": [
-    { "id": "p", "at": [-7.1, -3.1] }
+    { "id": "pink", "at": [5.4, 0] }
   ],
 
   "doors": [
-    { "at": [-3, -2.4], "size": [0.16, 1.24], "plate": "p" },
-    { "at": [3, 2.4], "size": [0.16, 1.24], "key": "pink" },
-    { "at": [3.75, -1], "size": [1.34, 0.16], "every": 8, "open": 3, "offset": 4 }
+    { "arc": [0, 0], "radius": 4.4, "width": 0.16, "from": 149, "to": 211, "key": "pink" },
+    { "arc": [0, 0], "radius": 2.4, "width": 0.16, "from": 59, "to": 121, "every": 8, "open": 3, "offset": 4 }
   ],
 
   "sources": [
-    { "at": [0, 1.4], "sound": "drip", "every": 4, "offset": 1 },
-    { "at": [0, -1.4], "sound": "drip", "every": 4, "offset": 3 },
-    { "at": [6, 0.5], "sound": "hum", "every": 6, "offset": 2 }
+    { "at": [0, 3.4], "sound": "drip", "every": 4, "offset": 1 },
+    { "at": [5.5, -2.4], "sound": "hum", "every": 6, "offset": 2 },
+    { "at": [-5.4, 2.6], "sound": "bell", "every": 5, "offset": 3 }
   ],
 
-  "stars": { "three": 4, "two": 8 }
+  "stars": { "three": 8, "two": 12 }
 }
