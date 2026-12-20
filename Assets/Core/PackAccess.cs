@@ -60,6 +60,22 @@ namespace EchoLocation.Core
             return $"{levelsBefore + 1}-{levelsBefore + size}";
         }
 
+        // Packs are fixed blocks of level numbers (Gor, 20 Dec: "1-40,
+        // 41-80, 81-120"), so a pack's range comes from where it sits in the
+        // server's list, not from how many levels the phone has: a phone
+        // with an early, partly written 41-80 (41-43) still shows the next
+        // pack as 81-120, not 44-83.
+        public static string RangeLabelAt(int shippedCount, IList<CloudPack> remote, string packId)
+        {
+            int before = shippedCount;
+            foreach (var pack in remote)
+            {
+                if (pack.Id == packId) return RangeLabel(before, pack);
+                before += Math.Max(1, Math.Max(pack.Levels.Count, pack.Size));
+            }
+            return null;
+        }
+
         // The HTTP Date header ("Sat, 19 Dec 2026 11:30:47 GMT") as UTC.
         public static bool TryParseHttpDate(string header, out DateTime utc)
         {
