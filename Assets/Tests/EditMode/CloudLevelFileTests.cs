@@ -27,15 +27,29 @@ namespace EchoLocation.Tests
             return result;
         }
 
-        private static List<CloudPack> Packs() =>
-            CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "packs.json")), "cloud/levels/packs.json");
+        // Each pack list is checked on its own: packs.json (what players
+        // read) and packs-test.json (test mode on Gor's phone, CloudLevels.TestMode).
+        private static readonly string[] Lists = { "packs.json", "packs-test.json" };
+
+        private static List<CloudPack> Packs(string list) =>
+            CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, list)), "cloud/levels/" + list);
+
+        // Every pack in every list (for the checks that look at one pack at a time).
+        private static List<CloudPack> Packs()
+        {
+            var all = new List<CloudPack>();
+            foreach (var list in Lists) all.AddRange(Packs(list));
+            return all;
+        }
 
         [Test]
         public void EveryPack_PassesTheInstallChecks()
         {
-            var taken = new HashSet<string>(ShippedIds());
             var all = new List<string>();
-            foreach (var pack in Packs())
+            foreach (var list in Lists)
+            {
+            var taken = new HashSet<string>(ShippedIds());
+            foreach (var pack in Packs(list))
             {
                 Assert.LessOrEqual(pack.Format, LevelData.FormatVersion, pack.Id);
                 var files = new Dictionary<string, string>();
@@ -46,6 +60,7 @@ namespace EchoLocation.Tests
                 }
                 all.AddRange(CloudPlan.Problems(pack, files, taken, PlayerRadius));
                 foreach (var id in pack.Levels) taken.Add(id);
+            }
             }
             Assert.IsEmpty(all, string.Join("\n", all));
         }
@@ -60,7 +75,7 @@ namespace EchoLocation.Tests
             foreach (var path in Directory.GetFiles(CloudDir, "*.json"))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
-                if (id == "index" || id == "packs") continue;
+                if (id == "index" || id == "packs" || id == "packs-test") continue;
                 Assert.IsTrue(listed.Contains(id), $"cloud/levels/{id}.json is not in packs.json or index.json");
             }
         }
@@ -71,7 +86,7 @@ namespace EchoLocation.Tests
         public void OldIndex_StillParses_AndItsPacksComeFirstInPacksJson()
         {
             var old = CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "index.json")), "cloud/levels/index.json");
-            var packs = Packs();
+            var packs = Packs("packs.json");
             for (int i = 0; i < old.Count; i++)
             {
                 Assert.IsNotEmpty(old[i].Levels, $"{old[i].Id}: old builds refuse a pack with no levels");
@@ -82,32 +97,40 @@ namespace EchoLocation.Tests
         [Test]
         public void PaidPacks_HaveTheirOwnProduct()
         {
-            var products = new HashSet<string>();
-            foreach (var pack in Packs())
+            foreach (var list in Lists)
             {
-                if (pack.Product == null) continue;
-                Assert.IsTrue(products.Add(pack.Product), $"{pack.Product} sells two packs");
+                var products = new HashSet<string>();
+                foreach (var pack in Packs(list))
+                {
+                    if (pack.Product == null) continue;
+                    Assert.IsTrue(products.Add(pack.Product), $"{list}: {pack.Product} sells two packs");
+                }
             }
         }
 
         [Test]
         public void Levels_AreNumberedOnFromTheShippedOnes()
         {
+            foreach (var list in Lists)
+            {
             int number = ShippedIds().Count;
-            foreach (var pack in Packs())
+            foreach (var pack in Packs(list))
                 foreach (var id in pack.Levels)
                 {
                     number++;
                     StringAssert.StartsWith($"{number:00}-", id, "file names carry their level number");
                 }
+            }
         }
 
         // Every tenth level is a boss in the downloaded packs too.
         [Test]
         public void BossLevels_HaveAWaveLimit()
         {
+            foreach (var list in Lists)
+            {
             int number = ShippedIds().Count;
-            foreach (var pack in Packs())
+            foreach (var pack in Packs(list))
                 foreach (var id in pack.Levels)
                 {
                     number++;
@@ -116,6 +139,7 @@ namespace EchoLocation.Tests
                     // Older games read the pack's format to know they can't play it.
                     Assert.GreaterOrEqual(pack.Format, level.Format, $"{id}: says format {level.Format}, so its pack needs \"format\": {level.Format} too");
                 }
+            }
         }
 
         [Test]

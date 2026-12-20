@@ -73,6 +73,18 @@ namespace EchoLocation.Game
                 titleText.text = SonarStyle.Caps(Strings.Get(StringKey.Title));
                 SonarStyle.Title(titleText, 78, SonarStyle.Ink);
                 Place(titleText.rectTransform, new Vector2(0f, 95f), new Vector2(1800f, 130f));
+                // Seven taps on the title switch test packs on or off
+                // (CloudLevels.TestMode: packs not out yet, for testing).
+                var taps = titleText.gameObject.AddComponent<Button>();
+                taps.transition = Selectable.Transition.None;
+                titleText.raycastTarget = true;
+                taps.onClick.AddListener(OnTitleTapped);
+            }
+            if (parent != null)
+            {
+                _testLabel = SonarStyle.MakeText(parent, "TestPacks", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
+                SonarStyle.Label(_testLabel, SonarStyle.LabelFontSize, SonarStyle.Gold);
+                ShowTestLabel();
             }
             if (headphonesText != null)
             {
@@ -94,7 +106,44 @@ namespace EchoLocation.Game
             if (level != null) SonarStyle.StyleButton(level.GetComponent<Button>(), SonarStyle.Kind.Secondary, null, RowButtonWidth, new Vector2(0f, RowY));
             if (settings != null) SonarStyle.StyleButton(settings.GetComponent<Button>(), SonarStyle.Kind.Secondary, Strings.Get(StringKey.Settings), RowButtonWidth, new Vector2(RowPitch, RowY));
             startButton.onClick.AddListener(OnStartClicked);
+
+            // QUIT under the row (Gor, 20 Dec). Not on iOS: Apple doesn't
+            // let apps close themselves; players leave with the home gesture.
+            if (Application.platform != RuntimePlatform.IPhonePlayer)
+            {
+                var quitGo = Instantiate(startButton.gameObject, startButton.transform.parent, false);
+                quitGo.name = "QuitButton";
+                var quit = quitGo.GetComponent<Button>();
+                quit.onClick.RemoveAllListeners();
+                SonarStyle.StyleButton(quit, SonarStyle.Kind.Plain, Strings.Get(StringKey.QuitGame), 300f, new Vector2(0f, RowY - 150f));
+                quit.onClick.AddListener(QuitGame);
+                quitButton = quit;
+            }
         }
+
+        public Button quitButton;
+
+        private Text _testLabel;
+        private int _titleTaps;
+        private float _lastTitleTap;
+
+        private void OnTitleTapped()
+        {
+            _titleTaps = Time.unscaledTime - _lastTitleTap < 1f ? _titleTaps + 1 : 1;
+            _lastTitleTap = Time.unscaledTime;
+            if (_titleTaps < 7) return;
+            _titleTaps = 0;
+            CloudLevels.TestMode = !CloudLevels.TestMode;
+            ShowTestLabel();
+        }
+
+        private void ShowTestLabel()
+        {
+            if (_testLabel != null) _testLabel.text = CloudLevels.TestMode ? "TEST PACKS ON" : "";
+        }
+
+        // Closes the game on the phone; does nothing in the Unity editor.
+        private static void QuitGame() => Application.Quit();
 
         private static void ShowStarTotal(RectTransform parent)
         {

@@ -34,6 +34,24 @@ namespace EchoLocation.Game
         // is the older list, kept unchanged for builds from before paid packs.
         public const string IndexFile = "packs.json";
 
+        // Packs not out yet, for Gor's own phone only (Gor, 20 Dec: 41-80
+        // "hidden, only for my phone to test it"). A phone in test mode
+        // (tap the start screen's title 7 times) reads this list instead.
+        public const string TestIndexFile = "packs-test.json";
+        private const string TestModeKey = "cloud.testPacks";
+
+        public static bool TestMode
+        {
+            get => PlayerPrefs.GetInt(TestModeKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(TestModeKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static string ListFile => TestMode ? TestIndexFile : IndexFile;
+
         // Tests and the editor can point somewhere else (a file:// folder works).
         public static string BaseUrlOverride;
 
@@ -185,7 +203,7 @@ namespace EchoLocation.Game
                 done?.Invoke(o, n);
             };
 
-            Get(IndexFile, (ok, text) =>
+            Get(ListFile, (ok, text) =>
             {
                 if (!ok)
                 {
@@ -195,7 +213,7 @@ namespace EchoLocation.Game
                 List<CloudPack> remote;
                 try
                 {
-                    remote = CloudIndex.Parse(text, "cloud " + IndexFile);
+                    remote = CloudIndex.Parse(text, "cloud " + ListFile);
                 }
                 catch (LevelFormatException e)
                 {
@@ -373,7 +391,7 @@ namespace EchoLocation.Game
                 // connection problem, so don't ask the player to connect.
                 bool reached = request.result == UnityWebRequest.Result.ProtocolError;
                 string text = ok ? request.downloadHandler.text : null;
-                if (ok && file == IndexFile && PackAccess.TryParseHttpDate(request.GetResponseHeader("Date"), out var serverNow))
+                if (ok && (file == IndexFile || file == TestIndexFile) && PackAccess.TryParseHttpDate(request.GetResponseHeader("Date"), out var serverNow))
                 {
                     _serverTimeAtFetch = serverNow;
                     _realtimeAtFetch = Time.realtimeSinceStartup;

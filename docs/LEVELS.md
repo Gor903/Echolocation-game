@@ -256,3 +256,14 @@ every push (names carry their level number: `41-...`).
 The level select shows forty levels a page, with `<` and `>` at the sides.
 With no internet, MORE LEVELS opens a small box (ConnectionPrompt: turn on
 Wi-Fi or mobile data, TRY AGAIN / OK).
+
+## Test packs (Gor's phone only)
+
+`cloud/levels/packs-test.json` is a second pack list for trying a pack on a
+phone before players get it (Gor, 20 Dec). Tapping the start screen's title
+7 times switches test mode on (TEST PACKS ON shows top left) or off
+(`CloudLevels.TestMode`); in test mode MORE LEVELS reads `packs-test.json`
+instead of `packs.json`. As of 20 Dec it holds the full 41-80 pack (format 2,
+bosses at 50, 60, 70, 80) released on 20 Dec, so it is in its paid week.
+`CloudLevelFileTests` checks both lists. To release 41-80 to players, copy
+the pack into `packs.json` and give it its real release day.
