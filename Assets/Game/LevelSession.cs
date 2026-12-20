@@ -122,14 +122,20 @@ namespace EchoLocation.Game
 
         public static bool IsPassed(int index) => index >= 0 && index < Count && BestStars(Order[index]) > 0;
 
-        public static LevelState StateOf(int index) => LevelProgress.StateOf(index, IsPassed);
+        // Test mode (start screen title tapped 7x) opens every level, so a fresh
+        // install can try any level and the cloud packs (Gor, 20 Dec).
+        public static LevelState StateOf(int index)
+        {
+            LevelState state = LevelProgress.StateOf(index, IsPassed);
+            return state == LevelState.Locked && CloudLevels.TestMode && index >= 0 && index < Count ? LevelState.Open : state;
+        }
 
         // The start menu calls this: if the saved choice is a locked level
         // (it could be picked freely before the level select), choose the
         // first level not yet passed instead.
         public static void EnsurePlayable()
         {
-            if (Count == 0 || LevelProgress.CanPlay(CurrentIndex, IsPassed)) return;
+            if (Count == 0 || StateOf(CurrentIndex) != LevelState.Locked) return;
             CurrentIndex = LevelProgress.FirstUnpassed(Count, IsPassed);
         }
 
