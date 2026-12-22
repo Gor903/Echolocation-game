@@ -72,6 +72,10 @@ namespace EchoLocation.Game
         // touches the player's voice gate.
         public System.Action<Vector2, IReadOnlyList<VisibleInterval>> OnSourceEmitted;
 
+        // A sliding wall made its sound: its own edges (first segment id,
+        // count) echo it, when it has reached the player.
+        public System.Action<Vector2, int, int> OnSliderSounded;
+
         // The plan's fill-rate cap on reflection strips per press.
         private const int MaxMirrorFansPerPress = 8;
 
@@ -99,10 +103,12 @@ namespace EchoLocation.Game
         // A sound source in the level sounds: one wave from there, drawn and
         // lighting walls like the player's, without the echo strips (kept
         // for the player's own voice so the screen stays readable).
-        public void EmitSource(Vector2 origin)
+        // heardIn: the room as this wave meets it, when that is not
+        // room.Segments (a sliding wall's own wave starts inside the wall).
+        public void EmitSource(Vector2 origin, RoomSegments heardIn = null)
         {
             float now = ClockDriver.EchoClock.Now;
-            var poly = Visibility.Compute(origin.ToCore(), room.Segments, tuning.LifeDistance, _intervals);
+            var poly = Visibility.Compute(origin.ToCore(), heardIn ?? room.Segments, tuning.LifeDistance, _intervals);
             ActiveVisibilityWaves.Add(new VisibilityWave(now, poly.Origin, poly.Vertices, System.Array.Empty<MirrorWave>(), fromPlayer: false));
             VisibilityWaveVersion++;
             OnSourceEmitted?.Invoke(origin, _intervals);

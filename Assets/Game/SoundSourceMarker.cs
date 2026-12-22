@@ -36,7 +36,7 @@ namespace EchoLocation.Game
             {
                 case SourceSound.Bell: return new Color(1f, 0.82f, 0.4f, 1f);
                 case SourceSound.Tick: return new Color(0.9f, 0.95f, 1f, 1f);
-                case SourceSound.Scrape: return new Color(0.25f, 0.85f, 0.95f, 1f); // a sliding wall: cyan like walls
+                case SourceSound.Scrape: return SurfaceMemoryGpu.SlidingWallColor;
                 case SourceSound.Buzz: // a moving red block
                 case SourceSound.Step:
                 case SourceSound.Growl: return new Color(0.95f, 0.15f, 0.12f, 1f); // a hunter: red
@@ -203,9 +203,9 @@ namespace EchoLocation.Game
                     }
                     case SourceSound.Scrape: // stone dragged over stone: gritty filtered noise
                     {
-                        phase = Mathf.Lerp(phase, (float)(rng.NextDouble() * 2 - 1), 0.25f); // low-passed noise
+                        phase = Mathf.Lerp(phase, (float)(rng.NextDouble() * 2 - 1), 0.18f); // low-passed noise
                         float env = Mathf.Sin(Mathf.PI * t / seconds) * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 31f * t));
-                        v = env * (1.4f * phase + 0.2f * Mathf.Sin(2f * Mathf.PI * 180f * t));
+                        v = env * (1.4f * phase + 0.12f * Mathf.Sin(2f * Mathf.PI * 180f * t));
                         break;
                     }
                     case SourceSound.Buzz: // electric buzz: danger

@@ -62,12 +62,14 @@ namespace EchoLocation.Game
         {
             waveSystem.OnVoiceEmitted += OnVoiceEmitted;
             waveSystem.OnSourceEmitted += OnSourceEmitted;
+            waveSystem.OnSliderSounded += OnSliderSounded;
         }
 
         public void OnDestroy()
         {
             waveSystem.OnVoiceEmitted -= OnVoiceEmitted;
             waveSystem.OnSourceEmitted -= OnSourceEmitted;
+            waveSystem.OnSliderSounded -= OnSliderSounded;
         }
 
         // A sound source's wave: lights walls (gated on the player's sight
@@ -77,6 +79,15 @@ namespace EchoLocation.Game
             surfaceMemoryGpu.Press(origin, ClockDriver.EchoClock.Now, intervals);
             foreach (var chunk in surfaceMemoryGpu.LastPressChunks)
                 if (chunk.Recorded) _revealChunks.Add(chunk);
+        }
+
+        // The wall lights with its own sound as it reaches the player; the
+        // edges the player can't see then are taken back like any reveal.
+        private void OnSliderSounded(Vector2 at, int firstSegment, int count)
+        {
+            float reaches = Vector2.Distance(player.position, at);
+            if (reaches > tuning.LifeDistance) return;
+            surfaceMemoryGpu.FlashSlider(firstSegment, count, ClockDriver.EchoClock.Now + reaches / Mathf.Max(0.001f, tuning.waveSpeed), _revealChunks);
         }
 
         // intervals: the press origin's own visibility, computed once by WaveSystem.

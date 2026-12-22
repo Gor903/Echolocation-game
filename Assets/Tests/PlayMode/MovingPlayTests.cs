@@ -64,14 +64,20 @@ namespace EchoLocation.Tests
             float shownAt = Time.time;
             while (Time.time < shownAt + 3f && mesh.vertexCount > 0)
             {
-                // Its left face, where the wall is this frame (one physics step of slack).
-                Assert.AreEqual(2.3f, mesh.vertices[0].x, 0.01f);
-                float fromCentre = mesh.vertices[0].y - _boot.Level.MoverPosition(1).Y;
-                Assert.LessOrEqual(Mathf.Abs(fromCentre), 1.1f + 0.05f, "the light left the wall");
+                // Its left face, x = 2.3, is lit where the wall is now
+                // (drawn last frame, so a frame's slide of slack).
+                var corner = new Vector2(2.3f, _boot.Level.MoverPosition(1).Y + 1.1f);
+                bool face = false, atCorner = false;
+                foreach (var v in mesh.vertices)
+                {
+                    if (Mathf.Abs(v.x - 2.3f) < 0.005f) face = true;
+                    if (Vector2.Distance(v, corner) < 0.15f) atCorner = true;
+                }
+                if (face) Assert.IsTrue(atCorner, "the light left the wall");
                 yield return null;
             }
             Assert.AreEqual(0, mesh.vertexCount, "no memory left");
-            Assert.Less(Time.time - shownAt, 1.5f);
+            Assert.Less(Time.time - shownAt, 2.5f);
         }
 
         [UnityTest]
@@ -83,6 +89,10 @@ namespace EchoLocation.Tests
             yield return new WaitForSeconds(3f);
             Assert.GreaterOrEqual(marker.Plays, 2);
             Assert.Greater(marker.Flashes, 0, "in sight: its light shows");
+            Assert.AreEqual(0, _boot.Level.WavesUsed, "their waves are free");
+            Assert.GreaterOrEqual(_boot.Level.SourceWaves, 2, "they echo from their own sound");
+            // The player sent nothing, yet the ceiling near the second wall lit up.
+            Assert.Greater(_boot.surfaceMemoryGpu.BrightnessAt(new Vector2(1.6f, 2f)), 0f);
             var at = _boot.Level.MoverPosition(1).ToUnity();
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }

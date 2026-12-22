@@ -9,18 +9,18 @@ namespace EchoLocation.Game
     // SurfaceReveal shader lights and fades on its own, and the CPU keeps
     // only a RevealLedger - the union of everything ever revealed - as the test
     // surface (StateAt/BrightnessAt) and the source for the persistent trail
-    // mesh. No LateUpdate: a mesh is only ever rebuilt by Press() itself.
+    // mesh. Sliding walls aside, a mesh is only ever rebuilt by Press() itself.
     public class SurfaceMemoryGpu : MonoBehaviour
     {
-        // 8 since sound sources (17 Dec): they press too, so the player's
-        // own reveal needs room to live out its hold+fade.
-        private const int RingSlotCount = 8;
+        // 16 since sliding walls (22 Dec): they and sound sources press too,
+        // so the player's own reveal needs room to live out its hold+fade.
+        private const int RingSlotCount = 16;
         public const int RingSlots = RingSlotCount;
         public const int TrailSlotIndex = RingSlotCount;
         private const int TrailSlot = RingSlotCount;
         // Red no-echo walls: built once in Initialize. The wave never lights
-        // them; only a press made close to one does (_NearPress).
-        private const int NearPressCount = 8; // = _NearPress[8] in SurfaceReveal.shader
+        // them; only a press made close to one does (_NearPresses).
+        private const int NearPressCount = 16; // = _NearPresses[16] in SurfaceReveal.shader
         private const int NoEchoSlot = TrailSlot + 1;
         // Sliding walls and red blocks (Gor, 22 Dec: "I can't understand
         // where the wall is because I see the previous echo"): a short flash
@@ -28,6 +28,8 @@ namespace EchoLocation.Game
         // keep the long glow that stays behind.
         private const int SliderSlot = NoEchoSlot + 1;
         public const int SliderSlotIndex = SliderSlot;
+        // Grayer than a wall that stays put (Gor, 22 Dec).
+        public static readonly Color SlidingWallColor = new Color(0.62f, 0.68f, 0.72f, 1f);
         public const float SliderHoldSeconds = 0.3f;
         public const float SliderFadeSeconds = 0.4f;
 
@@ -45,7 +47,7 @@ namespace EchoLocation.Game
         public RoomBuilder room;
 
         // Assigned by SceneBuilder (D8: a real asset, not Shader.Find at
-        // runtime) - slots 0..7 use revealMaterial, slot 8 (the trail) uses
+        // runtime) - the ring slots use revealMaterial, the trail slot uses
         // trailMaterial. Both share the same shader, distinguished only by
         // the _TrailMode material property.
         public Material revealMaterial;
@@ -105,7 +107,7 @@ namespace EchoLocation.Game
         private static readonly int GradientDecayId = Shader.PropertyToID("_GradientDecay");
         private static readonly int TrailFloorId = Shader.PropertyToID("_TrailFloor");
         private static readonly int TrailFadeSecondsId = Shader.PropertyToID("_TrailFadeSeconds");
-        private static readonly int NearPressId = Shader.PropertyToID("_NearPress");
+        private static readonly int NearPressId = Shader.PropertyToID("_NearPresses");
         private static readonly int NearFullId = Shader.PropertyToID("_NearFull");
         private static readonly int NearRadiusId = Shader.PropertyToID("_NearRadius");
 
@@ -220,8 +222,8 @@ namespace EchoLocation.Game
             mesh.bounds = bounds;
         }
 
-        // Test/introspection accessor: slots 0..7 are the reveal ring,
-        // slot 8 is the trail.
+        // Test/introspection accessor: slots below RingSlots are the reveal
+        // ring, TrailSlotIndex is the trail.
         public Mesh SlotMesh(int slot) => _meshes[slot];
 
         // Pushes this frame's shader globals only - no mesh is touched, so
@@ -242,7 +244,26 @@ namespace EchoLocation.Game
             Shader.SetGlobalVectorArray(NearPressId, _nearPresses);
             Shader.SetGlobalFloat(NearFullId, tuning.noEchoNearFull);
             Shader.SetGlobalFloat(NearRadiusId, tuning.noEchoNearRadius);
-            DrawSliders();
+        }
+
+        // After every Update, so EchoScheduler has already taken back what
+        // the player can't see: nothing blinks through a wall for a frame.
+        public void LateUpdate() => DrawSliders();
+
+        // Lights a sliding wall's whole outline at revealTime (its own sound
+        // reaching the player). Adds what it lit to chunks.
+        public void FlashSlider(int firstSegment, int count, float revealTime, List<ChunkAddress> chunks)
+        {
+            for (int id = firstSegment; id < firstSegment + count; id++)
+            {
+                int pieces = ChunkCount(room.Segments.All[id], 0f, 1f);
+                for (int i = 0; i < pieces; i++)
+                {
+                    var glow = new SliderGlow { SegmentId = id, T0 = i / (float)pieces, T1 = (i + 1) / (float)pieces, RevealTime = revealTime, Level = 1f };
+                    _sliderGlows.Add(glow);
+                    chunks.Add(new ChunkAddress(id, glow.T0, glow.T1, revealTime, 0, 0, 0, true));
+                }
+            }
         }
 
         // Only while a sliding wall is lit: its few strips are rewritten each
@@ -274,7 +295,7 @@ namespace EchoLocation.Game
                 }
                 var segment = room.Segments.All[glow.SegmentId];
                 bool red = !RevealGate.PassesReflectivity(segment.Reflectivity);
-                var color = red ? tuning.noEchoWallColor : ColorFor(segment.MaterialId);
+                var color = red ? tuning.noEchoWallColor : segment.MaterialId == 0 ? SlidingWallColor : ColorFor(segment.MaterialId);
                 color.a = brightness;
                 float reflectivity = red ? 1f : segment.Reflectivity;
                 var outward = (-segment.Normal).ToUnity();
