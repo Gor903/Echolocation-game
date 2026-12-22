@@ -22,7 +22,7 @@ namespace EchoLocation.Tests
         private static IEnumerable<string> TestLevels()
         {
             string root = Environment.GetEnvironmentVariable("ECHO_PROJECT_ROOT") ?? Directory.GetCurrentDirectory();
-            return Directory.GetFiles(Path.Combine(root, "Assets", "Editor", "Resources", "Levels"), "*.json");
+            return Directory.GetFiles(Path.Combine(root, "Assets", "Editor", "Resources", "Levels"), "test-moving-*.json");
         }
 
         private static RoomSegments Segments(LevelData level, Vec2 hunterAt, out int hunterFirst)

@@ -64,16 +64,34 @@ def tidy(ring):
         out.append(list(p))
     return out
 
+def redden(room, zones):
+    """The room's walls inside any of the zones (boxes, polygons) turn red."""
+    out = []
+    for p, q in zip(room, room[1:] + room[:1]):
+        seg = LineString([p, q])
+        cuts = {0.0, 1.0}
+        for z in zones:
+            for g in getattr(seg.intersection(z), "geoms", [seg.intersection(z)]):
+                if g.length > 0.05: cuts |= {seg.project(Point(c), normalized=True) for c in g.coords}
+        cuts = sorted(cuts)
+        cuts = [c for i, c in enumerate(cuts) if i == 0 or c == 1.0 or (c - cuts[i - 1]) * seg.length > 0.05 and (1 - c) * seg.length > 0.05]
+        for a, b in zip(cuts, cuts[1:]):
+            at, mid = seg.interpolate(a, normalized=True), seg.interpolate((a + b) / 2, normalized=True)
+            red = any(z.contains(mid) for z in zones)
+            out.append([round(at.x, 2), round(at.y, 2)] + (["silent"] if red else []))
+    return out
+
 def js(v): return json.dumps(v, separators=(", ", ": "))
 
-def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False):
+def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False, red_walls=(), movers=(), fmt=1):
     assert floor.geom_type == "Polygon", f"{fid}: the floor is in {len(floor.geoms)} pieces"
     room = tidy(floor.exterior)
+    if red_walls: room = redden(room, red_walls)
     if soft: room = [p + ([soft(i)] if soft(i) else []) for i, p in enumerate(room)]
     objs = [{"kind": "wall", "points": tidy(r), **({"type": soft(j)} if soft and soft(j) else {})} for j, r in enumerate(floor.interiors)]
     objs += list(objects)
-    odd = limit is not None
-    L = ["// " + l for l in note.strip().split("\n")] + ["{", f'  "format": {2 if odd else 1},', f'  "name": {js(name)},', f'  "hint": {js(hint)},']
+    fmt = max(fmt, 3 if movers else 2 if limit else 1)
+    L = ["// " + l for l in note.strip().split("\n")] + ["{", f'  "format": {fmt},', f'  "name": {js(name)},', f'  "hint": {js(hint)},']
     if limit: L.append(f'  "waveLimit": {limit},')
     if red: L.append('  "redKills": true,')
     L += ["", '  "room": [']
@@ -85,6 +103,7 @@ def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, star
     if keys: block("keys", keys)
     if plates: block("plates", plates)
     if doors: block("doors", doors)
+    if movers: block("movers", movers)
     L += [f'  "stars": {{ "three": {stars[0]}, "two": {stars[1]} }}', "}"]
     open(f"{OUT}/{fid}.json", "w").write("\n".join(L) + "\n")
 
@@ -106,3 +125,11 @@ def turned(x, y, deg, w, h):
 def door(x, y, deg=0, w=1.2, amp=0.0, ph=0.0, **opens):
     """A door for gate(x, y, deg, w), 2 cm into the wall at each end, bent like warp() bent the walls."""
     return {"points": [[round(v, 2) for v in bend(px, py, amp, ph)] for px, py in list(turned(x, y, deg, 0.16, w + 0.04).exterior.coords)[:-1]], **opens}
+
+def red(x, y, w, h, turn=0, kind="wall"):
+    """A red block: silent, and it kills."""
+    return {**ob(kind, x, y, w, h, turn), "type": "silent"}
+
+def bent(o, amp, ph):
+    """An object given by corners, moved the way warp() moved the walls (for red panels that close a gap)."""
+    return {**o, "points": [[round(v, 2) for v in bend(*p, amp, ph)] for p in o["points"]]}

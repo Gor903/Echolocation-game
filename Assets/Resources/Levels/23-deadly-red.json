@@ -1,29 +1,19 @@
-// Level 23: red is deadly (as in 21-22). Touch a red wall or block and the
-// level starts over. Red only shows when you send a wave close to it.
+// Level 23, teach: twice the way narrows to 1.8 m, with a red wall across from
+// the corner. Keep to the side that echoes.
 {
   "format": 1,
-  "name": "Deadly red",
-  "hint": "Touching red kills you. Wave often near the dark",
+  "name": "Tight squeeze",
+  "hint": "Red on one side, wall on the other. Stay by the wall that answers",
   "redKills": true,
 
   "room": [
-    [-5, -3],
-    [ 5, -3, "silent"],
-    [ 5,  3],
-    [-5,  3]
+    [6.4, 1.9], [6.4, -1.9], [3.6, -1.9, "silent"], [0.8, -1.9], [-1.8, -1.9], [-1.8, 0.1],
+    [-2.6, 0.1], [-2.6, -1.9], [-6.4, -1.9], [-6.4, 1.9], [-3.6, 1.9, "silent"], [-0.8, 1.9],
+    [1.8, 1.9], [1.8, -0.1], [2.6, -0.1], [2.6, 1.9]
   ],
 
-  "spawn": [-4, -2.2],
-  "exit": { "at": [4, 2.2], "size": 0.8 },
+  "spawn": [-5.6, -1],
+  "exit": { "at": [5.6, 1], "size": 0.8 },
 
-  // Red blocks: any kind with "type": "silent".
-  "objects": [
-    { "kind": "box", "at": [-2.5, -1.2], "size": [0.8, 0.8], "type": "silent" },
-    { "kind": "box", "at": [-0.5, 0.8],  "size": [0.8, 0.8], "type": "silent" },
-    { "kind": "box", "at": [ 1.5, -1.0], "size": [0.8, 0.8], "type": "silent" },
-    { "kind": "box", "at": [ 2.5, 1.4],  "size": [0.8, 0.8], "type": "silent" },
-    { "kind": "box", "at": [-3.0, 1.6],  "size": [0.8, 0.8], "type": "silent" }
-  ],
-
-  "stars": { "three": 4, "two": 8 }
+  "stars": { "three": 3, "two": 6 }
 }

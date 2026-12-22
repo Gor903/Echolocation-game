@@ -46,7 +46,7 @@ namespace EchoLocation.Tests
         {
             // Close up: a round pillar at the game's own zoom.
             yield return Shot("a_round_pillars_closeup", "25-red-pillars", zoomOut: false,
-                new Vector2(-3.1f, 0f), new Vector2(-1.2f, -0.9f));
+                new Vector2(-4.2f, 0.3f), new Vector2(-2.1f, 0.4f));
             yield return Shot("b_the_web_boss", "10-four-rooms", zoomOut: true,
                 new Vector2(0f, -6.1f), new Vector2(4.4f, 0.6f), new Vector2(0f, 2.8f));
             yield return Shot("c_hexagon", "06-soft-walls", zoomOut: true,
@@ -56,9 +56,9 @@ namespace EchoLocation.Tests
             yield return Shot("e_the_wheel_boss", "20-locked-hotel", zoomOut: true,
                 new Vector2(0f, -5.2f), new Vector2(-4.6f, -1.6f), new Vector2(-1.9f, -1.4f));
             yield return Shot("f_red_pillars", "25-red-pillars", zoomOut: true,
-                new Vector2(-5.1f, 0f), new Vector2(-3.1f, 0f), new Vector2(0f, 0f), new Vector2(3.1f, 0f));
-            yield return Shot("g_red_spiral_boss", "30-red-hotel", zoomOut: true,
-                new Vector2(0.6f, -6.25f), new Vector2(-6.1f, 0f), new Vector2(0f, 6.2f), new Vector2(4.6f, 0f));
+                new Vector2(-5.1f, 0.6f), new Vector2(-2.1f, 0.2f), new Vector2(0f, 0f), new Vector2(2.3f, 1f));
+            yield return Shot("g_the_crossing_boss", "30-red-hotel", zoomOut: true,
+                new Vector2(-1.6f, -6.4f), new Vector2(-2.2f, -0.3f), new Vector2(2.4f, 0.4f), new Vector2(1.4f, 4.3f));
             yield return Shot("h_dark_hall", "36-dark-hall", zoomOut: true,
                 new Vector2(-4.6f, -4.2f), new Vector2(0f, -1.6f));
             yield return Shot("i_last_echo_boss", "40-last-echo", zoomOut: true,

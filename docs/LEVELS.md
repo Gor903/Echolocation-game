@@ -207,7 +207,7 @@ stays where the hunter was when the wave was sent, and fades like a wall's.
 
 `LevelCheck` refuses a mover or patrol whose way crosses a wall or object, a
 mover that blocks the exit at every stop, and a hunter within 1 m of the
-spawn. No shipped level uses these yet: the four test levels are in
+spawn. Level 30 has the first sliding wall. The four test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
@@ -217,15 +217,15 @@ Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old
 names when a level is redesigned (stars are saved by file name), so
 `10-four-rooms` is now The web. Each file's top comment
 says what it teaches. `LevelFileTests.FortyLevels_InFourPacks` keeps the
-packs honest (no red before 21, no sounds before 31, and so on).
+packs honest (no red before 20, no sounds before 31, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-20 follow it so far:
+chapter's new thing. Levels 1-30 follow it so far:
 `LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
 out the fewest waves each needs (`LevelWaves`) and holds the star limits
-close to it. They were drawn with `tools/levels/chapter1.py` and
-`chapter2.py` (Python + shapely; the drawing kit is `plans.py`), which
+close to it. They were drawn with `tools/levels/chapter1.py` to
+`chapter3.py` (Python + shapely; the drawing kit is `plans.py`), which
 cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
 
@@ -258,15 +258,15 @@ next door): it can shut behind the player.
 | 20 | `20-locked-hotel` | **Boss:** The wheel (24 waves; the first red wall) |
 | | **21-30: red walls** (deadly in all of them) | |
 | 21 | `21-red-walls` | Red walls |
-| 22 | `22-hotel` | The hotel |
-| 23 | `23-deadly-red` | Deadly red |
+| 22 | `22-hotel` | Red block |
+| 23 | `23-deadly-red` | Tight squeeze |
 | 24 | `24-slalom` | Slalom |
 | 25 | `25-red-pillars` | Red pillars (round hall) |
-| 26 | `26-red-plate` | Red plate |
-| 27 | `27-red-key` | Red key |
-| 28 | `28-red-run` | Red run |
-| 29 | `29-red-serpent` | Red serpent |
-| 30 | `30-red-hotel` | **Boss:** Red spiral (14 waves) |
+| 26 | `26-red-plate` | Holes (which gap is open?) |
+| 27 | `27-red-key` | Guarded (plate, then key) |
+| 28 | `28-red-run` | Red run (a timed plate) |
+| 29 | `29-red-serpent` | Dead ends bite |
+| 30 | `30-red-hotel` | **Boss:** The crossing (24 waves; the first moving wall) |
 | | **31-40: sounds on a beat** (sound sources, clock doors) | |
 | 31 | `31-dripping-tap` | Dripping tap |
 | 32 | `32-follow-the-drips` | Follow the drips |

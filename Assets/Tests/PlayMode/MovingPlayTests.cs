@@ -106,6 +106,21 @@ namespace EchoLocation.Tests
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }
 
+        // Level 30 shows the first moving wall (Gor, 22 Dec: it hits the
+        // player near the end, who can still win): it shoves the player
+        // toward the red wall and must stop short of it.
+        [UnityTest]
+        public IEnumerator TheCrossing_WallShovesThePlayer_ButNotIntoRed()
+        {
+            yield return Load("30-red-hotel");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0f, 5.1f));
+            float until = Time.time + 4f;
+            while (Time.time < until && PlayerAt.X < 1.75f && !_boot.Level.Dead) yield return null;
+            Assert.Greater(PlayerAt.X, 1.7f, "the wall pushes the player along");
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(_boot.Level.Dead, "it stops before the red wall");
+        }
+
         // Gor, 22 Dec: a red block is heard 1.5 x as far as a red wall shows
         // (1.2 m), so 1.8 m.
         [UnityTest]
