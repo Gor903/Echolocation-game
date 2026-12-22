@@ -214,23 +214,32 @@ menu EchoLocation > Moving test levels.
 
 Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old
 names when a level is redesigned (stars are saved by file name), so
-`10-four-rooms` is now the Round maze boss. Each file's top comment
+`10-four-rooms` is now The web. Each file's top comment
 says what it teaches. `LevelFileTests.FortyLevels_InFourPacks` keeps the
 packs honest (no red before 21, no sounds before 31, and so on).
 
+Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
+4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
+chapter's new thing. Levels 1-10 follow it so far:
+`LevelFileTests.ChapterOne_GetsHarder_AndThreeStarsArePossibleButTight`
+works out the fewest waves each needs and holds the star limits close to it.
+They were drawn with `tools/levels/chapter1.py` (Python + shapely), which
+cuts uneven walls and joins them without cracks; change a level there and
+run it again, or edit the JSON by hand and leave the script behind.
+
 | # | File | Name |
 | --- | --- | --- |
-| | **1-10: find the exit** (walls, furniture, soft walls; no red, no doors) | |
+| | **1-10: find the exit** (walls, furniture, soft walls; no red, no door before 10) | |
 | 1 | `01-first-echo` | First echo |
 | 2 | `02-long-hall` | Long hall |
 | 3 | `03-around-the-corner` | Around the corner |
-| 4 | `04-zigzag` | Zigzag |
-| 5 | `05-furniture` | Furniture |
+| 4 | `04-zigzag` | Wrong turn |
+| 5 | `05-furniture` | Storage room |
 | 6 | `06-soft-walls` | Soft walls (hexagon) |
 | 7 | `07-pillar-hall` | Pillar hall |
-| 8 | `08-two-doorways` | Two doorways |
-| 9 | `09-serpent` | Serpent |
-| 10 | `10-four-rooms` | **Boss:** Round maze (14 waves) |
+| 8 | `08-two-doorways` | Twelve rooms |
+| 9 | `09-serpent` | The burrow |
+| 10 | `10-four-rooms` | **Boss:** The web (22 waves; the first door) |
 | | **11-20: plates, keys and doors** | |
 | 11 | `11-pressure-plate` | Pressure plate |
 | 12 | `12-hidden-plate` | Hidden plate |
