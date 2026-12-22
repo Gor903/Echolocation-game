@@ -3,7 +3,7 @@
 {
   "format": 3,
   "name": "Moving red",
-  "hint": "Red blocks sweep across. Touch one and you lose",
+  "hint": "Red blocks buzz as they sweep across. Don't touch them",
   "redKills": true,
 
   "room": [[-6, -2], [6, -2], [6, 2], [-6, 2]],

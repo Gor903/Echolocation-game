@@ -46,31 +46,64 @@ namespace EchoLocation.Tests
             yield return null;
         }
 
+        // Gor, 22 Dec: an old glow hid where the wall was. Now the light
+        // rides on the wall and is gone at once.
         [UnityTest]
-        public IEnumerator Glow_StaysWhereTheWallWas_WhileTheWallMovesOn()
+        public IEnumerator SlidingWall_FlashesBriefly_WhereItIsNow()
         {
             yield return Load("test-moving-1-sliding-wall");
-            var mover = _boot.Level.Level.Movers[1];
             DebugSeams.ForcePlayerAt(_player, new Vector2(1.2f, -0.8f));
             yield return new WaitForSeconds(0.3f);
             yield return SendWave();
             Assert.AreEqual(1, _boot.Level.WavesUsed);
 
-            var memory = _boot.surfaceMemoryGpu;
-            var chunks = new System.Collections.Generic.List<SurfaceMemoryGpu.ChunkAddress>();
-            foreach (var c in memory.LastPressChunks) if (_room.IsMoving(c.SegmentId)) chunks.Add(c);
-            Assert.Greater(chunks.Count, 0, "the wave reaches the sliding wall");
-            var mesh = memory.SlotMesh(memory.LastPressSlot);
-            var before = mesh.vertices[chunks[0].VertexStart];
-            var wallBefore = _boot.Level.MoverPosition(1);
+            var mesh = _boot.surfaceMemoryGpu.SlotMesh(SurfaceMemoryGpu.SliderSlotIndex);
+            float until = Time.time + 2f;
+            while (Time.time < until && mesh.vertexCount == 0) yield return null;
+            Assert.Greater(mesh.vertexCount, 0, "the echo lights the wall");
+            float shownAt = Time.time;
+            while (Time.time < shownAt + 3f && mesh.vertexCount > 0)
+            {
+                // Its left face, where the wall is this frame (one physics step of slack).
+                Assert.AreEqual(2.3f, mesh.vertices[0].x, 0.01f);
+                float fromCentre = mesh.vertices[0].y - _boot.Level.MoverPosition(1).Y;
+                Assert.LessOrEqual(Mathf.Abs(fromCentre), 1.1f + 0.05f, "the light left the wall");
+                yield return null;
+            }
+            Assert.AreEqual(0, mesh.vertexCount, "no memory left");
+            Assert.Less(Time.time - shownAt, 1.5f);
+        }
 
-            // Its echo is back after ~0.4 s, and it slides at 0.8 m/s.
-            yield return new WaitForSeconds(1f);
-            Assert.Greater(Vec2.Distance(wallBefore, _boot.Level.MoverPosition(1)), 0.4f, "the wall moved on");
-            Assert.AreEqual(before, mesh.vertices[chunks[0].VertexStart], "its glow did not");
-            Assert.Greater(mesh.colors[chunks[0].VertexStart].a, 0.5f, "and it is lit");
-            var edge = _room.Segments.All[_room.BodyFirstSegment(1)].A;
-            Assert.IsTrue(Vec2.Distance(edge, mover.Shape[0] + _boot.Level.MoverPosition(1)) < 1e-3f, "waves and sight use the new place");
+        [UnityTest]
+        public IEnumerator SlidingWalls_Sound_AndTheirLightRidesAlong()
+        {
+            yield return Load("test-moving-1-sliding-wall");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(1.2f, -0.8f));
+            var marker = GameObject.Find("Mover_2").GetComponent<SoundSourceMarker>();
+            yield return new WaitForSeconds(3f);
+            Assert.GreaterOrEqual(marker.Plays, 2);
+            Assert.Greater(marker.Flashes, 0, "in sight: its light shows");
+            var at = _boot.Level.MoverPosition(1).ToUnity();
+            Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator HunterGlow_StaysWhereTheHunterWas()
+        {
+            yield return Load("test-moving-3-patrol");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(4.4f, 1f));
+            yield return null;
+            yield return SendWave();
+            var memory = _boot.surfaceMemoryGpu;
+            var chunk = default(SurfaceMemoryGpu.ChunkAddress);
+            foreach (var c in memory.LastPressChunks) if (_room.IsMoving(c.SegmentId)) chunk = c;
+            Assert.AreEqual(4, chunk.VertexCount, "the wave reaches the hunter");
+            var mesh = memory.SlotMesh(memory.LastPressSlot);
+            var before = mesh.vertices[chunk.VertexStart];
+            var hunterBefore = _boot.Level.HunterPosition(0);
+            yield return new WaitForSeconds(0.6f);
+            Assert.Greater(Vec2.Distance(hunterBefore, _boot.Level.HunterPosition(0)), 0.4f);
+            Assert.AreEqual(before, mesh.vertices[chunk.VertexStart]);
         }
 
         [UnityTest]
@@ -106,12 +139,11 @@ namespace EchoLocation.Tests
             DebugSeams.ForcePlayerAt(_player, new Vector2(-4.5f, -1.2f));
             yield return null;
             yield return SendWave();
-            var memory = _boot.surfaceMemoryGpu;
-            var colors = memory.SlotMesh(memory.LastPressSlot).colors;
-            bool red = false;
-            foreach (var c in memory.LastPressChunks)
-                if (_room.IsMoving(c.SegmentId) && c.Recorded && colors[c.VertexStart].r > 0.9f) red = true;
-            Assert.IsTrue(red, "a moving red block shows red to a wave from further off");
+            var mesh = _boot.surfaceMemoryGpu.SlotMesh(SurfaceMemoryGpu.SliderSlotIndex);
+            float lit = Time.time + 2f;
+            while (Time.time < lit && mesh.vertexCount == 0) yield return null;
+            Assert.Greater(mesh.vertexCount, 0, "a moving red block shows to a wave from further off");
+            Assert.Greater(mesh.colors[0].r, 0.9f, "red");
 
             DebugSeams.ForcePlayerAt(_player, new Vector2(-2.5f, 1.7f));
             float until = Time.time + 8f;

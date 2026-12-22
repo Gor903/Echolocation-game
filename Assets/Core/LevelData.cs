@@ -63,8 +63,9 @@ namespace EchoLocation.Core
     }
 
     // What a sound source sounds like. Each has its own pitch and colour.
-    // Step and Growl are the hunters' own; a world file's sources can't use them.
-    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl }
+    // Step and Growl are the hunters', Scrape and Buzz the sliding walls'
+    // and moving red blocks'; a world file's sources can't use them.
+    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz }
 
     // A sound source: something in the room that makes a noise on a
     // schedule (every Every seconds, the first one Offset seconds into the
@@ -534,7 +535,7 @@ namespace EchoLocation.Core
                 var s = sources[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
                 string soundName = Text(s, "sound", where) ?? "drip";
                 if (soundName.Length == 0 || char.IsDigit(soundName[0]) || !Enum.TryParse(soundName, ignoreCase: true, out SourceSound sound) || !Enum.IsDefined(typeof(SourceSound), sound)
-                    || sound == SourceSound.Step || sound == SourceSound.Growl)
+                    || sound >= SourceSound.Step)
                     throw new LevelFormatException($"{where}: unknown sound \"{soundName}\" (use drip, bell, tick or hum)");
                 var source = new LevelSource
                 {

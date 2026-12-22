@@ -169,9 +169,11 @@ ids never change (`RoomBuilder.SetDoorOpen`).
 ## Things that move (format 3)
 
 Sliding walls and hunters (Gor, 22 Dec). A file with `movers` or `hunters`
-must start with `"format": 3`. A wave shows a moving thing where it was when
-the wave was sent; the glow stays there and fades while the thing moves on,
-and leaves no trail.
+must start with `"format": 3`. Neither leaves a trail. A wave lights a sliding
+wall or red block for only 0.7 s, and that light rides on it, so it never
+shows an old place (Gor, 22 Dec). Each one also scrapes (red: buzzes) once a
+second, with a small light on it when the player can see it. A hunter's glow
+stays where the hunter was when the wave was sent, and fades like a wall's.
 
 ```jsonc
 // Blocks that slide between stops: "at", then each point of "path", and

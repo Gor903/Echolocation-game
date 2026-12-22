@@ -383,6 +383,9 @@ namespace EchoLocation.Game
         // A noise hunter at rest breathes this often, so it can be found.
         private const float BreathSeconds = 3f;
         private const float ChaseStepSeconds = 0.45f;
+        // A sliding wall scrapes (a red block buzzes) this often, and a small
+        // light on it shows with each sound (Gor, 22 Dec).
+        private const float SliderSoundSeconds = 1f;
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
@@ -410,14 +413,19 @@ namespace EchoLocation.Game
                 var body = Body(b);
                 _walkers[b] = new PathWalker(body);
                 _bodySounds[b] = SoundSourceMarker.Create(b < movers ? $"Mover_{b + 1}" : $"Hunter_{b - movers + 1}", _room.transform,
-                    body.Stops[0], SourceSound.Step, _room, _tuning, listener);
+                    body.Stops[0], b < movers ? SliderSound(b) : SourceSound.Step, _room, _tuning, listener);
+                _bodySounds[b].Rides = b < movers;
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
-                _nextSound[b] = 1f;
+                // Neighbours take turns instead of sounding at once.
+                _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
                 if (b >= movers && _level.Hunters[b - movers].Kind == HunterKind.Noise)
                     _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level);
             }
             if (_player != null) _player.MoveWorld = StepMoving;
         }
+
+        private SourceSound SliderSound(int m) =>
+            _level.Movers[m].Reflectivity is float r && !RevealGate.PassesReflectivity(r) ? SourceSound.Buzz : SourceSound.Scrape;
 
         private LevelBody Body(int b) =>
             b < _level.Movers.Count ? (LevelBody)_level.Movers[b] : _level.Hunters[b - _level.Movers.Count];
@@ -434,6 +442,12 @@ namespace EchoLocation.Game
 
         private Vec2 StepMover(int m, Vec2 player, float dt)
         {
+            _nextSound[m] -= dt;
+            if (_nextSound[m] <= 0f)
+            {
+                _nextSound[m] += SliderSoundSeconds;
+                _bodySounds[m].Sound(SliderSound(m));
+            }
             var mover = _level.Movers[m];
             var next = _walkers[m];
             next.Advance(dt);

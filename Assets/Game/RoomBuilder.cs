@@ -71,7 +71,11 @@ namespace EchoLocation.Game
         private readonly List<int> _bodyFirstSegment = new List<int>();
         private int _firstMovingSegment = int.MaxValue;
 
+        private int _firstHunterSegment = int.MaxValue;
+
         public bool IsMoving(int segmentId) => segmentId >= _firstMovingSegment;
+        // A sliding wall or red block (Level.Movers), not a hunter.
+        public bool IsSlider(int segmentId) => segmentId >= _firstMovingSegment && segmentId < _firstHunterSegment;
         public int BodyFirstSegment(int body) => _bodyFirstSegment[body];
 
         // Puts a moving body's edges round a new centre. Waves already sent
@@ -231,13 +235,14 @@ namespace EchoLocation.Game
         {
             _bodies.Clear();
             _bodyFirstSegment.Clear();
-            _firstMovingSegment = int.MaxValue;
+            _firstMovingSegment = _firstHunterSegment = int.MaxValue;
             if (level == null) return;
             int next = 0;
             foreach (var src in _segmentSources) next += src.Points.Length;
             if (level.Movers.Count + level.Hunters.Count > 0) _firstMovingSegment = next;
 
             foreach (var m in level.Movers) Add(m, (int)m.Kind, m.Reflectivity);
+            if (level.Hunters.Count > 0) _firstHunterSegment = next;
             foreach (var h in level.Hunters) Add(h, (int)LevelObjectKind.Wall, LevelParser.SilentReflectivity);
 
             void Add(LevelBody body, int materialId, float? reflectivity)

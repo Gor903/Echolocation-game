@@ -36,6 +36,8 @@ namespace EchoLocation.Game
             {
                 case SourceSound.Bell: return new Color(1f, 0.82f, 0.4f, 1f);
                 case SourceSound.Tick: return new Color(0.9f, 0.95f, 1f, 1f);
+                case SourceSound.Scrape: return new Color(0.25f, 0.85f, 0.95f, 1f); // a sliding wall: cyan like walls
+                case SourceSound.Buzz: // a moving red block
                 case SourceSound.Step:
                 case SourceSound.Growl: return new Color(0.95f, 0.15f, 0.12f, 1f); // a hunter: red
                 case SourceSound.Hum: return new Color(0.7f, 0.55f, 1f, 1f);
@@ -78,11 +80,15 @@ namespace EchoLocation.Game
         // A sound carried by something solid that moves (a hunter, a sliding
         // wall): radius reaches just past its edge.
         private float _bodyRadius;
+        // true: the sound and its light stay with the body as it moves on
+        // (sliding walls); false: the light stays where the sound was made.
+        public bool Rides;
 
         public void Carry(Vec2 centre, float radius)
         {
             _center = centre;
             _bodyRadius = radius;
+            if (Rides) transform.position = centre.ToUnity();
         }
 
         // Sounds once from here. It is heard, and (flash) lights the dot,
@@ -103,7 +109,7 @@ namespace EchoLocation.Game
                 var s = _travelling[i];
                 if (Time.time < s.at) continue;
                 _travelling.RemoveAt(i);
-                Arrive(s.from, s.sound, s.loudness, s.flash);
+                Arrive(Rides ? _center : s.from, s.sound, s.loudness, s.flash);
             }
             Apply();
         }
@@ -144,7 +150,7 @@ namespace EchoLocation.Game
     // The sounds, synthesized once (no audio files).
     public static class SourceClips
     {
-        private static readonly AudioClip[] Clips = new AudioClip[6];
+        private static readonly AudioClip[] Clips = new AudioClip[8];
 
         public static AudioClip Get(SourceSound sound)
         {
@@ -156,7 +162,7 @@ namespace EchoLocation.Game
         private static AudioClip Build(SourceSound sound)
         {
             const int rate = 44100;
-            float seconds = sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
+            float seconds = sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Scrape ? 0.45f : sound == SourceSound.Buzz ? 0.4f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
             int n = (int)(rate * seconds);
             var data = new float[n];
             var rng = new System.Random(11);
@@ -193,6 +199,19 @@ namespace EchoLocation.Game
                         phase += 2f * Mathf.PI * (60f + 90f * Mathf.Exp(-t * 30f)) / rate;
                         float env = Mathf.Clamp01(t * 500f) * Mathf.Exp(-t * 18f);
                         v = env * (0.9f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(3f * phase) + 0.2f * (float)(rng.NextDouble() * 2 - 1));
+                        break;
+                    }
+                    case SourceSound.Scrape: // stone dragged over stone: gritty filtered noise
+                    {
+                        phase = Mathf.Lerp(phase, (float)(rng.NextDouble() * 2 - 1), 0.25f); // low-passed noise
+                        float env = Mathf.Sin(Mathf.PI * t / seconds) * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 31f * t));
+                        v = env * (1.4f * phase + 0.2f * Mathf.Sin(2f * Mathf.PI * 180f * t));
+                        break;
+                    }
+                    case SourceSound.Buzz: // electric buzz: danger
+                    {
+                        float env = Mathf.Clamp01(t * 60f) * Mathf.Clamp01((seconds - t) * 12f);
+                        v = env * 0.35f * (Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 140f * t)) + 0.6f * Mathf.Sin(2f * Mathf.PI * 560f * t));
                         break;
                     }
                     case SourceSound.Growl: // rough low growl
