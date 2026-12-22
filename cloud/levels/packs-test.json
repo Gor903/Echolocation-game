@@ -2,7 +2,7 @@
 // (tap the start screen's title 7 times; "TEST PACKS ON" shows top left).
 // Players never read this file; they read packs.json, where 41-80 is
 // still "coming soon". Same rules as packs.json. "release" is today, so the
-// pack is in its paid week and offers the $0.99 purchase (Gor, 20 Dec: test
+// pack is in its paid week and offers the $2.99 purchase (Gor, 20 Dec: test
 // the payment); set it 8 days back to test the rewarded-ad unlock instead.
 {
   "format": 1,

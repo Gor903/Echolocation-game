@@ -9,7 +9,7 @@ namespace EchoLocation.Game
 {
     // The box MORE LEVELS opens when the next pack isn't free (Gor, 19 Dec):
     // one line per pack still to come ("LEVELS 41-80 · EARLY ACCESS · FREE
-    // WITH AN AD IN 5 DAYS"), and for the next pack its button: BUY $0.99 in
+    // WITH AN AD IN 5 DAYS"), and for the next pack its button: BUY $2.99 in
     // early access, WATCH AD after it. Unlocking downloads the pack at once
     // and hands its first level index to `onInstalled`.
     public class PackOfferPanel : MonoBehaviour

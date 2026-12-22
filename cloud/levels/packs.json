@@ -5,7 +5,7 @@
 //
 // Paid early access (Gor, 19 Dec): a pack with a "release" day (UTC) can
 // only be bought ("product", a one-time product in Play Console and App
-// Store Connect, $0.99) for its first "earlyAccessDays"; after that one
+// Store Connect, $2.99) for its first "earlyAccessDays"; after that one
 // rewarded ad unlocks it for good. A pack without "release" is free.
 // "levels": [] announces a pack before its levels are ready ("Coming
 // soon", or "Coming 5 Jan" with a release day); "size" is how many
