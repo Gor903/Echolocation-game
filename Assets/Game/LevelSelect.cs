@@ -8,6 +8,8 @@ namespace EchoLocation.Game
     // All levels in a grid, ten to a row (one row per pack):
     //  - passed levels: white frame, the number and the best stars in gold;
     //  - the next level to play: cyan frame, no stars yet;
+    //  - the first of ten levels that need an ad: white frame and "AD" in
+    //    gold; tapping it offers the ad (BlockOfferPanel);
     //  - locked levels: dim frame, dim number and a padlock; not tappable.
     // Every tenth level (Core.Boss: harder, limited waves) has a red tile
     // in all three states: light red fill once passed, strong red fill when
@@ -213,6 +215,11 @@ namespace EchoLocation.Game
                 case LevelState.Passed:
                     SonarStyle.Stars(rect, new Vector2(0f, -36f), LevelSession.BestStars(LevelSession.Order[index]), 30f, 36f);
                     break;
+                case LevelState.AdLocked:
+                    var ad = SonarStyle.MakeText(rect, "Ad", new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(TileSize, 40f));
+                    SonarStyle.Label(ad, SonarStyle.LabelFontSize, SonarStyle.Gold);
+                    ad.text = SonarStyle.Caps(Strings.Get(StringKey.AdTile));
+                    break;
                 case LevelState.Locked:
                     var line = red ? SonarStyle.Red : SonarStyle.Ink;
                     if (img != null) img.color = new Color(line.r, line.g, line.b, red ? 0.4f : 0.12f);
@@ -228,7 +235,7 @@ namespace EchoLocation.Game
             if (state != LevelState.Locked)
             {
                 int i = index;
-                button.onClick.AddListener(() => Play(i));
+                button.onClick.AddListener(() => LevelUnlocks.PlayOrOffer(i, transform as RectTransform, _template, () => Play(i)));
             }
             return button;
         }

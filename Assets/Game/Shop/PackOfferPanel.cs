@@ -10,7 +10,8 @@ namespace EchoLocation.Game
     // The box MORE LEVELS opens when the next pack isn't free (Gor, 19 Dec):
     // one line per pack still to come ("LEVELS 41-80 · EARLY ACCESS · FREE
     // WITH AN AD IN 5 DAYS"), and for the next pack its button: BUY $2.99 in
-    // early access, WATCH AD after it. Unlocking downloads the pack at once
+    // early access. After it the pack downloads free and each ten levels open
+    // with an ad (BlockOfferPanel). Unlocking downloads the pack at once
     // and hands its first level index to `onInstalled`.
     public class PackOfferPanel : MonoBehaviour
     {
@@ -70,7 +71,7 @@ namespace EchoLocation.Game
             SonarStyle.Label(_message, SonarStyle.LabelFontSize, SonarStyle.Gold);
 
             actionButton = Clone(_template, rect, "PackAction");
-            SonarStyle.StyleButton(actionButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.WatchAd), 520f, new Vector2(0f, -140f));
+            SonarStyle.StyleButton(actionButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), 520f, new Vector2(0f, -140f));
             _actionLabel = actionButton.GetComponentInChildren<Text>(true);
             actionButton.onClick.AddListener(OnAction);
 
@@ -119,8 +120,6 @@ namespace EchoLocation.Game
                     SetAction(price != null ? Strings.Format(StringKey.BuyPack, price) : Strings.Get(StringKey.BuyPackNoPrice));
                     break;
                 case PackState.AdUnlock:
-                    SetAction(Strings.Get(StringKey.WatchAd));
-                    break;
                 case PackState.Free:
                 case PackState.Owned:
                     SetAction(Strings.Get(StringKey.MoreLevels));
@@ -181,16 +180,6 @@ namespace EchoLocation.Game
                     });
                     break;
                 case PackState.AdUnlock:
-                    _busy = true;
-                    Monetization.Ads.ShowRewarded(RewardedPlacement.UnlockPack, earned =>
-                    {
-                        _busy = false;
-                        if (earned) PackOwnership.GrantPack(pack.Id);
-                        if (this == null) return;
-                        if (earned) Install();
-                        else SetMessage(StringKey.AdNotReady);
-                    });
-                    break;
                 case PackState.Free:
                 case PackState.Owned:
                     Install();

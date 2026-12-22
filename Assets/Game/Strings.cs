@@ -47,6 +47,7 @@ namespace EchoLocation.Game
         PagePrev,
         PageNext,
         ConnectToDownload,
+        ConnectToOpen,
         Ok,
         Settings,
         ExitTwinkleLabel,
@@ -70,7 +71,9 @@ namespace EchoLocation.Game
         BuyPack,
         BuyPackNoPrice,
         WatchAd,
-        AdNotReady,
+        BlockOffer,
+        AdNotFinished,
+        AdTile,
         StoreUnavailable,
         PurchasePending,
         PurchaseFailed,
@@ -143,6 +146,8 @@ namespace EchoLocation.Game
             { StringKey.PageNext, ">" },
             // Box shown when MORE LEVELS finds no internet.
             { StringKey.ConnectToDownload, "Turn on Wi-Fi or mobile data to download new levels" },
+            // The same box when ten levels need an ad.
+            { StringKey.ConnectToOpen, "Turn on Wi-Fi or mobile data to open these levels" },
             { StringKey.Ok, "OK" },
             // Settings screen (start menu and pause menu).
             { StringKey.Settings, "Settings" },
@@ -155,17 +160,21 @@ namespace EchoLocation.Game
             // {0} release day "5 Jan".
             { StringKey.PackComingOn, "Coming {0}" },
             { StringKey.PackComingSoon, "Coming soon" },
-            // {0} days until one ad unlocks it.
-            { StringKey.PackEarlyAccess, "Early access · free with an ad in {0} days" },
-            { StringKey.PackEarlyAccessLastDay, "Early access · free with an ad tomorrow" },
-            { StringKey.PackFreeWithAd, "Free · watch one ad" },
+            // {0} days until it downloads free and ads open its levels.
+            { StringKey.PackEarlyAccess, "Early access · free with ads in {0} days" },
+            { StringKey.PackEarlyAccessLastDay, "Early access · free with ads tomorrow" },
+            { StringKey.PackFreeWithAd, "Free · one ad per ten levels" },
             { StringKey.PackFree, "Free" },
             { StringKey.PackAfterPrevious, "Opens after the pack before it" },
             // {0} store price "$2.99".
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
             { StringKey.WatchAd, "Watch ad" },
-            { StringKey.AdNotReady, "No ad right now. Try again soon" },
+            // Box offering an ad for the next ten levels (BlockOfferPanel).
+            { StringKey.BlockOffer, "Watch one ad to open these levels for good" },
+            { StringKey.AdNotFinished, "Watch the ad to the end to open them" },
+            // Level select tile that opens that box.
+            { StringKey.AdTile, "Ad" },
             { StringKey.StoreUnavailable, "Store not available. Try again soon" },
             { StringKey.PurchasePending, "Payment pending. The pack opens when it clears" },
             { StringKey.PurchaseFailed, "Purchase did not go through" },

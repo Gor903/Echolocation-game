@@ -155,8 +155,8 @@ the user's report, not as verification.
 
 Since 19 Dec 2026 (build 1.0 (9)): rewarded AdMob ads and Google Play
 Billing for downloadable level packs (`docs/` and project notes:
-paid for a pack's first week, then one ad unlocks it). The 40 built-in
-levels are free. The ads declaration, advertising ID, Data safety and
+paid for a pack's first week, then one ad opens each ten of its levels). Built-in
+levels 1-20 are free; 21-40 open with an ad per ten. The ads declaration, advertising ID, Data safety and
 privacy policy were all moved together; answers in
 `play-console-answers.md`.
 

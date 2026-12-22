@@ -169,11 +169,15 @@ namespace EchoLocation.Game
         }
 
         // START continues the run: the first level not yet passed (level 1
-        // in a new game). Any other level is picked in the level select.
+        // in a new game), or the ad offer if its ten levels need one. Any other level is picked in the level select.
         private void OnStartClicked()
         {
-            LevelSession.CurrentIndex = LevelProgress.FirstUnpassed(LevelSession.Count, LevelSession.IsPassed);
-            GameBootstrap.Play();
+            int next = LevelSession.FirstUnpassed();
+            LevelUnlocks.PlayOrOffer(next, transform.parent as RectTransform, startButton, () =>
+            {
+                LevelSession.CurrentIndex = next;
+                GameBootstrap.Play();
+            });
         }
     }
 }

@@ -28,22 +28,25 @@ before each upload.
 
 - **Category:** Games → Puzzle
 - **Tags:** puzzle, exploration, relaxing, audio
-- **Contains ads:** **Yes** — rewarded ads only, played when the player chooses to unlock a pack
+- **Contains ads:** **Yes** — rewarded ads only, played when the player chooses to open the next ten levels
 - **In-app purchases:** **Yes** — level packs, one-time, $2.99 during a pack's first week
 - **Free or paid:** **Free**
 
 ## App access
 
 **All functionality is available without special access.** No login and
-no credentials. Levels 1–40 are open from a clean install (each unlocks
-when the one before is passed). A downloaded level pack is bought during
-its first week, then unlocks with one rewarded ad; with nothing on sale,
-MORE LEVELS shows COMING SOON.
+no credentials. Levels 1–20 are open from a clean install (each unlocks when the one
+before is passed). After level 20, and again after every ten levels, one
+rewarded ad opens the next ten for good; if no ad is available they open
+without one. A downloaded level pack can be bought during its first week,
+which opens all of it with no ads; after that week it downloads free and
+opens ten levels per ad. With nothing on sale, MORE LEVELS shows COMING
+SOON.
 
 ## Ads
 
 **Yes, the app contains ads.** Google AdMob rewarded video, shown only
-after the player taps WATCH AD to unlock a level pack.
+after the player taps WATCH AD to open the next ten levels.
 
 **Advertising ID:** **Yes**, used. Purpose: **Advertising or marketing**
 (and Analytics, Fraud prevention, as the ads SDK does).

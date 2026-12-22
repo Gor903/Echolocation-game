@@ -20,13 +20,15 @@ namespace EchoLocation.Tests
     public class LevelRunThroughPerfTests
     {
         private const float SecondsPerLevel = 4f;
-        private int _savedIndex;
+        private SavedProgress _saved;
         private int _savedFrameRate;
 
         [SetUp]
         public void SetUp()
         {
-            _savedIndex = LevelSession.CurrentIndex;
+            _saved = new SavedProgress();
+            // NEXT LEVEL after 20, 30... offers an ad unless the levels are open.
+            for (int i = 0; i < LevelSession.Count; i++) LevelUnlocks.Open(LevelBlocks.Of(i));
             _savedFrameRate = Application.targetFrameRate;
             Application.targetFrameRate = 30;
             LevelSession.ForcedLevelId = null;
@@ -36,7 +38,7 @@ namespace EchoLocation.Tests
         [TearDown]
         public void TearDown()
         {
-            LevelSession.CurrentIndex = _savedIndex;
+            _saved.Restore();
             Application.targetFrameRate = _savedFrameRate;
             ClockDriver.EchoClock.Manual = false;
             Time.timeScale = 1f;

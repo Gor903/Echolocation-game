@@ -133,7 +133,7 @@ namespace EchoLocation.Game
             NeedsUpdate,  // the next pack needs a newer game from the store
             Offline,      // no connection, or the server didn't answer
             Broken,       // the server's files failed the checks; nothing changed
-            Locked,       // the next pack is announced, in early access or needs an ad (PackOfferPanel)
+            Locked,       // the next pack is announced, in or in early access (PackOfferPanel)
         }
 
         public static bool Busy { get; private set; }
@@ -238,6 +238,10 @@ namespace EchoLocation.Game
                 });
             });
         }
+
+        // Whether the game's server answers at all (being told "not found" counts).
+        public static void CheckOnline(Action<bool> done) =>
+            Get(ListFile, (ok, text) => done(ok || text == NotFound));
 
         private static List<CloudPack> _installedCopy() => new List<CloudPack>(Installed);
 

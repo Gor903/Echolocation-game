@@ -7,15 +7,15 @@ namespace EchoLocation.Core
     public enum PackState
     {
         Free,         // no release date: anyone can download it
-        Owned,        // bought, unlocked with an ad, or already on the phone
+        Owned,        // bought, or already on the phone
         Upcoming,     // announced; not out yet (or no levels yet)
         EarlyAccess,  // its first days out: only buying unlocks it
-        AdUnlock,     // after early access: one rewarded ad unlocks it for good
+        AdUnlock,     // after early access: anyone can download it; an ad opens each ten levels (LevelBlocks)
     }
 
-    // Paid early access, then free with one ad (Gor, 19 Dec): a new pack can
-    // be bought for its first EarlyAccessDays; after that one rewarded ad
-    // unlocks it permanently. "Now" is the server's clock (the Date header
+    // Paid early access, then free with ads (Gor, 19 and 22 Dec): a new pack
+    // can only be bought for its first EarlyAccessDays; after that anyone can
+    // download it and one rewarded ad opens each ten of its levels. "Now" is the server's clock (the Date header
     // of the index download), so changing the phone's clock skips nothing.
     public static class PackAccess
     {
@@ -39,7 +39,7 @@ namespace EchoLocation.Core
             return days <= 0 ? 0 : (int)Math.Ceiling(days);
         }
 
-        public static bool MayInstall(PackState state) => state == PackState.Free || state == PackState.Owned;
+        public static bool MayInstall(PackState state) => state == PackState.Free || state == PackState.Owned || state == PackState.AdUnlock;
 
         // The packs the player doesn't have yet, in order: the first one is
         // the only one that can be unlocked now, because level numbers follow
