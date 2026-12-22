@@ -79,12 +79,12 @@ namespace EchoLocation.Tests
                 (new Vector2(-4.4f, -3f), 0.5f), (new Vector2(-1.2f, 0.2f), 0.45f), (new Vector2(1.7f, 0.4f), 0.5f));
             yield return Scene("05_the_key", "12-hidden-plate",
                 (new Vector2(-4.6f, 0.7f), 0.5f), (new Vector2(-2f, -0.9f), 0.45f), (new Vector2(-1.4f, -3.4f), 0.5f));
-            yield return Scene("06_deadly_red", "23-deadly-red",
-                (new Vector2(-4f, -2.2f), 0.5f), (new Vector2(-2.2f, -0.4f), 0.45f), (new Vector2(-1.6f, 1.9f), 0.5f));
+            yield return Scene("06_deadly_red", "24-slalom",
+                (new Vector2(-5.3f, -0.9f), 0.5f), (new Vector2(-2.9f, 0.3f), 0.45f), (new Vector2(0f, 0.6f), 0.5f));
             yield return Scene("07_orchestra", "39-orchestra",
                 (new Vector2(-6f, 3f), 0.5f), (new Vector2(-3.5f, 1.8f), 0.45f), (new Vector2(-1.2f, 0f), 0.5f));
-            yield return Scene("08_hotel", "22-hotel",
-                (new Vector2(-2f, 0f), 0.5f), (new Vector2(2f, 0f), 0.45f), (new Vector2(5.5f, 0f), 0.5f));
+            yield return Scene("08_crossing", "30-red-hotel",
+                (new Vector2(-1.8f, -0.6f), 0.5f), (new Vector2(0.2f, 1.9f), 0.45f), (new Vector2(2.2f, 0.4f), 0.5f));
         }
 
         // Walking onto the exit: the level complete panel over the blurred room.

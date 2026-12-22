@@ -1,35 +1,45 @@
-// Level 25: a round hall of round pillars, and some of them are red.
-// Grey ones echo; red ones are silent and deadly.
+// Level 25, warn: a ten-sided hall of round pillars. The grey ones echo; the red
+// ones only show up close, and one stands where you would cut the corner.
 {
   "format": 2,
   "name": "Red pillars",
-  "hint": "Not every pillar is safe",
+  "hint": "Not every pillar answers",
   "redKills": true,
 
-  // A perfect circle, 6 m across from the middle.
-  "room": { "circle": 6, "at": [0, 0] },
-
-  "spawn": [-5.1, 0],
-  "exit": { "at": [5, 0], "size": 0.8 },
-
-  "objects": [
-    // Inner ring, 2.3 m out.
-    { "kind": "pillar", "circle": 0.45, "at": [2.3, 0], "type": "silent" },
-    { "kind": "pillar", "circle": 0.45, "at": [1.15, 1.99] },
-    { "kind": "pillar", "circle": 0.45, "at": [-1.15, 1.99], "type": "silent" },
-    { "kind": "pillar", "circle": 0.45, "at": [-2.3, 0] },
-    { "kind": "pillar", "circle": 0.45, "at": [-1.15, -1.99] },
-    { "kind": "pillar", "circle": 0.45, "at": [1.15, -1.99], "type": "silent" },
-    // Outer ring, 4.2 m out.
-    { "kind": "pillar", "circle": 0.45, "at": [3.88, 1.61] },
-    { "kind": "pillar", "circle": 0.45, "at": [1.61, 3.88], "type": "silent" },
-    { "kind": "pillar", "circle": 0.45, "at": [-1.61, 3.88] },
-    { "kind": "pillar", "circle": 0.45, "at": [-3.88, 1.61], "type": "silent" },
-    { "kind": "pillar", "circle": 0.45, "at": [-3.88, -1.61] },
-    { "kind": "pillar", "circle": 0.45, "at": [-1.61, -3.88], "type": "silent" },
-    { "kind": "pillar", "circle": 0.45, "at": [1.61, -3.88] },
-    { "kind": "pillar", "circle": 0.45, "at": [3.88, -1.61], "type": "silent" }
+  "room": [
+    [-2.5, 6.07], [-2.31, 5.84], [-1.98, 6.09], [-1.02, 6.09], [-1.0, 5.87], [-0.35, 5.87],
+    [-0.33, 6.09], [1.98, 6.09], [2.42, 5.76], [2.41, 5.5], [2.87, 5.17], [3.11, 5.26],
+    [4.27, 4.42], [4.47, 4.67], [4.9, 4.35], [4.74, 4.08], [5.18, 3.76], [5.87, 1.63],
+    [6.26, 1.64], [6.47, 0.99], [6.15, 0.77], [6.4, 0.0], [6.11, -0.9], [6.44, -1.14],
+    [6.29, -1.62], [5.88, -1.61], [5.56, -2.59], [5.9, -2.75], [5.79, -3.1], [5.42, -3.03],
+    [5.18, -3.76], [4.72, -4.1], [4.73, -4.36], [4.6, -4.46], [4.36, -4.36], [3.24, -5.17],
+    [3.03, -5.07], [2.67, -5.32], [2.71, -5.55], [1.98, -6.09], [1.34, -6.09], [1.32, -6.48],
+    [0.57, -6.48], [0.55, -6.09], [-0.58, -6.09], [-0.67, -6.35], [-1.25, -6.35], [-1.33, -6.09],
+    [-1.98, -6.09], [-4.22, -4.45], [-4.51, -4.73], [-5.07, -4.32], [-4.89, -3.97], [-5.18, -3.76],
+    [-5.49, -2.79], [-5.74, -2.74], [-5.86, -2.38], [-5.68, -2.2], [-5.93, -1.44], [-6.22, -1.5],
+    [-6.46, -0.76], [-6.19, -0.63], [-6.4, 0.0], [-6.09, 0.94], [-5.93, 0.9], [-5.72, 1.54],
+    [-5.88, 1.6], [-5.55, 2.61], [-5.8, 2.79], [-5.68, 3.15], [-5.38, 3.14], [-5.18, 3.76],
+    [-4.42, 4.31], [-4.32, 4.21], [-3.79, 4.59], [-3.85, 4.72], [-2.84, 5.46], [-3.01, 5.7]
   ],
 
-  "stars": { "three": 4, "two": 8 }
+  "spawn": [-5.2, 0],
+  "exit": { "at": [4.4, 0], "size": 0.8 },
+
+  "objects": [
+    {"kind": "wall", "points": [[3.3, 1.6], [3.1, 1.6], [3.1, -1.7], [4.6, -1.7], [4.6, -1.5], [3.3, -1.5]]},
+    {"kind": "pillar", "circle": 0.35, "at": [-3.2, 0]},
+    {"kind": "pillar", "circle": 0.35, "at": [-3.0, 2.4]},
+    {"kind": "pillar", "circle": 0.35, "at": [-3.2, -2.5], "type": "silent"},
+    {"kind": "pillar", "circle": 0.35, "at": [-1.2, 1.2], "type": "silent"},
+    {"kind": "pillar", "circle": 0.35, "at": [-1.0, -1.2]},
+    {"kind": "pillar", "circle": 0.35, "at": [-0.8, 3.9]},
+    {"kind": "pillar", "circle": 0.35, "at": [-0.6, -3.8]},
+    {"kind": "pillar", "circle": 0.35, "at": [1.0, 0.1], "type": "silent"},
+    {"kind": "pillar", "circle": 0.35, "at": [1.2, 2.6]},
+    {"kind": "pillar", "circle": 0.35, "at": [1.3, -2.6]},
+    {"kind": "pillar", "circle": 0.35, "at": [3.2, 3.1], "type": "silent"},
+    {"kind": "pillar", "circle": 0.35, "at": [3.3, -3.2]}
+  ],
+
+  "stars": { "three": 4, "two": 7 }
 }

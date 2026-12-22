@@ -20,7 +20,7 @@ namespace EchoLocation.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            LevelSession.ForcedLevelId = "22-hotel";
+            LevelSession.ForcedLevelId = "test-hotel";
             TestScenes.LoadGame();
             yield return null;
             yield return null; // let Awake/Start finish wiring the scene

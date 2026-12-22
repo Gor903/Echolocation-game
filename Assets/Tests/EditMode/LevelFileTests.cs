@@ -89,7 +89,7 @@ namespace EchoLocation.Tests
         [Test]
         public void Hotel_MatchesTheOldHotelLayout()
         {
-            var level = Load("22-hotel");
+            var level = LevelParser.Parse(File.ReadAllText(Path.Combine(LevelsDir, "..", "..", "Editor", "Resources", "Levels", "test-hotel.json")), "test-hotel");
             var hotel = HotelLayout.Default;
             Assert.AreEqual(hotel.Points.Length, level.Room.Length);
             for (int i = 0; i < hotel.Points.Length; i++)
@@ -159,6 +159,8 @@ namespace EchoLocation.Tests
                 bool hasSound = level.Sources.Count > 0 || level.Doors.Exists(d => d.Timed);
                 string id = order[i];
                 StringAssert.StartsWith((i + 1).ToString("00") + "-", id, "file names are numbered in play order");
+                Assert.AreEqual(i == 29, level.Movers.Count > 0, $"{id}: the first moving wall is in level 30, and only there so far");
+                Assert.AreEqual(0, level.Hunters.Count, $"{id}: no hunters yet");
                 switch (pack)
                 {
                     case 0:
@@ -186,9 +188,10 @@ namespace EchoLocation.Tests
         // Gor (22 Dec): in every chapter 1-3 teach (clean rooms), 4-5 warn,
         // 6-9 are very hard, and 10 is harder still. The measure is the fewest
         // waves that show the way (LevelWaves); three stars must be possible,
-        // with little to spare. Chapters 1 and 2 are redesigned so far.
+        // with little to spare. Chapters 1 to 3 are redesigned so far.
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
         public void Chapter_GetsHarder_AndThreeStarsArePossibleButTight(int chapter)
         {
             var order = LevelOrder();
@@ -201,7 +204,7 @@ namespace EchoLocation.Tests
                 Assert.Greater(fewest[i], 0, $"{id}: the exit is never seen");
                 Assert.GreaterOrEqual(level.ThreeStarWaves, fewest[i], $"{id}: three stars must be possible");
                 Assert.LessOrEqual(level.ThreeStarWaves, fewest[i] + 2, $"{id}: three stars must not come by themselves");
-                if (i < 3) Assert.AreEqual(0, level.Objects.Count, $"{id}: the teaching levels are clean");
+                if (i < 3) Assert.IsFalse(level.Objects.Exists(o => o.Reflectivity != 0f), $"{id}: the teaching levels are clean (red is what 21-23 teach)");
             }
             string all = string.Join(", ", fewest);
             for (int i = 0; i < 3; i++) Assert.LessOrEqual(fewest[i], 3, $"1-3 teach: {all}");

@@ -80,8 +80,8 @@ namespace EchoLocation.Tests
         {
             yield return Load("23-deadly-red");
             Assert.IsTrue(_boot.Level.Level.RedKills);
-            // Box at (-2.5,-1.2), 0.8 wide: its left face is x = -2.9.
-            DebugSeams.ForcePlayerAt(_player, new Vector2(-2.9f - _room.tuning.playerRadius - 0.02f, -1.2f));
+            // The top wall, y = 1.9, is red from x = -3.6 to -0.8.
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-1.4f, 1.9f - _room.tuning.playerRadius - 0.02f));
             yield return null;
             Assert.IsTrue(_boot.Level.Dead);
             Assert.IsFalse(_player.enabled);
@@ -92,7 +92,7 @@ namespace EchoLocation.Tests
         {
             // Gor (18 Dec): red hurts in 21 and 22 too, not only from 23.
             yield return Load("21-red-walls");
-            DebugSeams.ForcePlayerAt(_player, new Vector2(3f - _room.tuning.playerRadius - 0.02f, 0f));
+            DebugSeams.ForcePlayerAt(_player, new Vector2(4.5f - _room.tuning.playerRadius - 0.02f, 0f));
             yield return null;
             Assert.IsTrue(_boot.Level.Dead);
         }

@@ -21,8 +21,8 @@ namespace EchoLocation.Tests
         public IEnumerator SetUp()
         {
             // These tests were written against the hotel corridor, now the
-            // 05-hotel world file; play it whatever level is saved.
-            LevelSession.ForcedLevelId = "22-hotel";
+            // test-hotel world file; play it whatever level is saved.
+            LevelSession.ForcedLevelId = "test-hotel";
             TestScenes.LoadGame();
             yield return null;
             yield return null; // let Awake/Start finish wiring the scene
@@ -513,12 +513,12 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator RoomBuilder_HotelLayout_ExposesSixFeatureEdges_MatchingTheLayout()
         {
-            // The hotel is now a world file (05-hotel.json) loaded by
+            // The hotel is a world file (test-hotel.json) loaded by
             // GameBootstrap - this is the end-to-end check that the file
             // builds the same walls the old hard-coded layout did.
             yield return null;
             Assert.IsNotNull(_room.Level, "Gameplay must build the room from a world file");
-            Assert.AreEqual("22-hotel", _room.Level.Id);
+            Assert.AreEqual("test-hotel", _room.Level.Id);
 
             var layout = HotelLayout.Default;
             Assert.AreEqual(6, layout.FeatureEdge.Length);
