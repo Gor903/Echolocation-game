@@ -88,7 +88,8 @@ has been empty throughout this project).
 ## 19 Dec 2026 — Paid early access, then free with one ad
 
 Gor: the game ships 40 levels; MORE LEVELS shows the packs to come. A new
-pack of 40 costs $0.99 (one-time store product) for its first 7 days, then
+pack of 40 costs $2.99 (one-time store product; raised from $0.99 on 22 Dec
+before any pack went on sale) for its first 7 days, then
 one rewarded ad unlocks it for good. The list is `cloud/levels/packs.json`
 (release day, product id, early-access days); "now" is the Date header of
 its download, not the phone's clock. Purchases go through Unity IAP 5

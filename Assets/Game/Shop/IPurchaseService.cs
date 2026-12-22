@@ -21,7 +21,7 @@ namespace EchoLocation.Game
         // Product ids to ask the store about (one per paid pack).
         void SetProducts(IEnumerable<string> productIds);
 
-        // The store's price in the player's currency ("$0.99"), or null before the store answers.
+        // The store's price in the player's currency ("$2.99"), or null before the store answers.
         string PriceOf(string productId);
 
         void Buy(string productId, Action<PurchaseOutcome> done);
