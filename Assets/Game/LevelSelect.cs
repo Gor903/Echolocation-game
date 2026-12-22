@@ -9,6 +9,9 @@ namespace EchoLocation.Game
     //  - passed levels: white frame, the number and the best stars in gold;
     //  - the next level to play: cyan frame, no stars yet;
     //  - locked levels: dim frame, dim number and a padlock; not tappable.
+    // Every tenth level (Core.Boss: harder, limited waves) has a red tile
+    // in all three states: light red fill once passed, strong red fill when
+    // it is next, dim red when locked. No tag or name says so (Gor, 22 Dec).
     // Tapping a passed or open level plays it at once.
     // Forty levels to a page; < and > at the sides turn pages once packs
     // were downloaded. MORE LEVELS (top right, always there) downloads any
@@ -26,6 +29,9 @@ namespace EchoLocation.Game
         private const float PitchX = 170f;
         private const float PitchY = 165f;
         private const float TopRowY = 210f;
+        private const float RedFill = 0.2f;
+        private const float RedFillNext = 0.55f;
+        private const float RedFillPressed = 0.75f;
 
         public Button backButton;
         public Button[] tiles;
@@ -189,15 +195,17 @@ namespace EchoLocation.Game
                 label.rectTransform.offsetMax = new Vector2(0f, -6f);
             }
 
-            // Every tenth level is a boss (Core.Boss): a small red BOSS tag
-            // along the tile's top edge.
-            if (Boss.IsBossLevel(index + 1))
+            bool red = Boss.IsBossLevel(index + 1);
+            var img = button.GetComponent<Image>();
+            if (red)
             {
-                var tag = SonarStyle.MakeText(rect, "BossTag", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(TileSize, 24f));
-                SonarStyle.Label(tag, 18, state == LevelState.Locked
-                    ? new Color(SonarStyle.Red.r, SonarStyle.Red.g, SonarStyle.Red.b, 0.45f) : SonarStyle.Red);
-                tag.text = SonarStyle.Caps(Strings.Get(StringKey.BossTag));
-                tag.raycastTarget = false;
+                if (img != null)
+                {
+                    img.sprite = ProceduralSprites.Frame(state == LevelState.Open ? RedFillNext : RedFill);
+                    img.color = SonarStyle.Red;
+                }
+                button.spriteState = new SpriteState { pressedSprite = ProceduralSprites.Frame(RedFillPressed) };
+                if (label != null) label.color = SonarStyle.Ink;
             }
 
             switch (state)
@@ -206,8 +214,8 @@ namespace EchoLocation.Game
                     SonarStyle.Stars(rect, new Vector2(0f, -36f), LevelSession.BestStars(LevelSession.Order[index]), 30f, 36f);
                     break;
                 case LevelState.Locked:
-                    var img = button.GetComponent<Image>();
-                    if (img != null) img.color = new Color(SonarStyle.Ink.r, SonarStyle.Ink.g, SonarStyle.Ink.b, 0.12f);
+                    var line = red ? SonarStyle.Red : SonarStyle.Ink;
+                    if (img != null) img.color = new Color(line.r, line.g, line.b, red ? 0.4f : 0.12f);
                     if (label != null) label.color = new Color(SonarStyle.Muted.r, SonarStyle.Muted.g, SonarStyle.Muted.b, 0.45f);
                     SonarStyle.MakeImage(rect, "Lock", ProceduralSprites.LockIcon(),
                         new Color(SonarStyle.Muted.r, SonarStyle.Muted.g, SonarStyle.Muted.b, 0.55f), new Vector2(28f, 28f), new Vector2(0f, -36f));

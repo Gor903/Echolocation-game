@@ -2,7 +2,7 @@
 {
   "format": 2,
   "name": "Hexagon heart",
-  "hint": "Boss: 18 waves, no more. Key, clock, heart",
+  "hint": "18 waves, no more. Key, clock, heart",
   "waveLimit": 18,
   "redKills": true,
   "room": [[0.0, 8.0], [-6.93, 4.0], [-6.93, -4.0, "silent"], [-0.0, -8.0, "silent"], [6.93, -4.0], [6.93, 4.0]],

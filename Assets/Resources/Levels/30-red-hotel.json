@@ -5,7 +5,7 @@
 {
   "format": 2,
   "name": "Red spiral",
-  "hint": "Boss: 14 waves, no more. Red still kills",
+  "hint": "14 waves, no more. Red still kills",
   "redKills": true,
   "waveLimit": 14,
 

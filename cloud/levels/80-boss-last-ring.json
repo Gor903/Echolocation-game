@@ -2,7 +2,7 @@
 {
   "format": 2,
   "name": "The last ring",
-  "hint": "Boss: 22 waves, no more. Everything, four rings deep",
+  "hint": "22 waves, no more. Everything, four rings deep",
   "waveLimit": 22,
   "redKills": true,
   "room": [

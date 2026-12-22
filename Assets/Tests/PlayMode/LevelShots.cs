@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -64,6 +65,47 @@ namespace EchoLocation.Tests
                 new Vector2(0f, -5.6f), new Vector2(5.4f, -1.4f), new Vector2(-5.4f, 1f), new Vector2(0f, 3.4f));
         }
 
+        // The level select with a red tile in each state: 10 passed, 20 next,
+        // 30 and 40 locked.
+        [UnityTest]
+        public IEnumerator LevelSelectScreen()
+        {
+            var saved = new Dictionary<string, int>();
+            int savedIndex = LevelSession.CurrentIndex;
+            try
+            {
+                for (int i = 0; i < LevelSession.Order.Count; i++)
+                {
+                    string id = LevelSession.Order[i];
+                    saved[id] = LevelSession.BestStars(id);
+                    if (i < 19) PlayerPrefs.SetInt("levelStars." + id, 3);
+                    else PlayerPrefs.DeleteKey("levelStars." + id);
+                }
+                LevelSession.CurrentIndex = 0;
+                TestScenes.LoadMenu();
+                yield return null;
+                yield return null;
+                var cam = Camera.main;
+                Assert.IsNotNull(cam, "no main camera for the menu");
+                cam.targetTexture = _rt;
+                yield return null;
+                yield return null;
+                Object.FindFirstObjectByType<StartScreen>().levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                yield return null;
+                Save(cam, "j_level_select");
+            }
+            finally
+            {
+                foreach (var kv in saved)
+                {
+                    if (kv.Value > 0) PlayerPrefs.SetInt("levelStars." + kv.Key, kv.Value);
+                    else PlayerPrefs.DeleteKey("levelStars." + kv.Key);
+                }
+                LevelSession.CurrentIndex = savedIndex;
+            }
+        }
+
         IEnumerator Shot(string name, string level, bool zoomOut, params Vector2[] voices)
         {
             LevelSession.ForcedLevelId = level;
@@ -112,6 +154,11 @@ namespace EchoLocation.Tests
 
             cam.targetTexture = _rt;
             yield return null;
+            Save(cam, name);
+        }
+
+        void Save(Camera cam, string name)
+        {
             Canvas.ForceUpdateCanvases();
             cam.Render();
             RenderTexture.active = _rt;
