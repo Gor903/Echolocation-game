@@ -82,16 +82,19 @@ namespace EchoLocation.Game
         private float _bodyRadius;
         // Set for a sliding wall: the sound and its light stay with it as it
         // moves on (null: the light stays where the sound was made), and
-        // past _range metres from its nearest edge there is neither.
+        // past _range metres from its nearest edge there is neither, nor when
+        // something stands between it and the player (Gor, 22 Dec).
         private LevelBody _ridesOn;
+        private int _firstSegment;
         private float _range;
         private bool Rides => _ridesOn != null;
         // Sounds that reached the player loud enough to hear.
         public int Heard { get; private set; }
 
-        public void RideOn(LevelBody body, float range)
+        public void RideOn(LevelBody body, int firstSegment, float range)
         {
             _ridesOn = body;
+            _firstSegment = firstSegment;
             _range = range;
         }
 
@@ -137,6 +140,7 @@ namespace EchoLocation.Game
                 float share = _ridesOn.DistanceTo(_center, from.ToCore()) / _range;
                 if (share >= 1f) return;
                 loudnessLeft = 1f - share * share;
+                if (!TouchesDirectly(from.ToCore())) return;
             }
             Heard++;
             float life = _tuning != null ? _tuning.LifeDistance : 7.5f;
@@ -144,7 +148,7 @@ namespace EchoLocation.Game
             // A body hides its own middle: look at its side facing the player.
             var seen = _center;
             if (_bodyRadius > 0f) seen = seen + (from.ToCore() - _center).Normalized() * (_bodyRadius + 0.05f);
-            bool inSight = Visibility.IsVisible(poly, seen);
+            bool inSight = Rides || Visibility.IsVisible(poly, seen);
             if (flash && inSight && d <= life)
             {
                 _flashAt = Time.time;
@@ -155,6 +159,18 @@ namespace EchoLocation.Game
             if (!inSight) volume *= 0.45f;
             _audio.panStereo = Mathf.Clamp((to.x - from.x) / 5f, -0.85f, 0.85f);
             _audio.PlayOneShot(SourceClips.Get(sound), volume);
+        }
+
+        // Can any part of the wall's outline be seen from here?
+        private bool TouchesDirectly(Vec2 from)
+        {
+            const int Pieces = 8;
+            float life = _tuning != null ? _tuning.LifeDistance : 7.5f;
+            Visibility.Compute(from, _room.Segments, SightCheck.PlayerRadius(life), _intervals);
+            for (int id = _firstSegment; id < _firstSegment + _ridesOn.Shape.Length; id++)
+                for (int i = 0; i < Pieces; i++)
+                    if (SightCheck.Sees(_intervals, id, (i + 0.5f) / Pieces)) return true;
+            return false;
         }
 
         private void Apply()

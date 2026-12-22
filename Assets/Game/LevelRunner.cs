@@ -468,7 +468,7 @@ namespace EchoLocation.Game
                 _walkers[b] = new PathWalker(body);
                 _bodySounds[b] = SoundSourceMarker.Create(b < movers ? $"Mover_{b + 1}" : $"Hunter_{b - movers + 1}", _room.transform,
                     body.Stops[0], b < movers ? SliderSound(b) : SourceSound.Step, _room, _tuning, listener);
-                if (b < movers) _bodySounds[b].RideOn(body, SliderRange(b));
+                if (b < movers) _bodySounds[b].RideOn(body, _room.BodyFirstSegment(b), SliderRange(b));
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
                 // Neighbours take turns instead of sounding at once.
                 _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
