@@ -164,6 +164,33 @@ namespace EchoLocation.Tests
             Assert.IsNull(Object.FindFirstObjectByType<LevelRunner>());
         }
 
+        [UnityTest]
+        public IEnumerator NextLevel_AfterTwenty_OffersTheAd()
+        {
+            SavedProgress.Pass(19);
+            LevelSession.CurrentIndex = 19;
+            TestScenes.LoadGame();
+            yield return null;
+            yield return null;
+            var runner = Object.FindFirstObjectByType<LevelRunner>();
+            DebugSeams.ForcePlayerAt(Object.FindFirstObjectByType<PlayerController>(), runner.Level.Exit.Center.ToUnity());
+            yield return null;
+            yield return null;
+            Assert.IsTrue(runner.Completed, "standing on the exit completes level 20");
+
+            GameObject.Find("LevelCompletePanel").GetComponentsInChildren<Button>(true)[0].onClick.Invoke();
+            yield return null;
+            Assert.IsNotNull(Offer, "NEXT LEVEL offers the ad");
+            Assert.AreEqual(19, LevelSession.CurrentIndex, "level 21 waits for it");
+
+            _ads.Outcome = AdOutcome.Earned;
+            Offer.watchButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(20, LevelSession.CurrentIndex);
+            Assert.IsFalse(Object.FindFirstObjectByType<LevelRunner>().Completed, "level 21 plays");
+        }
+
         private void InstallPack()
         {
             Directory.CreateDirectory(_dir);
