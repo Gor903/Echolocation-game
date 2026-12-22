@@ -33,8 +33,8 @@ namespace EchoLocation.Game
         // down, or a latched plate).
         public bool ForceLit { get; set; }
 
-        // The exit only (CreateGoal): lights only when its echo is back at
-        // the player, its light beats like a heart, and from the start it gives a soft
+        // The exit only (CreateGoal): lights when its echo is back at the
+        // player or its own wave touches them, its light beats like a heart, and from the start it gives a soft
         // twinkle every BeaconSeconds that the player can follow by ear
         // (louder when near, panned left/right, muffled behind walls).
         public bool IsGoal { get; private set; }
@@ -177,14 +177,35 @@ namespace EchoLocation.Game
             }
             if (now < _goalEchoAt) return;
             _goalEchoAt = float.PositiveInfinity;
-            Vector2 player = _listener.position;
-            float d = Vector2.Distance(player, _center.ToUnity());
-            float life = _tuning.LifeDistance;
-            if (d > life) return;
-            var poly = Visibility.Compute(player.ToCore(), _room.Segments, life, _intervals);
-            if (!Visibility.IsVisible(poly, _center)) return;
+            if (!ReachesPlayer()) return;
             _revealAt = now;
             _chimePending = true;
+        }
+
+        // The exit's own wave (sent with each twinkle, ExitWaves draws it)
+        // lights the exit when its ring touches the player directly (Gor,
+        // 22 Dec). No chime: it would ring with every twinkle.
+        private float _ownWaveAt = float.PositiveInfinity;
+
+        private void UpdateOwnWave(float now)
+        {
+            if (_listener == null || now < _ownWaveAt) return;
+            float ring = (now - _ownWaveAt) * _tuning.waveSpeed;
+            if (ring < Vector2.Distance(_listener.position, _center.ToUnity()) && ring < _tuning.LifeDistance) return;
+            _ownWaveAt = float.PositiveInfinity;
+            if (!ReachesPlayer()) return;
+            _revealAt = now;
+            EverRevealed = true;
+        }
+
+        // Is the player within a wave's reach of here, with nothing in between?
+        private bool ReachesPlayer()
+        {
+            Vector2 player = _listener.position;
+            float life = _tuning.LifeDistance;
+            if (Vector2.Distance(player, _center.ToUnity()) > life) return false;
+            var poly = Visibility.Compute(player.ToCore(), _room.Segments, life, _intervals);
+            return Visibility.IsVisible(poly, _center);
         }
 
         public void Update()
@@ -194,6 +215,7 @@ namespace EchoLocation.Game
             {
                 UpdateBeacon();
                 UpdateEcho(now);
+                UpdateOwnWave(now);
                 ApplyHint();
             }
             float age = now - _revealAt;
@@ -231,6 +253,7 @@ namespace EchoLocation.Game
             if (!BeaconOn || _beacon == null || Time.time < _nextPing) return;
             _nextPing = Time.time + BeaconSeconds;
             BeaconPings++;
+            _ownWaveAt = ClockDriver.EchoClock.Now;
             BeaconPinged?.Invoke();
             if (_listener == null) return;
             Vector2 from = _listener.position;

@@ -137,7 +137,33 @@ namespace EchoLocation.Tests
             float until = Time.time + 1.5f;
             while (Time.time < until && exit.BeaconPings == 0) yield return null;
             Assert.AreEqual(1, exit.BeaconPings, "the exit gives its first twinkle 1 s in");
-            Assert.AreEqual(0f, exit.Brightness, "a twinkle alone doesn't show the exit");
+            Assert.AreEqual(0f, exit.Brightness, "dark until its wave gets here");
+        }
+
+        // Gor, 22 Dec: the exit shows when its own wave touches the player.
+        [UnityTest]
+        public IEnumerator ExitsOwnWave_LightsIt_WhenItTouchesThePlayerDirectly()
+        {
+            yield return Load("01-first-echo");
+            var exit = _boot.Level.Exit;
+            float until = Time.time + 4f;
+            while (Time.time < until && exit.Brightness < 0.9f) yield return null;
+            Assert.Greater(exit.Brightness, 0.9f, "in plain sight, 6 m away");
+            Assert.AreEqual(0, _boot.Level.WavesUsed);
+        }
+
+        [UnityTest]
+        public IEnumerator ExitsOwnWave_DoesNotLightIt_RoundACorner()
+        {
+            yield return Load("03-around-the-corner");
+            var exit = _boot.Level.Exit;
+            // Near the exit, but the corner is in the way.
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0f, 0f));
+            float until = Time.time + 6f;
+            while (Time.time < until && exit.BeaconPings < 2) yield return null;
+            yield return new WaitForSeconds(_room.tuning.lifeSeconds + 0.1f);
+            Assert.GreaterOrEqual(exit.BeaconPings, 2);
+            Assert.IsFalse(exit.EverRevealed);
         }
 
         // Gor, 18 Dec: each twinkle shows a small light beside the player,
@@ -162,10 +188,9 @@ namespace EchoLocation.Tests
         }
 
         // Gor, 19 Dec: the exit sends a visible wave with each twinkle. It
-        // is drawn on its own and is visual only: the player's waves and
-        // the exit's own light are untouched.
+        // is drawn on its own: the player's waves are untouched.
         [UnityTest]
-        public IEnumerator ExitTwinkle_SendsAVisibleWave_ThatRevealsNothing()
+        public IEnumerator ExitTwinkle_SendsAVisibleWave_ThatIsNotThePlayers()
         {
             yield return Load("01-first-echo");
             var exit = _boot.Level.Exit;
@@ -178,7 +203,7 @@ namespace EchoLocation.Tests
             Assert.AreEqual(1, waves.Waves, "one wave per twinkle");
             Assert.IsTrue(waves.Showing, "the ring is out");
             Assert.AreEqual(0, _boot.waveSystem.ActiveVisibilityWaves.Count, "not one of the player's waves");
-            Assert.AreEqual(0f, exit.Brightness, "the exit's own wave doesn't light it");
+            Assert.AreEqual(0f, exit.Brightness, "its wave hasn't touched the player yet");
             yield return new WaitForSeconds(_boot.room.tuning.lifeSeconds + 0.2f);
             Assert.IsFalse(waves.Showing, "gone once the ring's life is over");
         }

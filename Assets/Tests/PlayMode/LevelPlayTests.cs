@@ -55,6 +55,7 @@ namespace EchoLocation.Tests
         {
             var exit = _boot.Level.Exit;
             Assert.AreEqual(0f, exit.Brightness, "the exit is dark before any wave");
+            exit.BeaconOn = false; // its own wave would light it too
 
             _boot.Level.OnWave(_player.transform.position);
             yield return null;

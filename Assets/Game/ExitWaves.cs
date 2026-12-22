@@ -6,9 +6,10 @@ namespace EchoLocation.Game
     // The exit's visible waves (Gor, 19 Dec): with each twinkle the exit
     // sends a faint warm ring out into the room, drawn like the player's
     // own wave (same WaveRing shader, stopped by walls) but dimmer and in
-    // the exit's colour. Visual only: it lights no wall, key or plate and
-    // plays no echo, so it shows which way the exit is without mapping
-    // the room for the player.
+    // the exit's colour. It lights no wall, key or plate and plays no echo,
+    // so it shows which way the exit is without mapping the room for the
+    // player; the exit itself lights when the ring touches them directly
+    // (FloorMarker.UpdateOwnWave).
     //
     // Its own mesh and renderer, so the player's waves (WaveSystem,
     // WaveRendererGpu) and their counts stay exactly as they were. The

@@ -38,7 +38,8 @@ that from where the player sends a wave never lights.
   // Win point: a warm square on the floor. Dark until a wave reaches it
   // with a clear line AND its echo gets back to the player (in sight,
   // within the wave's reach); then it lights, chimes, holds and fades
-  // like a wall. Its light beats like a heart (Core.HeartBeat); only the
+  // like a wall. Its own wave, sent with each twinkle, lights it too when
+  // it touches the player directly (no chime). Its light beats like a heart (Core.HeartBeat); only the
   // light pulses, not the size. From the start it gives a soft twinkle
   // every 2.5 s (louder when near, panned, muffled behind walls), and
   // with each twinkle a small warm light shows beside the player on the
@@ -176,7 +177,9 @@ wall or red block for only 0.7 s, and that light rides on it, so it never
 shows an old place (Gor, 22 Dec). Each one also scrapes (red: buzzes) once a
 second, which lights its own outline where the player can see it, and
 nothing else. The sound and that light fade out 6 m from the wall's edge, or
-1.8 m from a red block's (1.5 x a red wall's 1.2 m).
+1.8 m from a red block's (1.5 x a red wall's 1.2 m), and neither passes
+through anything: with a wall or an object in between, the player gets
+nothing (Gor, 22 Dec).
 A sliding wall of kind `wall` is grayer than a wall that stays put. A hunter's glow
 stays where the hunter was when the wave was sent, and fades like a wall's.
 

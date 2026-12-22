@@ -106,6 +106,27 @@ namespace EchoLocation.Tests
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }
 
+        // Gor, 22 Dec: the wall's wave must touch the player directly, not
+        // over other things.
+        [UnityTest]
+        public IEnumerator SlidingWall_IsNotHeardOrSeen_ThroughAWall()
+        {
+            yield return Load("30-red-hotel");
+            var marker = GameObject.Find("Mover_1").GetComponent<SoundSourceMarker>();
+            // In the hall, 2.4 m from the wall's edge: the shut door and the
+            // hall's top wall are between.
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-0.6f, 2.5f));
+            yield return new WaitForSeconds(2.5f);
+            Assert.GreaterOrEqual(marker.Plays, 2);
+            Assert.AreEqual(0, marker.Heard, "not through a wall");
+            Assert.AreEqual(0, marker.Flashes);
+            Assert.AreEqual(0, _boot.surfaceMemoryGpu.SlotMesh(SurfaceMemoryGpu.SliderSlotIndex).vertexCount);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(1.4f, 4.3f));
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(marker.Heard, 0, "nothing in between");
+            Assert.Greater(marker.Flashes, 0);
+        }
+
         // Level 30 shows the first moving wall (Gor, 22 Dec: it hits the
         // player near the end, who can still win): it shoves the player
         // toward the red wall and must stop short of it.
