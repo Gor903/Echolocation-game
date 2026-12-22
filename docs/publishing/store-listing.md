@@ -61,13 +61,16 @@ Stand in a room you cannot see. Somewhere in the dark is the exit.
 Press to call out. A wave of sound spreads through the room, bends around corners and comes back from every wall it touches. The walls your echo reaches light up for a moment, then fade from memory. Remember the shape of the room, call again, and find your way out.
 
 40 LEVELS
-Short, hand-made rooms that grow from a single empty hall into corridors, pillar halls, serpents and four-room mazes. Each level is one puzzle: find the exit with as few waves as you can.
+Hand-made rooms that grow from a single empty hall into corridors, pillar halls, vaults and mazes. Every ten levels teach something new, get hard, and end with a test where your waves are limited. Each level is one puzzle: find the exit with as few waves as you can.
 
-KEYS, PLATES AND CLOCKS
-Locked doors need a key you have to find by sound. Pressure plates open doors, some only for a few seconds. Clock doors open and close on a rhythm. Dripping taps, ticking clocks and bells make their own sound in the dark, and every sound they make lights the room around them.
+KEYS AND PLATES
+Locked doors need a key you have to find by sound. Pressure plates open doors, some only for a few seconds: learn the way first, then run it in the dark.
 
 RED WALLS
-Some walls swallow sound and never echo. You only see them when you call out right next to them, and on some levels touching red ends the run.
+Some walls swallow sound and never echo. You only see them when you call out right next to them, and touching red ends the run.
+
+THINGS THAT MOVE
+Walls slide across your way, and you hear them before you see them. Some only push you. Some are red. And someone walks in the dark: listen for the steps.
 
 EARN STARS
 Every level rewards a careful listener: the fewer waves you use, the more stars you earn. Replay any level to beat your best.
@@ -92,7 +95,7 @@ No account, no sign-in, no banners and no surprise ads. Levels 1-20 are free wit
 > well-known game's name through a listing is what triggers impersonation
 > takedowns, and `KEYWORD_CAPS` in `check-listing.py` counts it.
 
-## Release notes — en-US, 1.0 (9)
+## Release notes — en-US, 1.0 (12)
 
 The console presents this field already wrapped in `<en-US>` tags. Paste
 the text between them and leave the tags alone; they are how the console
@@ -104,7 +107,7 @@ app.
 ### Release notes
 
 ```
-40 levels with keys, pressure plates, clock doors, sound sources and red walls. Earn up to three stars per level by using fewer waves. New level packs can be downloaded from the MORE LEVELS box. Headphones recommended.
+All 40 levels are new: doors and keys, red walls, walls that move, and something that walks in the dark. Timed doors show a countdown. Levels 1-20 are free with no ads; after that, one ad you choose to watch opens each next ten levels for good. Headphones recommended.
 ```
 
 No version number in the text. The console shows it beside the notes
