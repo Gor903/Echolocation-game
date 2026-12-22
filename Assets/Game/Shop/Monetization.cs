@@ -44,7 +44,7 @@ namespace EchoLocation.Game
             _purchases = _purchases ?? new UnityIapPurchaseService();
 #else
             bool batch = Application.isBatchMode;
-            _ads = _ads ?? new NullAdService(grant: Application.isEditor && !batch);
+            _ads = _ads ?? new NullAdService(editor: Application.isEditor && !batch);
             _purchases = _purchases ?? (batch ? (IPurchaseService)new NullPurchaseService() : new UnityIapPurchaseService());
 #endif
             _ads.Init();

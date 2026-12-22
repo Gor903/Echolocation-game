@@ -297,6 +297,25 @@ adding levels at the end. Never reorder or remove levels in a published
 pack: progress is by position. `CloudLevelFileTests` checks the folder on
 every push (names carry their level number: `41-...`).
 
+### One ad opens each ten levels
+
+Levels 1-20 are free. From there each ten levels (21-30, 31-40, 41-50...)
+open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
+`Game/LevelUnlocks`, the box is `Game/Shop/BlockOfferPanel`):
+
+- The ad is offered once every level before is passed: on the level select's
+  tile marked AD, on START, and on NEXT LEVEL after levels 20, 30, 40...
+- No ad could be loaded but the game's server answers: the levels open free.
+  Offline: the game asks the player to connect.
+- A pack's first week stays paid only. Buying it opens all of its levels with
+  no ads. After that week MORE LEVELS downloads the pack free, and its levels
+  open ten at a time with ads.
+- Players from before this keep packs they already had, and blocks they had
+  passed a level in (`LevelUnlocks.KeepEarlier`, once).
+
+To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
+then Play and START. The "Pretend" items choose how the editor's ad ends.
+
 The level select shows forty levels a page, with `<` and `>` at the sides.
 With no internet, MORE LEVELS opens a small box (ConnectionPrompt: turn on
 Wi-Fi or mobile data, TRY AGAIN / OK).
@@ -307,8 +326,8 @@ Wi-Fi or mobile data, TRY AGAIN / OK).
 phone before players get it (Gor, 20 Dec). Tapping the start screen's title
 7 times switches test mode on (TEST PACKS ON shows top left) or off
 (`CloudLevels.TestMode`); in test mode MORE LEVELS reads `packs-test.json`
-instead of `packs.json`, every level in the level select is open (a fresh
-install can play any level), and the rewarded ad is Google's test unit, so
+instead of `packs.json`, a fresh install can pick any level (each ten from 21
+on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
 the developer never sees a live ad. It holds the full 41-80 pack (format 2,
 bosses at 50, 60, 70, 80) with release 2026-12-12, so it unlocks with one
 ad; set "release" to today to test the $0.99 purchase instead.

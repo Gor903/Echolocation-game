@@ -5,7 +5,7 @@ using EchoLocation.Core;
 
 namespace EchoLocation.Tests
 {
-    // Paid early access, then free with one ad (Core.PackAccess, Gor 19 Dec).
+    // Paid early access, then free with ads (Core.PackAccess, Gor 19 Dec).
     public class PackAccessTests
     {
         private static readonly DateTime Release = new DateTime(2027, 1, 5, 0, 0, 0, DateTimeKind.Utc);
@@ -22,13 +22,15 @@ namespace EchoLocation.Tests
         }
 
         [Test]
-        public void FirstWeek_IsEarlyAccess_ThenOneAdUnlocks()
+        public void FirstWeek_IsEarlyAccess_ThenDownloadsFreeWithAds()
         {
             var pack = Paid("41-a");
             Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, Release, false));
             Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, Release.AddDays(7).AddSeconds(-1), false));
             Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, Release.AddDays(7), false));
             Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, Release.AddDays(400), false));
+            Assert.IsFalse(PackAccess.MayInstall(PackState.EarlyAccess), "the first week is paid only");
+            Assert.IsTrue(PackAccess.MayInstall(PackState.AdUnlock), "downloads free; LevelBlocks asks for the ads");
         }
 
         [Test]

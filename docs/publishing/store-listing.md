@@ -73,12 +73,12 @@ EARN STARS
 Every level rewards a careful listener: the fewer waves you use, the more stars you earn. Replay any level to beat your best.
 
 MORE LEVELS
-New level packs are added over time and download into the game, with no app update needed. A new pack can be bought during its first week; after that one rewarded ad unlocks it for good. The 40 built-in levels are free.
+New level packs are added over time and download into the game, with no app update needed. A new pack can be bought during its first week, which opens all its levels with no ads; after that it is free, with one ad for every ten levels.
 
 MADE FOR HEADPHONES
 Echoes are placed around you in stereo, so you can hear where a wall is before you see it.
 
-No account, no sign-in and no ads between levels: an ad plays only when you choose to watch one to unlock a pack. Privacy policy linked below.
+No account, no sign-in, no banners and no surprise ads. Levels 1-20 are free with no ads; after that, one ad you choose to watch opens each next ten levels for good. Privacy policy linked below.
 ```
 
 > Shape that has worked twice: what the game is in plain words; how it

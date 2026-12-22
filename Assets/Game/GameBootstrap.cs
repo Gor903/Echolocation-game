@@ -96,6 +96,7 @@ namespace EchoLocation.Game
             {
                 // Ad consent (where the law asks for it) and restoring bought packs start with the menu.
                 Monetization.Init();
+                LevelUnlocks.KeepEarlier();
                 var parent = touchUi != null ? touchUi.transform.parent as RectTransform : null;
                 StartScreen.Build(parent, pauseOverlay != null ? pauseOverlay.resumeButton : null);
                 return;
@@ -161,6 +162,9 @@ namespace EchoLocation.Game
         public void OnApplicationPause(bool paused)
         {
             // Per CONTRACT.md §5: backgrounding pauses and stays paused on return.
+            // A finished level has nothing to pause, and its ad for the next levels also
+            // sends the game to the background.
+            if (Level != null && Level.Completed) return;
             if (paused && !MenuShown && pauseOverlay != null && !pauseOverlay.IsPaused)
             {
                 pauseOverlay.Pause();

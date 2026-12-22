@@ -131,15 +131,22 @@ namespace EchoLocation.Game
             PlayerPrefs.Save();
         }
 
+        // Editor menu and tests: back to not passed.
+        public static void ClearStars(string id) => PlayerPrefs.DeleteKey(StarsKeyPrefix + id);
+
         public static bool IsPassed(int index) => index >= 0 && index < Count && BestStars(Order[index]) > 0;
 
-        // Test mode (start screen title tapped 7x) opens every level, so a fresh
-        // install can try any level and the cloud packs (Gor, 20 Dec).
+        // Test mode (start screen title tapped 7x) lets a fresh install try any
+        // level (Gor, 20 Dec); ten levels that need an ad still ask for it, so
+        // the ad can be tested there too.
         public static LevelState StateOf(int index)
         {
-            LevelState state = LevelProgress.StateOf(index, IsPassed);
-            return state == LevelState.Locked && CloudLevels.TestMode && index >= 0 && index < Count ? LevelState.Open : state;
+            LevelState state = LevelProgress.StateOf(index, IsPassed, LevelUnlocks.IsOpen);
+            if (state != LevelState.Locked || !CloudLevels.TestMode || index < 0 || index >= Count) return state;
+            return LevelUnlocks.IsLevelOpen(index) ? LevelState.Open : LevelState.AdLocked;
         }
+
+        public static int FirstUnpassed() => LevelProgress.FirstUnpassed(Count, IsPassed, LevelUnlocks.IsOpen);
 
         // The start menu calls this: if the saved choice is a locked level
         // (it could be picked freely before the level select), choose the
@@ -147,7 +154,7 @@ namespace EchoLocation.Game
         public static void EnsurePlayable()
         {
             if (Count == 0 || StateOf(CurrentIndex) != LevelState.Locked) return;
-            CurrentIndex = LevelProgress.FirstUnpassed(Count, IsPassed);
+            CurrentIndex = FirstUnpassed();
         }
 
         private static List<string> ReadOrder()

@@ -6,17 +6,21 @@ namespace EchoLocation.Game
 {
     // Gor (18 Dec): when the player taps MORE LEVELS without internet, a
     // small box reminds them to connect: NO CONNECTION / "Turn on Wi-Fi or
-    // mobile data to download new levels", with TRY AGAIN and OK.
+    // mobile data to download new levels", with TRY AGAIN and OK. Opening
+    // ten levels with an ad shows it too, with its own `message`.
     public class ConnectionPrompt : MonoBehaviour
     {
         public Button retryButton;
         public Button okButton;
 
-        public static bool HasInternet => Application.internetReachability != NetworkReachability.NotReachable;
+        // Editor menu: pretend the phone is offline.
+        public static bool DebugOffline;
+
+        public static bool HasInternet => !DebugOffline && Application.internetReachability != NetworkReachability.NotReachable;
 
         // `template` is any menu button to copy; `retry` runs after the box
         // closes from TRY AGAIN.
-        public static ConnectionPrompt Show(RectTransform parent, Button template, Action retry)
+        public static ConnectionPrompt Show(RectTransform parent, Button template, Action retry, StringKey message = StringKey.ConnectToDownload)
         {
             if (parent == null) return null;
             var existing = parent.GetComponentInChildren<ConnectionPrompt>();
@@ -35,7 +39,7 @@ namespace EchoLocation.Game
 
             var body = SonarStyle.MakeText(rect, "Body", new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(950f, 90f));
             SonarStyle.Label(body, SonarStyle.LabelFontSize, SonarStyle.Muted);
-            body.text = SonarStyle.Caps(Strings.Get(StringKey.ConnectToDownload));
+            body.text = SonarStyle.Caps(Strings.Get(message));
 
             if (template != null)
             {

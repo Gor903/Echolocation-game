@@ -693,14 +693,14 @@ namespace EchoLocation.Game
             SonarStyle.StyleButton(next, SonarStyle.Kind.Primary, Strings.Get(offerMore ? StringKey.MoreLevels : StringKey.NextLevel), 455f, new Vector2(-282f, y));
             next.onClick.AddListener(() =>
             {
-                if (offerMore)
+                if (LevelSession.ForcedLevelId != null)
                 {
-                    LoadMoreLevels(next, rect);
-                    return;
+                    LevelSession.ForcedLevelId = LevelSession.NextForced(LevelSession.ForcedLevelId);
+                    Reload();
                 }
-                if (LevelSession.ForcedLevelId == null) LevelSession.CurrentIndex = last ? 0 : LevelSession.CurrentIndex + 1;
-                else LevelSession.ForcedLevelId = LevelSession.NextForced(LevelSession.ForcedLevelId);
-                Reload();
+                // Asked again on every tap: MORE LEVELS may have added levels.
+                else if (LevelSession.IsLast) LoadMoreLevels(next, rect);
+                else PlayNext(next, rect);
             });
             var retry = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(retry, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Retry), 300f, new Vector2(128f, y));
@@ -708,6 +708,17 @@ namespace EchoLocation.Game
             var menu = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(menu, SonarStyle.Kind.Plain, Strings.Get(StringKey.Menu), 200f, new Vector2(410f, y));
             menu.onClick.AddListener(ToMenu);
+        }
+
+        // The next level, or the ad offer when it starts ten levels that need one.
+        private static void PlayNext(Button button, RectTransform panel)
+        {
+            int index = LevelSession.CurrentIndex + 1;
+            LevelUnlocks.PlayOrOffer(index, panel, button, () =>
+            {
+                LevelSession.CurrentIndex = index;
+                Reload();
+            });
         }
 
         private void LoadMoreLevels(Button button, RectTransform panel)
@@ -720,7 +731,6 @@ namespace EchoLocation.Game
                 return;
             }
             if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.LoadingLevels));
-            int firstNew = LevelSession.Count;
             CloudLevels.Fetch(true, (outcome, added) =>
             {
                 // Left the panel while loading (MENU): the pack is still
@@ -728,8 +738,8 @@ namespace EchoLocation.Game
                 if (button == null) return;
                 if (outcome == CloudLevels.Outcome.Added)
                 {
-                    LevelSession.CurrentIndex = firstNew;
-                    Reload();
+                    if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.NextLevel));
+                    PlayNext(button, panel);
                     return;
                 }
                 if (outcome == CloudLevels.Outcome.Offline)
@@ -741,11 +751,7 @@ namespace EchoLocation.Game
                 if (outcome == CloudLevels.Outcome.Locked)
                 {
                     if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.MoreLevels));
-                    PackOfferPanel.Show(panel, button, first =>
-                    {
-                        LevelSession.CurrentIndex = first;
-                        Reload();
-                    });
+                    PackOfferPanel.Show(panel, button, _ => PlayNext(button, panel));
                     return;
                 }
                 // Tapping again tries again.

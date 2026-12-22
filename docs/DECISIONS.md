@@ -101,6 +101,15 @@ raw.githubusercontent.com as the fallback. Builds from before this read
 Data safety answers still say "no ads, no purchases" and must change before
 a build with this ships.
 
+## 22 Dec 2026 — One ad opens each ten levels after 20
+
+Gor: levels 1-20 are free; passing 20 offers one rewarded ad that opens
+21-30 for good, passing 30 the same for 31-40, and on in downloaded packs
+(before, one ad opened a whole pack of 40 and 21-40 needed none). A pack's
+first week stays paid only, and buying it opens all of it with no ads. No ad
+while online opens the levels free; offline the game asks to connect. Rules
+and how to try it: `LEVELS.md`, "One ad opens each ten levels".
+
 ## Corrections
 
 - 2026-11-30: the first release build omitted `EditorUserBuildSettings.androidCreateSymbols`, so no symbols archive was produced for Play Console's native-crash deobfuscation. Added `AndroidCreateSymbols.Public` to `ReleaseTool.ApplyRelease()` plus a `VerifyRelease()` preflight check, rebuilt. `Build/Echolocation-1.0-1-1.0-v1-IL2CPP.symbols.zip` now exists alongside the AAB; cert owner and permission list re-verified unchanged after the rebuild.
