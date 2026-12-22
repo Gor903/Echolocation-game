@@ -66,7 +66,8 @@ that from where the player sends a wave never lights.
 
   // Optional. Pressure plates (teal squares). Stepping on one opens every
   // door with that "plate". "seconds": 0 or left out = stays open for
-  // good; "seconds": 6 = shuts 6 s after you step off (never on you).
+  // good; "seconds": 6 = shuts 6 s after you step off (never on you),
+  // with the seconds left shown on screen.
   "plates": [{ "id": "p1", "at": [-3.8, -2.2], "size": 0.8, "seconds": 0 }],
 
   // Optional. Doors: a pink block ("at" + "size", or "points") that stops

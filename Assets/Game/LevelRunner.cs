@@ -54,6 +54,14 @@ namespace EchoLocation.Game
         private SoundSourceMarker[] _doorBells;
         private int[] _doorTicks;
 
+        // Under the wave counter while a timed plate holds a door open
+        // (Gor, 22 Dec): the seconds left, and a bar that runs out.
+        private const float CountdownBarWidth = 320f;
+        private const int CountdownRedSeconds = 3;
+        private Text _doorCountdown;
+        private Image _doorCountdownBar;
+        private int _countdownShown;
+
         private Text _waveCounter;
         private Text _hudLevel;
         private Text _title;
@@ -75,6 +83,8 @@ namespace EchoLocation.Game
         public ExitWaves ExitWaves { get; private set; }
         public float LevelTime => _levelTime;
         public int SourceWaves { get; private set; }
+        // Until the next plate-timed door shuts; 0 when none is running.
+        public float DoorSecondsLeft { get; private set; }
 
         public void Init(LevelData level, RoomBuilder room, PlayerController player, PauseOverlay pause, TuningAsset tuning, WaveSystem waves = null)
         {
@@ -137,6 +147,18 @@ namespace EchoLocation.Game
             PerfReadout.Attach(_hudLevel, _uiRoot);
             _waveCounter = SonarStyle.MakeText(_uiRoot, "WaveCounter", new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(500f, 50f));
             SonarStyle.Label(_waveCounter, SonarStyle.LabelFontSize, SonarStyle.Echo);
+            if (level.Plates.Exists(p => p.Seconds > 0f))
+            {
+                _doorCountdown = SonarStyle.MakeText(_uiRoot, "DoorCountdown", new Vector2(0.5f, 1f), new Vector2(0f, -98f), new Vector2(500f, 50f));
+                SonarStyle.Label(_doorCountdown, 36, FloorMarker.PlateColour);
+                _doorCountdownBar = SonarStyle.MakeImage(_uiRoot, "DoorCountdownBar", ProceduralSprites.White(), FloorMarker.PlateColour,
+                    new Vector2(CountdownBarWidth, 6f), Vector2.zero);
+                var barRect = _doorCountdownBar.rectTransform;
+                barRect.anchorMin = barRect.anchorMax = new Vector2(0.5f, 1f);
+                barRect.anchoredPosition = new Vector2(0f, -130f);
+                _doorCountdown.gameObject.SetActive(false);
+                _doorCountdownBar.gameObject.SetActive(false);
+            }
             _title = SonarStyle.MakeText(_uiRoot, "LevelTitle", new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1600f, 90f));
             SonarStyle.Title(_title, 56, SonarStyle.Ink, 0.3f);
             _title.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.LevelTitle, number, level.Name) : level.Name);
@@ -161,7 +183,7 @@ namespace EchoLocation.Game
             _deathFlash.raycastTarget = false;
             // Keep the HUD under the pause panel so pausing covers it.
             int panelIndex = pause.panel.transform.GetSiblingIndex();
-            foreach (var t in new Graphic[] { _hint, _title, _hudLevel, _waveCounter, _keyCounter, _deathFlash })
+            foreach (var t in new Graphic[] { _hint, _title, _hudLevel, _waveCounter, _doorCountdown, _doorCountdownBar, _keyCounter, _deathFlash })
                 if (t != null) t.transform.SetSiblingIndex(panelIndex);
             RefreshCounter();
 
@@ -286,17 +308,45 @@ namespace EchoLocation.Game
                 _plateMarkers[i].ForceLit = _plateLatched[i] || _plateOpenUntil[i] >= now;
             }
 
+            float left = float.PositiveInfinity, full = 0f;
             for (int d = 0; d < _level.Doors.Count; d++)
             {
                 var door = _level.Doors[d];
                 if (door.Plate == null) continue;
                 int p = _level.Plates.FindIndex(pl => pl.Id == door.Plate);
                 bool shouldOpen = _plateLatched[p] || _plateOpenUntil[p] >= now;
+                if (shouldOpen && !_plateLatched[p] && _plateOpenUntil[p] - now < left)
+                {
+                    left = _plateOpenUntil[p] - now;
+                    full = _level.Plates[p].Seconds;
+                }
                 // Never shut a door on the player standing in it.
                 if (!shouldOpen && _room.IsDoorOpen(d) && DistanceToLoop(door.Points, pos) <= _tuning.playerRadius + 0.02f) continue;
                 if (!shouldOpen && _room.IsDoorOpen(d) && new Polygon(door.Points).Contains(pos)) continue;
                 OpenDoor(d, shouldOpen);
             }
+            ShowDoorCountdown(full > 0f ? left : 0f, full);
+        }
+
+        // Full while the player stands on the plate, then runs down; red for
+        // the last seconds. With two doors running, the one that shuts first.
+        private void ShowDoorCountdown(float left, float full)
+        {
+            DoorSecondsLeft = left;
+            if (_doorCountdown == null) return;
+            bool show = left > 0f;
+            if (_doorCountdown.gameObject.activeSelf != show)
+            {
+                _doorCountdown.gameObject.SetActive(show);
+                _doorCountdownBar.gameObject.SetActive(show);
+            }
+            if (!show) return;
+            _doorCountdownBar.rectTransform.sizeDelta = new Vector2(CountdownBarWidth * left / full, 6f);
+            int seconds = Mathf.CeilToInt(left);
+            if (seconds == _countdownShown) return;
+            _countdownShown = seconds;
+            _doorCountdown.text = SonarStyle.Caps(Strings.Format(StringKey.DoorCountdown, seconds));
+            _doorCountdown.color = _doorCountdownBar.color = seconds <= CountdownRedSeconds ? SonarStyle.Red : FloorMarker.PlateColour;
         }
 
         // Each source sounds on its own beat: its sound, a flash, and a wave

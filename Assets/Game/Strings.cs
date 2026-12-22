@@ -60,6 +60,7 @@ namespace EchoLocation.Game
         PackEarlyAccessLastDay,
         PackFreeWithAd,
         WaveCounterLimit,
+        DoorCountdown,
         OutOfWaves,
         OutOfWavesOnLevel,
         QuitGame,
@@ -184,6 +185,7 @@ namespace EchoLocation.Game
             { StringKey.Privacy, "Privacy" },
             // Wave counter with a limit: {0} used, {1} allowed.
             { StringKey.WaveCounterLimit, "Waves {0:00} / {1:00}" },
+            { StringKey.DoorCountdown, "Door {0}" },
             { StringKey.OutOfWaves, "Out of waves" },
             // {0} waves allowed, {1} level number.
             { StringKey.OutOfWavesOnLevel, "All {0} waves used · Level {1:00}" },
