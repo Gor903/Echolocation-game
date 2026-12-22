@@ -386,12 +386,9 @@ namespace EchoLocation.Game
         // A sliding wall scrapes (a red block buzzes) this often, and a small
         // light on it shows with each sound (Gor, 22 Dec).
         private const float SliderSoundSeconds = 1f;
-        // Every sound lights the wall itself; every second one also sends a
-        // wave through the room, like a sound source (one a second from each
-        // would fill the screen with rings).
-        private const int SliderWaveEvery = 2;
+        // Each sound lights that wall's own outline and nothing else (Gor,
+        // 22 Dec: a wave through the room showed too much).
         private const float ScrapeLoudness = 0.6f;
-        private int[] _sliderSounds;
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
@@ -411,7 +408,6 @@ namespace EchoLocation.Game
             if (count == 0) return;
             _walkers = new PathWalker[count];
             _pinnedFor = new float[movers];
-            _sliderSounds = new int[movers];
             _chases = new NoiseChase[hunters];
             _bodySounds = new SoundSourceMarker[count];
             _nextSound = new float[count];
@@ -451,13 +447,7 @@ namespace EchoLocation.Game
         {
             var sound = SliderSound(m);
             _bodySounds[m].Sound(sound, sound == SourceSound.Scrape ? ScrapeLoudness : 1f);
-            if (_waves == null) return;
-            var at = MoverPosition(m).ToUnity();
-            _waves.OnSliderSounded?.Invoke(at, _room.BodyFirstSegment(m), _level.Movers[m].Shape.Length);
-            if (_sliderSounds[m]++ % SliderWaveEvery != 0) return;
-            _waves.EmitSource(at, _room.SegmentsWithout(m));
-            RevealMarkers(at);
-            SourceWaves++;
+            if (_waves != null) _waves.OnSliderSounded?.Invoke(MoverPosition(m).ToUnity(), _room.BodyFirstSegment(m), _level.Movers[m].Shape.Length);
         }
 
         private Vec2 StepMover(int m, Vec2 player, float dt)

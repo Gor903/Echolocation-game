@@ -12,15 +12,15 @@ namespace EchoLocation.Game
     // mesh. Sliding walls aside, a mesh is only ever rebuilt by Press() itself.
     public class SurfaceMemoryGpu : MonoBehaviour
     {
-        // 16 since sliding walls (22 Dec): they and sound sources press too,
-        // so the player's own reveal needs room to live out its hold+fade.
-        private const int RingSlotCount = 16;
+        // 8 since sound sources (17 Dec): they press too, so the player's
+        // own reveal needs room to live out its hold+fade.
+        private const int RingSlotCount = 8;
         public const int RingSlots = RingSlotCount;
         public const int TrailSlotIndex = RingSlotCount;
         private const int TrailSlot = RingSlotCount;
         // Red no-echo walls: built once in Initialize. The wave never lights
-        // them; only a press made close to one does (_NearPresses).
-        private const int NearPressCount = 16; // = _NearPresses[16] in SurfaceReveal.shader
+        // them; only a press made close to one does (_NearPress).
+        private const int NearPressCount = 8; // = _NearPress[8] in SurfaceReveal.shader
         private const int NoEchoSlot = TrailSlot + 1;
         // Sliding walls and red blocks (Gor, 22 Dec: "I can't understand
         // where the wall is because I see the previous echo"): a short flash
@@ -107,7 +107,7 @@ namespace EchoLocation.Game
         private static readonly int GradientDecayId = Shader.PropertyToID("_GradientDecay");
         private static readonly int TrailFloorId = Shader.PropertyToID("_TrailFloor");
         private static readonly int TrailFadeSecondsId = Shader.PropertyToID("_TrailFadeSeconds");
-        private static readonly int NearPressId = Shader.PropertyToID("_NearPresses");
+        private static readonly int NearPressId = Shader.PropertyToID("_NearPress");
         private static readonly int NearFullId = Shader.PropertyToID("_NearFull");
         private static readonly int NearRadiusId = Shader.PropertyToID("_NearRadius");
 

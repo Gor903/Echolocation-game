@@ -78,18 +78,6 @@ namespace EchoLocation.Game
         public bool IsSlider(int segmentId) => segmentId >= _firstMovingSegment && segmentId < _firstHunterSegment;
         public int BodyFirstSegment(int body) => _bodyFirstSegment[body];
 
-        // The room as if this body were not there.
-        public RoomSegments SegmentsWithout(int body)
-        {
-            var parked = new Dictionary<int, (Vec2 a, Vec2 b)>();
-            for (int k = 0; k < _bodies[body].Shape.Length; k++)
-            {
-                int id = _bodyFirstSegment[body] + k;
-                parked[id] = RoomSegments.ParkedAt(id);
-            }
-            return Segments.WithMoved(parked);
-        }
-
         // Puts a moving body's edges round a new centre. Waves already sent
         // keep what they hit: the glow stays where the body was.
         public void MoveBody(int body, Vec2 centre)

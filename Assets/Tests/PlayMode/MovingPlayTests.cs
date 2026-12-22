@@ -89,10 +89,13 @@ namespace EchoLocation.Tests
             yield return new WaitForSeconds(3f);
             Assert.GreaterOrEqual(marker.Plays, 2);
             Assert.Greater(marker.Flashes, 0, "in sight: its light shows");
-            Assert.AreEqual(0, _boot.Level.WavesUsed, "their waves are free");
-            Assert.GreaterOrEqual(_boot.Level.SourceWaves, 2, "they echo from their own sound");
-            // The player sent nothing, yet the ceiling near the second wall lit up.
-            Assert.Greater(_boot.surfaceMemoryGpu.BrightnessAt(new Vector2(1.6f, 2f)), 0f);
+            Assert.AreEqual(0, _boot.Level.WavesUsed, "their sounds are free");
+            // The player sent nothing: the sound lights its own wall only.
+            Assert.AreEqual(0f, _boot.surfaceMemoryGpu.BrightnessAt(new Vector2(1.6f, 2f)), "the room stays dark");
+            var mesh = _boot.surfaceMemoryGpu.SlotMesh(SurfaceMemoryGpu.SliderSlotIndex);
+            float until = Time.time + 2f;
+            while (Time.time < until && mesh.vertexCount == 0) yield return null;
+            Assert.Greater(mesh.vertexCount, 0, "it echoes from its own sound");
             var at = _boot.Level.MoverPosition(1).ToUnity();
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }

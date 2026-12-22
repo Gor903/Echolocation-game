@@ -172,8 +172,8 @@ Sliding walls and hunters (Gor, 22 Dec). A file with `movers` or `hunters`
 must start with `"format": 3`. Neither leaves a trail. A wave lights a sliding
 wall or red block for only 0.7 s, and that light rides on it, so it never
 shows an old place (Gor, 22 Dec). Each one also scrapes (red: buzzes) once a
-second, which lights its own outline where the player can see it; every
-second sound also sends a free wave through the room, like a sound source.
+second, which lights its own outline where the player can see it, and
+nothing else.
 A sliding wall of kind `wall` is grayer than a wall that stays put. A hunter's glow
 stays where the hunter was when the wave was sent, and fades like a wall's.
 

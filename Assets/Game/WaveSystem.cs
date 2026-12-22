@@ -103,12 +103,10 @@ namespace EchoLocation.Game
         // A sound source in the level sounds: one wave from there, drawn and
         // lighting walls like the player's, without the echo strips (kept
         // for the player's own voice so the screen stays readable).
-        // heardIn: the room as this wave meets it, when that is not
-        // room.Segments (a sliding wall's own wave starts inside the wall).
-        public void EmitSource(Vector2 origin, RoomSegments heardIn = null)
+        public void EmitSource(Vector2 origin)
         {
             float now = ClockDriver.EchoClock.Now;
-            var poly = Visibility.Compute(origin.ToCore(), heardIn ?? room.Segments, tuning.LifeDistance, _intervals);
+            var poly = Visibility.Compute(origin.ToCore(), room.Segments, tuning.LifeDistance, _intervals);
             ActiveVisibilityWaves.Add(new VisibilityWave(now, poly.Origin, poly.Vertices, System.Array.Empty<MirrorWave>(), fromPlayer: false));
             VisibilityWaveVersion++;
             OnSourceEmitted?.Invoke(origin, _intervals);
