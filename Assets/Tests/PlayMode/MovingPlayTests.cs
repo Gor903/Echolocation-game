@@ -52,6 +52,8 @@ namespace EchoLocation.Tests
         public IEnumerator SlidingWall_FlashesBriefly_WhereItIsNow()
         {
             yield return Load("test-moving-1-sliding-wall");
+            // Only the player's wave: the walls' own sounds light them too.
+            _boot.waveSystem.OnSliderSounded = null;
             DebugSeams.ForcePlayerAt(_player, new Vector2(1.2f, -0.8f));
             yield return new WaitForSeconds(0.3f);
             yield return SendWave();
@@ -62,22 +64,26 @@ namespace EchoLocation.Tests
             while (Time.time < until && mesh.vertexCount == 0) yield return null;
             Assert.Greater(mesh.vertexCount, 0, "the echo lights the wall");
             float shownAt = Time.time;
+            int checkedVertices = 0;
             while (Time.time < shownAt + 3f && mesh.vertexCount > 0)
             {
-                // Its left face, x = 2.3, is lit where the wall is now
-                // (drawn last frame, so a frame's slide of slack).
-                var corner = new Vector2(2.3f, _boot.Level.MoverPosition(1).Y + 1.1f);
-                bool face = false, atCorner = false;
+                // Its left face, x = 2.3, lights in five equal pieces, each
+                // as its own echo returns. Every lit piece must sit on the
+                // wall where it is now (drawn last frame: a frame's slack).
+                float bottom = _boot.Level.MoverPosition(1).Y - 1.1f;
                 foreach (var v in mesh.vertices)
                 {
-                    if (Mathf.Abs(v.x - 2.3f) < 0.005f) face = true;
-                    if (Vector2.Distance(v, corner) < 0.15f) atCorner = true;
+                    float up = v.y - bottom;
+                    if (Mathf.Abs(v.x - 2.3f) > 0.005f || up < -0.1f || up > 2.3f) continue; // another face, or a corner's glow
+                    float piece = up / 0.44f;
+                    Assert.Less(Mathf.Abs(piece - Mathf.Round(piece)) * 0.44f, 0.1f, "the light left the wall");
+                    checkedVertices++;
                 }
-                if (face) Assert.IsTrue(atCorner, "the light left the wall");
                 yield return null;
             }
+            Assert.Greater(checkedVertices, 0, "the left face was lit");
             Assert.AreEqual(0, mesh.vertexCount, "no memory left");
-            Assert.Less(Time.time - shownAt, 2.5f);
+            Assert.Less(Time.time - shownAt, 2f);
         }
 
         [UnityTest]
