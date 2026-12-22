@@ -74,9 +74,9 @@ namespace EchoLocation.Tests
         public IEnumerator Gameplay()
         {
             yield return Scene("03_pillar_hall", "07-pillar-hall",
-                (new Vector2(-6.2f, -3.2f), 0.5f), (new Vector2(-2.8f, -1.1f), 0.45f), (new Vector2(0f, 1.1f), 0.5f));
+                (new Vector2(-6.2f, -3.8f), 0.5f), (new Vector2(-4.1f, -1.5f), 0.45f), (new Vector2(-1.9f, -0.8f), 0.5f));
             yield return Scene("04_furniture", "05-furniture",
-                (new Vector2(-3.5f, -2.8f), 0.5f), (new Vector2(-0.6f, 0.2f), 0.45f), (new Vector2(2.6f, 0.4f), 0.5f));
+                (new Vector2(-4.4f, -3f), 0.5f), (new Vector2(-1.2f, 0.2f), 0.45f), (new Vector2(1.7f, 0.4f), 0.5f));
             yield return Scene("05_the_key", "17-the-key",
                 (new Vector2(-4f, -2f), 0.5f), (new Vector2(-3.2f, 0.8f), 0.45f), (new Vector2(-0.5f, 1.8f), 0.5f));
             yield return Scene("06_deadly_red", "23-deadly-red",
@@ -94,7 +94,7 @@ namespace EchoLocation.Tests
             yield return StartLevel("05-furniture");
             var player = Object.FindFirstObjectByType<PlayerController>();
             var waves = Object.FindFirstObjectByType<WaveSystem>();
-            yield return Voice(player, waves, new Vector2(1.5f, 1.2f), 0.6f);
+            yield return Voice(player, waves, new Vector2(1.7f, 0.4f), 0.6f);
             var boot = Object.FindFirstObjectByType<GameBootstrap>();
             DebugSeams.ForcePlayerAt(player, boot.Level.Level.Exit.Center.ToUnity());
             yield return Settle();
