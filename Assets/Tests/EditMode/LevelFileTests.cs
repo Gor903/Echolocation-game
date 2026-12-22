@@ -210,8 +210,9 @@ namespace EchoLocation.Tests
             Assert.Greater(fewest[9], hard, $"10 is harder still: {all}");
         }
 
-        // A timed plate must hold its door long enough to run there, with a
-        // fifth to spare (Tuning.asset: moveSpeed 2.2).
+        // A timed plate must hold its door long enough to run there in the
+        // dark: 1.4 x the perfect run at least (Tuning.asset: moveSpeed 2.2).
+        // Gor (22 Dec) couldn't make level 16 at 1.3 x; it has 2 x now.
         [Test]
         public void TimedPlates_LeaveTimeToReachTheDoor()
         {
@@ -224,7 +225,7 @@ namespace EchoLocation.Tests
                 {
                     if (plate.Seconds <= 0f) continue;
                     foreach (var door in level.Doors.FindAll(d => d.Plate == plate.Id))
-                        Assert.Less(waves.RunToDoor(plate, door) / 2.2f * 1.2f, plate.Seconds, $"{id}: plate {plate.Id} shuts its door too soon");
+                        Assert.Less(waves.RunToDoor(plate, door) / 2.2f * 1.4f, plate.Seconds, $"{id}: plate {plate.Id} shuts its door too soon");
                 }
             }
         }
