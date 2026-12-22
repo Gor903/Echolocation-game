@@ -1,27 +1,20 @@
-// Level 32: the serpent, in the dark, with a drip in every bend. They
-// drip one after another, like footsteps leading to the exit.
+// Level 32, teach: two walls slide across a corridor. They push, but never hurt.
 {
-  "format": 1,
-  "name": "Follow the drips",
-  "hint": "The drips show the way, one after another",
+  "format": 3,
+  "name": "Pushy walls",
+  "hint": "A grey wall only pushes. Let it pass, or walk round it",
 
   "room": [
-    [-6, -4], [-3.6, -4], [-3.6, 1.6], [-3.4, 1.6],
-    [-3.4, -4], [1.4, -4], [1.4, 1.6], [1.6, 1.6],
-    [1.6, -4], [6, -4], [6, 4], [4.1, 4],
-    [4.1, -1.6], [3.9, -1.6], [3.9, 4], [-0.9, 4],
-    [-0.9, -1.6], [-1.1, -1.6], [-1.1, 4], [-6, 4]
+    [4.4, -1.6], [-5.6, -1.6], [-5.6, 1.6], [2.2, 1.6], [2.2, 4.6], [4.4, 4.6]
   ],
 
-  "spawn": [-5, 3],
-  "exit": { "at": [5.1, -3.1], "size": 0.8 },
+  "spawn": [-4.9, 0],
+  "exit": { "at": [3.3, 3.8], "size": 0.8 },
 
-  "sources": [
-    { "at": [-4.6, -3.3], "sound": "drip", "every": 5, "offset": 1 },
-    { "at": [-2.25, 3.3], "sound": "drip", "every": 5, "offset": 2 },
-    { "at": [0.25, -3.3], "sound": "drip", "every": 5, "offset": 3 },
-    { "at": [2.75, 3.3], "sound": "drip", "every": 5, "offset": 4 }
+  "movers": [
+    {"kind": "wall", "at": [-2.2, -0.65], "size": [0.4, 1.8], "path": [[-2.2, 0.65]], "speed": 0.8, "wait": 0.8},
+    {"kind": "wall", "at": [0.8, 0.65], "size": [0.4, 1.8], "path": [[0.8, -0.65]], "speed": 0.8, "wait": 0.8}
   ],
 
-  "stars": { "three": 1, "two": 4 }
+  "stars": { "three": 3, "two": 6 }
 }

@@ -210,7 +210,8 @@ stays where the hunter was when the wave was sent, and fades like a wall's.
 
 `LevelCheck` refuses a mover or patrol whose way crosses a wall or object, a
 mover that blocks the exit at every stop, and a hunter within 1 m of the
-spawn. Level 30 has the first sliding wall. The four test levels are in
+spawn. Level 30 has the first sliding wall, 31-40 are about them, and 40 has the
+first hunter. The four moving test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
@@ -220,15 +221,15 @@ Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old
 names when a level is redesigned (stars are saved by file name), so
 `10-four-rooms` is now The web. Each file's top comment
 says what it teaches. `LevelFileTests.FortyLevels_InFourPacks` keeps the
-packs honest (no red before 20, no sounds before 31, and so on).
+packs honest (no red before 20, no moving walls before 30, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-30 follow it so far:
+chapter's new thing. Levels 1-40 follow it:
 `LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
 out the fewest waves each needs (`LevelWaves`) and holds the star limits
 close to it. They were drawn with `tools/levels/chapter1.py` to
-`chapter3.py` (Python + shapely; the drawing kit is `plans.py`), which
+`chapter4.py` (Python + shapely; the drawing kit is `plans.py`), which
 cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
 
@@ -270,17 +271,17 @@ next door): it can shut behind the player.
 | 28 | `28-red-run` | Red run (a timed plate) |
 | 29 | `29-red-serpent` | Dead ends bite |
 | 30 | `30-red-hotel` | **Boss:** The crossing (24 waves; the first moving wall) |
-| | **31-40: sounds on a beat** (sound sources, clock doors) | |
-| 31 | `31-dripping-tap` | Dripping tap |
-| 32 | `32-follow-the-drips` | Follow the drips |
-| 33 | `33-clock-door` | Clock door |
-| 34 | `34-ticking-danger` | Ticking danger |
-| 35 | `35-two-clocks` | Two clocks |
-| 36 | `36-dark-hall` | Dark hall (round) |
-| 37 | `37-bell-and-plate` | Bell and plate |
-| 38 | `38-red-rhythm` | Red rhythm |
-| 39 | `39-orchestra` | Orchestra |
-| 40 | `40-last-echo` | **Boss:** Last echo (16 waves) |
+| | **31-40: walls that move** (no sound sources or clock doors: no shipped level uses those now) | |
+| 31 | `31-dripping-tap` | Sliding door |
+| 32 | `32-follow-the-drips` | Pushy walls |
+| 33 | `33-clock-door` | Red on the move |
+| 34 | `34-ticking-danger` | Three shutters |
+| 35 | `35-two-clocks` | Round and across (round hall) |
+| 36 | `36-dark-hall` | One or the other |
+| 37 | `37-bell-and-plate` | The press |
+| 38 | `38-red-rhythm` | Catch the beat (a timed plate) |
+| 39 | `39-orchestra` | The pistons |
+| 40 | `40-last-echo` | **Boss:** The night watch (26 waves; the first hunter) |
 
 ## Downloaded level packs (41 and on)
 

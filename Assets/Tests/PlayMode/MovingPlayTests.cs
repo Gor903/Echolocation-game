@@ -106,6 +106,19 @@ namespace EchoLocation.Tests
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }
 
+        // Level 37: the wall presses the player into the red wall.
+        [UnityTest]
+        public IEnumerator ThePress_KillsAgainstTheRedWall()
+        {
+            yield return Load("37-bell-and-plate");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0.5f, -3.4f));
+            float until = Time.time + 5f;
+            yield return null;
+            Assert.IsFalse(_boot.Level.Dead);
+            while (Time.time < until && !_boot.Level.Dead) yield return null;
+            Assert.IsTrue(_boot.Level.Dead);
+        }
+
         // Gor, 22 Dec: the wall's wave must touch the player directly, not
         // over other things.
         [UnityTest]
