@@ -5,7 +5,7 @@
 {
   "format": 2,
   "name": "Last echo",
-  "hint": "Boss: 16 waves, no more. Everything you know",
+  "hint": "16 waves, no more. Everything you know",
   "redKills": true,
   "waveLimit": 16,
 

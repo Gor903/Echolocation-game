@@ -5,7 +5,7 @@
 {
   "format": 2,
   "name": "Locked rotunda",
-  "hint": "Boss: 14 waves, no more. Plate, key, then the middle",
+  "hint": "14 waves, no more. Plate, key, then the middle",
   "waveLimit": 14,
 
   // Eight sides, flat at the top, bottom and sides.

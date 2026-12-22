@@ -146,11 +146,12 @@ its pack, and a wave limit:
 
 ```jsonc
 "waveLimit": 14,   // waves in all; stars.two must fit inside it
-"hint": "Boss: 14 waves, no more. ..."   // tests want "Boss:" and the number
+"hint": "14 waves, no more. ..."   // tests want the number, and no "boss"
 ```
 
 The wave counter shows `WAVES 03 / 14` (red for the last two), the title and
-HUD say BOSS in red, and the level select tile has a red BOSS tag. Pressing
+HUD are red, and the level select tile is red. Players never see the word
+"boss" (Gor, 22 Dec); it is only our name for these levels. Pressing
 with no waves left loses the level: SIGNAL LOST / OUT OF WAVES, TRY AGAIN.
 `LevelFileTests` checks that exactly every tenth level has a `waveLimit`, and
 that every pack has at least two rooms that are not square-cornered, bosses

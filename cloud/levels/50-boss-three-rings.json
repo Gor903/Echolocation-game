@@ -2,7 +2,7 @@
 {
   "format": 2,
   "name": "Three rings",
-  "hint": "Boss: 16 waves, no more. Plate, key, middle",
+  "hint": "16 waves, no more. Plate, key, middle",
   "waveLimit": 16,
   "room": {"circle": 7, "at": [0, 0]},
   "spawn": [0.0, -6.3],

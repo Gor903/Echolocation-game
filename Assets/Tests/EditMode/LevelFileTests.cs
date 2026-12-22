@@ -191,7 +191,7 @@ namespace EchoLocation.Tests
                 Assert.AreEqual(boss, level.HasWaveLimit, $"{order[i]}: {(boss ? "a boss level needs" : "only boss levels have")} a waveLimit");
                 if (!boss) continue;
                 Assert.LessOrEqual(level.TwoStarWaves, level.WaveLimit, order[i]);
-                StringAssert.StartsWith("Boss:", level.Hint, $"{order[i]}: the hint tells the player it is a boss");
+                StringAssert.DoesNotContain("boss", (level.Name + " " + level.Hint).ToLowerInvariant(), $"{order[i]}: players never see the word boss (Gor, 22 Dec)");
                 StringAssert.Contains(level.WaveLimit.ToString(), level.Hint, $"{order[i]}: the hint says how many waves");
             }
         }

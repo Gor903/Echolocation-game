@@ -2,7 +2,7 @@
 {
   "format": 2,
   "name": "Four rings",
-  "hint": "Boss: 20 waves, no more. Four rings deep",
+  "hint": "20 waves, no more. Four rings deep",
   "waveLimit": 20,
   "redKills": true,
   "room": [
