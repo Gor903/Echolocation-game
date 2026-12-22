@@ -54,7 +54,7 @@ write("16-long-run", "Long run", "Learn the way first. Then press, and run in th
   "Level 16, very hard: the door is beside the start, its timed plate at the other\nend of the maze. Light the way once, then run it from memory.",
   warp(rough(f, 16, keep=[(4.6, 0.6), (5.9, -3.2), (-6, -3.3), (-2.8, 3.4), (1.4, -3.4)]), A, PH), (5.9, -3.2), (2.4, 3.3),
   [ob("table", -4.4, -2.9, .8, .5, 80), ob("box", -6.2, 0.6, .5, .5, 15), ob("chair", -0.4, 0.3, turn=25), ob("box", -2.0, -3.6, .5, .5, 10), ob("box", 2.2, -0.2, .5, .5, 30), ob("shelf", 5.4, 2.6, turn=-40)],
-  stars=(8, 11), plates=[plate("t", -6.1, -3.4, 13)], doors=[door(4.6, 0.6, 90, amp=A, ph=PH, plate="t")])
+  stars=(8, 11), plates=[plate("t", -6.1, -3.4, 20)], doors=[door(4.6, 0.6, 90, amp=A, ph=PH, plate="t")])
 
 A, PH = 0.07, 3
 xs = [(-6.9, -2.4), (-2.2, 2.2), (2.4, 6.9)]
@@ -95,7 +95,7 @@ write("19-quick-key", "One way in", "Once you are in, the only way out is throug
   "Level 19, very hard: a burrow. The timed plate is at the end of the tunnels and\nits door halfway back. It shuts behind you: the key is inside, and so is the\nlast door, so nobody gets stuck.",
   warp(rough(f, 19, every=2.2, keep=[d1, d2, X(0, 4), X(3, 0)]), A, PH), X(0, 4), X(6, 4),
   [ob("box", -4.4, 5.0 - 0.25, .3, .3, 15), ob("chair", -6.95, -2.2, .25, .3, 20), ob("box", 1.8, 2.2, .3, .3, 25), ob("box", 5.5, -4.75, .3, .3, 10)],
-  stars=(9, 14), keys=[key("pink", *X(6, 0))], plates=[plate("t", *X(3, 0), 10.5)],
+  stars=(9, 14), keys=[key("pink", *X(6, 0))], plates=[plate("t", *X(3, 0), 15)],
   doors=[door(*d1, w=1.3, amp=A, ph=PH, plate="t"), door(*d2, w=1.3, amp=A, ph=PH, key="pink")])
 
 # ---- 20: the exam, and the first red wall. ----
