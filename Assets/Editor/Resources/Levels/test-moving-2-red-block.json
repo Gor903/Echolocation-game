@@ -1,0 +1,21 @@
+// Moving test 2: three red blocks sweep across the corridor. Same idea as
+// the sliding wall, but touching one loses the level.
+{
+  "format": 3,
+  "name": "Moving red",
+  "hint": "Red blocks sweep across. Touch one and you lose",
+  "redKills": true,
+
+  "room": [[-6, -2], [6, -2], [6, 2], [-6, 2]],
+
+  "spawn": [-5, 0],
+  "exit": { "at": [5.2, 0], "size": 0.8 },
+
+  "movers": [
+    { "kind": "box", "type": "silent", "at": [-2.5, -1.2], "size": [0.7, 1.4], "path": [[-2.5, 1.2]], "speed": 0.8, "wait": 0.8 },
+    { "kind": "box", "type": "silent", "at": [0.5, 1.2], "size": [0.7, 1.4], "path": [[0.5, -1.2]], "speed": 1.0, "wait": 0.6 },
+    { "kind": "box", "type": "silent", "at": [3.3, -1.2], "size": [0.7, 1.4], "path": [[3.3, 1.2]], "speed": 1.2, "wait": 0.4 }
+  ],
+
+  "stars": { "three": 4, "two": 7 }
+}

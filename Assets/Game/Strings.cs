@@ -64,6 +64,9 @@ namespace EchoLocation.Game
         OutOfWaves,
         OutOfWavesOnLevel,
         QuitGame,
+        Caught,
+        CaughtOnLevel,
+        CaughtDetail,
         PackFree,
         PackAfterPrevious,
         BuyPack,
@@ -181,6 +184,10 @@ namespace EchoLocation.Game
             { StringKey.OutOfWaves, "Out of waves" },
             // {0} waves allowed, {1} level number.
             { StringKey.OutOfWavesOnLevel, "All {0} waves used · Level {1:00}" },
+            // Touched by a hunter. {0} level number.
+            { StringKey.Caught, "It caught you" },
+            { StringKey.CaughtOnLevel, "A hunter touched you · Level {0:00}" },
+            { StringKey.CaughtDetail, "A hunter touched you" },
             // Start menu: closes the game (not shown on iOS).
             { StringKey.QuitGame, "Quit" },
         };

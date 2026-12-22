@@ -105,6 +105,18 @@ namespace EchoLocation.Core
             return new RoomSegments(copy);
         }
 
+        // Goes up with every MoveTo, so a cached sight polygon knows it is old.
+        public int Version { get; private set; }
+
+        // Moves one segment in place (sliding walls and hunters move every
+        // physics step: a copy each time would be garbage on every frame).
+        public void MoveTo(int id, Vec2 a, Vec2 b)
+        {
+            var s = _all[id];
+            _all[id] = new Segment(s.Id, a, b, s.Reflectivity, s.MaterialId, s.InteriorIsLeft);
+            Version++;
+        }
+
         // Where segment id is parked when it should not exist: a 1 cm stub
         // far from any room, so it is never inside a wave's reach or a
         // player's sight, and never zero-length.

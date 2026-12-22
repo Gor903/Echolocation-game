@@ -30,6 +30,11 @@ namespace EchoLocation.Game
         // through a thin wall (Gor, 17 Dec).
         public System.Func<RoomSegments> Walls;
 
+        // Moves everything that moves on its own, just before the player's own
+        // step (set by LevelRunner). Given the player's position, returns
+        // where a sliding wall has pushed them to.
+        public System.Func<Vec2, float, Vec2> MoveWorld;
+
         public void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
@@ -66,8 +71,14 @@ namespace EchoLocation.Game
             var walls = Walls != null ? Walls() : null;
             if (walls != null)
             {
-                if (delta.sqrMagnitude <= 0f) return;
                 var from = _rb.position.ToCore();
+                if (MoveWorld != null)
+                {
+                    var pushed = MoveWorld(from, Time.fixedDeltaTime);
+                    if (delta.sqrMagnitude <= 0f && Vec2.Distance(pushed, from) > 0f) _rb.MovePosition(pushed.ToUnity());
+                    from = pushed;
+                }
+                if (delta.sqrMagnitude <= 0f) return;
                 var moved = PlayerMotion.Move(from, delta.ToCore(), walls.All, tuning.playerRadius, out bool touched);
                 // Bump only when walking into the wall, not sliding along it.
                 if (touched && Vec2.Distance(from, moved) < 0.5f * delta.magnitude) PlayBump();

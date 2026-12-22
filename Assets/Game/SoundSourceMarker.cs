@@ -17,8 +17,8 @@ namespace EchoLocation.Game
         private TuningAsset _tuning;
         private Transform _listener;
         // Sounds on their way to the player: when they arrive, and how.
-        private readonly System.Collections.Generic.List<(float at, SourceSound sound, float loudness, bool flash)> _travelling =
-            new System.Collections.Generic.List<(float, SourceSound, float, bool)>();
+        private readonly System.Collections.Generic.List<(float at, Vec2 from, SourceSound sound, float loudness, bool flash)> _travelling =
+            new System.Collections.Generic.List<(float, Vec2, SourceSound, float, bool)>();
         private SpriteRenderer _dot;
         private SpriteRenderer _glow;
         private AudioSource _audio;
@@ -36,6 +36,8 @@ namespace EchoLocation.Game
             {
                 case SourceSound.Bell: return new Color(1f, 0.82f, 0.4f, 1f);
                 case SourceSound.Tick: return new Color(0.9f, 0.95f, 1f, 1f);
+                case SourceSound.Step:
+                case SourceSound.Growl: return new Color(0.95f, 0.15f, 0.12f, 1f); // a hunter: red
                 case SourceSound.Hum: return new Color(0.7f, 0.55f, 1f, 1f);
                 default: return new Color(0.45f, 0.8f, 1f, 1f); // drip
             }
@@ -73,6 +75,16 @@ namespace EchoLocation.Game
             return sr;
         }
 
+        // A sound carried by something solid that moves (a hunter, a sliding
+        // wall): radius reaches just past its edge.
+        private float _bodyRadius;
+
+        public void Carry(Vec2 centre, float radius)
+        {
+            _center = centre;
+            _bodyRadius = radius;
+        }
+
         // Sounds once from here. It is heard, and (flash) lights the dot,
         // when its wave reaches the player.
         public void Sound(SourceSound sound, float loudness = 1f, bool flash = true)
@@ -81,7 +93,7 @@ namespace EchoLocation.Game
             float travel = 0f;
             if (_listener != null && _tuning != null)
                 travel = Vector2.Distance(_listener.position, _center.ToUnity()) / Mathf.Max(0.01f, _tuning.waveSpeed);
-            _travelling.Add((Time.time + travel, sound, loudness, flash));
+            _travelling.Add((Time.time + travel, _center, sound, loudness, flash));
         }
 
         public void Update()
@@ -91,23 +103,27 @@ namespace EchoLocation.Game
                 var s = _travelling[i];
                 if (Time.time < s.at) continue;
                 _travelling.RemoveAt(i);
-                Arrive(s.sound, s.loudness, s.flash);
+                Arrive(s.from, s.sound, s.loudness, s.flash);
             }
             Apply();
         }
 
-        private void Arrive(SourceSound sound, float loudness, bool flash)
+        private void Arrive(Vec2 soundedAt, SourceSound sound, float loudness, bool flash)
         {
             if (_listener == null) return;
             Vector2 from = _listener.position;
-            Vector2 to = _center.ToUnity();
+            Vector2 to = soundedAt.ToUnity();
             float d = Vector2.Distance(from, to);
             float life = _tuning != null ? _tuning.LifeDistance : 7.5f;
             var poly = Visibility.Compute(from.ToCore(), _room.Segments, Mathf.Max(d + 1f, 1f), _intervals);
-            bool inSight = Visibility.IsVisible(poly, _center);
+            // A body hides its own middle: look at its side facing the player.
+            var seen = _center;
+            if (_bodyRadius > 0f) seen = seen + (from.ToCore() - _center).Normalized() * (_bodyRadius + 0.05f);
+            bool inSight = Visibility.IsVisible(poly, seen);
             if (flash && inSight && d <= life)
             {
                 _flashAt = Time.time;
+                transform.position = to; // the light stays where the sound was made
                 Flashes++;
             }
             float volume = 0.5f * loudness * Mathf.Lerp(1f, 0.1f, Mathf.Clamp01(d / 14f));
@@ -128,7 +144,7 @@ namespace EchoLocation.Game
     // The sounds, synthesized once (no audio files).
     public static class SourceClips
     {
-        private static readonly AudioClip[] Clips = new AudioClip[4];
+        private static readonly AudioClip[] Clips = new AudioClip[6];
 
         public static AudioClip Get(SourceSound sound)
         {
@@ -140,7 +156,7 @@ namespace EchoLocation.Game
         private static AudioClip Build(SourceSound sound)
         {
             const int rate = 44100;
-            float seconds = sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Tick ? 0.08f : 0.35f;
+            float seconds = sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
             int n = (int)(rate * seconds);
             var data = new float[n];
             var rng = new System.Random(11);
@@ -170,6 +186,20 @@ namespace EchoLocation.Game
                         float env = Mathf.Sin(Mathf.PI * t / seconds);
                         v = env * (0.6f * Mathf.Sin(2f * Mathf.PI * 110f * t) + 0.3f * Mathf.Sin(2f * Mathf.PI * 220f * t)
                                  + 0.1f * Mathf.Sin(2f * Mathf.PI * 330f * t));
+                        break;
+                    }
+                    case SourceSound.Step: // heavy footstep: a low thump with a scuff
+                    {
+                        phase += 2f * Mathf.PI * (60f + 90f * Mathf.Exp(-t * 30f)) / rate;
+                        float env = Mathf.Clamp01(t * 500f) * Mathf.Exp(-t * 18f);
+                        v = env * (0.9f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(3f * phase) + 0.2f * (float)(rng.NextDouble() * 2 - 1));
+                        break;
+                    }
+                    case SourceSound.Growl: // rough low growl
+                    {
+                        phase += 2f * Mathf.PI * (85f - 25f * t / seconds) / rate;
+                        float env = Mathf.Sin(Mathf.PI * Mathf.Sqrt(t / seconds)) * (0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 24f * t));
+                        v = env * (0.5f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(2f * phase) + 0.3f * Mathf.Sin(5f * phase));
                         break;
                     }
                     default: // drip: a short rising "plip"

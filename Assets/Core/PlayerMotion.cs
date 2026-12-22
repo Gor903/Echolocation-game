@@ -16,7 +16,9 @@ namespace EchoLocation.Core
         // A circle this much inside an edge after the pushes counts as stuck.
         private const float Tolerance = 1e-3f;
 
-        public static Vec2 Move(Vec2 from, Vec2 delta, IReadOnlyList<Segment> segments, float radius, out bool touched)
+        // skipFirst/skipCount: a run of segments to ignore (a hunter's own body).
+        public static Vec2 Move(Vec2 from, Vec2 delta, IReadOnlyList<Segment> segments, float radius, out bool touched,
+            int skipFirst = 0, int skipCount = 0)
         {
             touched = false;
             float length = delta.Length;
@@ -35,6 +37,7 @@ namespace EchoLocation.Core
                     bool pushed = false;
                     for (int i = 0; i < segments.Count; i++)
                     {
+                        if (i >= skipFirst && i < skipFirst + skipCount) continue;
                         var seg = segments[i];
                         var closest = ClosestPoint(next, seg.A, seg.B);
                         var away = next - closest;
@@ -52,35 +55,37 @@ namespace EchoLocation.Core
                     }
                     if (!ok || !pushed) break;
                 }
-                if (ok && Overlaps(next, segments, radius - Tolerance)) ok = false;
+                if (ok && Overlaps(next, segments, radius - Tolerance, skipFirst, skipCount)) ok = false;
                 // A push must never carry the circle across an edge.
-                if (ok && CrossesAny(before, next, segments)) ok = false;
+                if (ok && CrossesAny(before, next, segments, skipFirst, skipCount)) ok = false;
                 if (!ok) return before;
                 p = next;
             }
             return p;
         }
 
-        public static bool Overlaps(Vec2 p, IReadOnlyList<Segment> segments, float radius)
+        public static bool Overlaps(Vec2 p, IReadOnlyList<Segment> segments, float radius, int skipFirst = 0, int skipCount = 0)
         {
             for (int i = 0; i < segments.Count; i++)
             {
+                if (i >= skipFirst && i < skipFirst + skipCount) continue;
                 var seg = segments[i];
                 if (Vec2.Distance(p, ClosestPoint(p, seg.A, seg.B)) < radius) return true;
             }
             return false;
         }
 
-        private static bool CrossesAny(Vec2 a, Vec2 b, IReadOnlyList<Segment> segments)
+        private static bool CrossesAny(Vec2 a, Vec2 b, IReadOnlyList<Segment> segments, int skipFirst, int skipCount)
         {
             for (int i = 0; i < segments.Count; i++)
             {
+                if (i >= skipFirst && i < skipFirst + skipCount) continue;
                 if (SegmentsCross(a, b, segments[i].A, segments[i].B)) return true;
             }
             return false;
         }
 
-        private static bool SegmentsCross(Vec2 p, Vec2 p2, Vec2 q, Vec2 q2)
+        internal static bool SegmentsCross(Vec2 p, Vec2 p2, Vec2 q, Vec2 q2)
         {
             var r = p2 - p;
             var s = q2 - q;

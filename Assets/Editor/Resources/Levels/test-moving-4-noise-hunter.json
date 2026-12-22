@@ -1,0 +1,24 @@
+// Moving test 4: a hunter waits near the exit. Each wave you send brings
+// it to the spot you sent it from. Lure it one way, walk round the other.
+{
+  "format": 3,
+  "name": "Noise hunter",
+  "hint": "It goes where your last wave was. Send one, then move away",
+
+  "room": [[-6, -3.5], [6, -3.5], [6, 3.5], [-6, 3.5]],
+
+  "spawn": [-5.2, -2.7],
+  "exit": { "at": [5.2, 2.7], "size": 0.8 },
+
+  "objects": [
+    { "kind": "wall", "at": [-2.8, 0], "size": [0.4, 3.6] },
+    { "kind": "wall", "at": [0.6, 0], "size": [3.0, 0.4] },
+    { "kind": "pillar", "at": [0.6, 2.0] },
+    { "kind": "pillar", "at": [0.6, -2.0] },
+    { "kind": "wall", "at": [3.9, 0], "size": [0.4, 3.0] }
+  ],
+
+  "hunters": [{ "kind": "noise", "at": [4.0, 2.4], "speed": 1.5 }],
+
+  "stars": { "three": 4, "two": 7 }
+}

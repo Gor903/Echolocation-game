@@ -53,6 +53,10 @@ namespace EchoLocation.Game
         // reveal/audio candidate was scheduled from.
         private Vector2 _playerPolyOrigin;
         private bool _playerPolyValid;
+        // The room it was computed against: a door or a moving wall since
+        // then makes it old too.
+        private RoomSegments _playerPolySegments;
+        private int _playerPolyVersion;
 
         public void Awake()
         {
@@ -120,11 +124,10 @@ namespace EchoLocation.Game
         // actually moved, is the entire RevealAt-time gate.
         public void Update()
         {
-            // Nothing pending: no need to keep the player's polygon fresh
-            // (it is only read when an entry comes due).
-            if (_revealChunks.Count == 0 && _audioEvents.Count == 0) return;
-
+            // Nothing due: no need to refresh the player's polygon (it is
+            // only read when an entry comes due).
             float now = ClockDriver.EchoClock.Now;
+            if (!AnythingDue(now)) return;
             RefreshPlayerPolyIfNeeded();
 
             for (int i = _revealChunks.Count - 1; i >= 0; i--)
@@ -151,14 +154,24 @@ namespace EchoLocation.Game
             }
         }
 
+        private bool AnythingDue(float now)
+        {
+            foreach (var chunk in _revealChunks) if (chunk.RevealTime <= now) return true;
+            foreach (var entry in _audioEvents) if (entry.RevealAt <= now) return true;
+            return false;
+        }
+
         private void RefreshPlayerPolyIfNeeded()
         {
             var playerPos = (Vector2)player.position;
-            if (_playerPolyValid && Vector2.Distance(playerPos, _playerPolyOrigin) <= tuning.playerMoveEpsilon) return;
+            bool sameRoom = _playerPolySegments == room.Segments && _playerPolyVersion == room.Segments.Version;
+            if (_playerPolyValid && sameRoom && Vector2.Distance(playerPos, _playerPolyOrigin) <= tuning.playerMoveEpsilon) return;
 
             Visibility.Compute(playerPos.ToCore(), room.Segments, SightCheck.PlayerRadius(tuning.LifeDistance), _scratchPlayerIntervals);
             _playerPolyOrigin = playerPos;
             _playerPolyValid = true;
+            _playerPolySegments = room.Segments;
+            _playerPolyVersion = room.Segments.Version;
         }
     }
 }

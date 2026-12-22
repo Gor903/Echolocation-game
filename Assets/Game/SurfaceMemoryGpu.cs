@@ -49,8 +49,8 @@ namespace EchoLocation.Game
             public readonly int Slot;
             public readonly int VertexStart;
             public readonly int VertexCount;
-            // Whether this chunk went into the ledger (its surface reflects
-            // at all) - a chunk
+            // Whether this chunk shows (its surface reflects at all, or it
+            // moves) - a chunk
             // that recorded nothing draws nothing either, so there is
             // nothing for EchoScheduler to suppress later.
             public readonly bool Recorded;
@@ -176,7 +176,7 @@ namespace EchoLocation.Game
             float glowRadius = tuning.revealStripeWidthPx * CameraRig.WorldPerPixel();
             foreach (var segment in room.Segments.All)
             {
-                if (RevealGate.PassesReflectivity(segment.Reflectivity)) continue;
+                if (RevealGate.PassesReflectivity(segment.Reflectivity) || room.IsMoving(segment.Id)) continue;
                 var outward = (-segment.Normal).ToUnity();
                 var a = segment.A.ToUnity();
                 var b = segment.B.ToUnity();
@@ -330,8 +330,17 @@ namespace EchoLocation.Game
             float reachRadius)
         {
             bool reflects = RevealGate.PassesReflectivity(segment.Reflectivity);
+            // Something that moves lights only in this press's own mesh,
+            // which keeps the place it was hit at: the glow stays behind
+            // while the thing moves on. It leaves no trail (the ledger goes
+            // by segment, so its trail would jump along with it). A moving
+            // red thing is shown by any wave that reaches it, not only one
+            // sent within 1.2 m like a red wall: it would be on the player
+            // before they could act. It still makes no echo sound.
+            bool moving = room.IsMoving(segment.Id);
+            float shownReflectivity = moving && !reflects ? 1f : segment.Reflectivity;
             int chunks = ChunkCount(segment, t0, t1);
-            var color = ColorFor(segment.MaterialId);
+            var color = moving && !reflects ? tuning.noEchoWallColor : ColorFor(segment.MaterialId);
             var outward = (-segment.Normal).ToUnity();
             float glowRadius = tuning.revealStripeWidthPx * CameraRig.WorldPerPixel();
             for (int i = 0; i < chunks; i++)
@@ -342,7 +351,7 @@ namespace EchoLocation.Game
                 var endPos = segment.PointAt(ce).ToUnity();
 
                 int vertexStart = _verts.Count;
-                AppendChunkVertices(startPos, endPos, outward, color, source, pressTime, segment.Reflectivity);
+                AppendChunkVertices(startPos, endPos, outward, color, source, pressTime, shownReflectivity);
 
                 var mid = segment.PointAt((cs + ce) * 0.5f).ToUnity();
                 float dist = Vector2.Distance(source, mid);
@@ -357,8 +366,8 @@ namespace EchoLocation.Game
                     ? pressTime + Mathf.Max(Vector2.Distance(source, startPos), Vector2.Distance(source, endPos)) / speed
                     : pressTime + 2f * dist / speed;
 
-                bool recorded = reflects;
-                if (recorded) _ledger.Record(segment.Id, cs, ce, revealTime, pressTime);
+                bool recorded = reflects || moving;
+                if (reflects && !moving) _ledger.Record(segment.Id, cs, ce, revealTime, pressTime);
                 _lastPressChunks.Add(new ChunkAddress(segment.Id, cs, ce, revealTime, slot, vertexStart, 4, recorded));
 
                 // Bridge the line-join gap, but only at a convex wall corner
@@ -367,9 +376,9 @@ namespace EchoLocation.Game
                 // corridor turning away) is an opening, not a solid joint,
                 // and bridging it would paint over empty space.
                 if (i == 0 && cs <= 1e-4f && IsConvexCorner(segment, atEnd: false, out var otherOutA))
-                    AppendCornerGlow(startPos, outward, otherOutA, color, source, pressTime, segment.Reflectivity, glowRadius);
+                    AppendCornerGlow(startPos, outward, otherOutA, color, source, pressTime, shownReflectivity, glowRadius);
                 if (i == chunks - 1 && ce >= 1f - 1e-4f && IsConvexCorner(segment, atEnd: true, out var otherOutB))
-                    AppendCornerGlow(endPos, outward, otherOutB, color, source, pressTime, segment.Reflectivity, glowRadius);
+                    AppendCornerGlow(endPos, outward, otherOutB, color, source, pressTime, shownReflectivity, glowRadius);
             }
         }
 
