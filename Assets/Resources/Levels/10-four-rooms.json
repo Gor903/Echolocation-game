@@ -4,7 +4,7 @@
 {
   "format": 2,
   "name": "Round maze",
-  "hint": "Boss: 14 waves, no more. Go round",
+  "hint": "14 waves, no more. Go round",
   "waveLimit": 14,
 
   "room": { "circle": 6.5, "at": [0, 0] },

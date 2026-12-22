@@ -136,6 +136,7 @@ namespace EchoLocation.Tests
                     number++;
                     var level = LevelParser.Parse(File.ReadAllText(Path.Combine(CloudDir, id + ".json")), id);
                     Assert.AreEqual(Boss.IsBossLevel(number), level.HasWaveLimit, $"{id}: only every tenth level (a boss) has a waveLimit");
+                    StringAssert.DoesNotContain("boss", (level.Name + " " + level.Hint).ToLowerInvariant(), $"{id}: players never see the word boss (Gor, 22 Dec)");
                     // Older games read the pack's format to know they can't play it.
                     Assert.GreaterOrEqual(pack.Format, level.Format, $"{id}: says format {level.Format}, so its pack needs \"format\": {level.Format} too");
                 }

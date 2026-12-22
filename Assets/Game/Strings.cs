@@ -58,8 +58,6 @@ namespace EchoLocation.Game
         PackEarlyAccess,
         PackEarlyAccessLastDay,
         PackFreeWithAd,
-        BossTag,
-        BossTitle,
         WaveCounterLimit,
         OutOfWaves,
         OutOfWavesOnLevel,
@@ -172,10 +170,6 @@ namespace EchoLocation.Game
             { StringKey.PurchasesRestored, "Purchases restored" },
             { StringKey.Close, "Close" },
             { StringKey.Privacy, "Privacy" },
-            // Boss levels (every tenth). Tag on the level select tile and
-            // in the HUD; title at the start: {0} level number, {1} name.
-            { StringKey.BossTag, "Boss" },
-            { StringKey.BossTitle, "Boss · Level {0}: {1}" },
             // Wave counter with a limit: {0} used, {1} allowed.
             { StringKey.WaveCounterLimit, "Waves {0:00} / {1:00}" },
             { StringKey.OutOfWaves, "Out of waves" },
