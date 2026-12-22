@@ -100,6 +100,23 @@ namespace EchoLocation.Tests
             Assert.Less(Vector2.Distance(at, marker.transform.position), 0.01f);
         }
 
+        // Gor, 22 Dec: a red block is heard 1.5 x as far as a red wall shows
+        // (1.2 m), so 1.8 m.
+        [UnityTest]
+        public IEnumerator RedBlock_IsHeardOnlyCloseBy()
+        {
+            yield return Load("test-moving-2-red-block");
+            var marker = GameObject.Find("Mover_1").GetComponent<SoundSourceMarker>();
+            // The spawn is 2.15 m from the first block at its closest.
+            yield return new WaitForSeconds(2.5f);
+            Assert.GreaterOrEqual(marker.Plays, 2);
+            Assert.AreEqual(0, marker.Heard, "too far to hear");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-4.3f, 0f));
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(marker.Heard, 0, "1.5 m away: heard");
+            Assert.IsFalse(_boot.Level.Dead);
+        }
+
         [UnityTest]
         public IEnumerator HunterGlow_StaysWhereTheHunterWas()
         {

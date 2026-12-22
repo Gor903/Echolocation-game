@@ -80,9 +80,20 @@ namespace EchoLocation.Game
         // A sound carried by something solid that moves (a hunter, a sliding
         // wall): radius reaches just past its edge.
         private float _bodyRadius;
-        // true: the sound and its light stay with the body as it moves on
-        // (sliding walls); false: the light stays where the sound was made.
-        public bool Rides;
+        // Set for a sliding wall: the sound and its light stay with it as it
+        // moves on (null: the light stays where the sound was made), and
+        // past _range metres from its nearest edge there is neither.
+        private LevelBody _ridesOn;
+        private float _range;
+        private bool Rides => _ridesOn != null;
+        // Sounds that reached the player loud enough to hear.
+        public int Heard { get; private set; }
+
+        public void RideOn(LevelBody body, float range)
+        {
+            _ridesOn = body;
+            _range = range;
+        }
 
         public void Carry(Vec2 centre, float radius)
         {
@@ -120,6 +131,14 @@ namespace EchoLocation.Game
             Vector2 from = _listener.position;
             Vector2 to = soundedAt.ToUnity();
             float d = Vector2.Distance(from, to);
+            float loudnessLeft = Mathf.Lerp(1f, 0.1f, Mathf.Clamp01(d / 14f));
+            if (Rides)
+            {
+                float share = _ridesOn.DistanceTo(_center, from.ToCore()) / _range;
+                if (share >= 1f) return;
+                loudnessLeft = 1f - share * share;
+            }
+            Heard++;
             float life = _tuning != null ? _tuning.LifeDistance : 7.5f;
             var poly = Visibility.Compute(from.ToCore(), _room.Segments, Mathf.Max(d + 1f, 1f), _intervals);
             // A body hides its own middle: look at its side facing the player.
@@ -132,7 +151,7 @@ namespace EchoLocation.Game
                 transform.position = to; // the light stays where the sound was made
                 Flashes++;
             }
-            float volume = 0.5f * loudness * Mathf.Lerp(1f, 0.1f, Mathf.Clamp01(d / 14f));
+            float volume = 0.5f * loudness * loudnessLeft;
             if (!inSight) volume *= 0.45f;
             _audio.panStereo = Mathf.Clamp((to.x - from.x) / 5f, -0.85f, 0.85f);
             _audio.PlayOneShot(SourceClips.Get(sound), volume);

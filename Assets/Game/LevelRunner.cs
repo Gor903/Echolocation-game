@@ -389,6 +389,10 @@ namespace EchoLocation.Game
         // Each sound lights that wall's own outline and nothing else (Gor,
         // 22 Dec: a wave through the room showed too much).
         private const float ScrapeLoudness = 0.6f;
+        // How far from its edge that sound (and its light) carries. A red
+        // block: 1.5 x the range at which a red wall shows (Gor, 22 Dec).
+        private const float ScrapeRange = 6f;
+        private const float BuzzRangeOfRedWall = 1.5f;
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
@@ -417,7 +421,7 @@ namespace EchoLocation.Game
                 _walkers[b] = new PathWalker(body);
                 _bodySounds[b] = SoundSourceMarker.Create(b < movers ? $"Mover_{b + 1}" : $"Hunter_{b - movers + 1}", _room.transform,
                     body.Stops[0], b < movers ? SliderSound(b) : SourceSound.Step, _room, _tuning, listener);
-                _bodySounds[b].Rides = b < movers;
+                if (b < movers) _bodySounds[b].RideOn(body, SliderRange(b));
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
                 // Neighbours take turns instead of sounding at once.
                 _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
@@ -429,6 +433,9 @@ namespace EchoLocation.Game
 
         private SourceSound SliderSound(int m) =>
             _level.Movers[m].Reflectivity is float r && !RevealGate.PassesReflectivity(r) ? SourceSound.Buzz : SourceSound.Scrape;
+
+        private float SliderRange(int m) =>
+            SliderSound(m) == SourceSound.Buzz ? BuzzRangeOfRedWall * _tuning.noEchoNearRadius : ScrapeRange;
 
         private LevelBody Body(int b) =>
             b < _level.Movers.Count ? (LevelBody)_level.Movers[b] : _level.Hunters[b - _level.Movers.Count];
@@ -447,7 +454,10 @@ namespace EchoLocation.Game
         {
             var sound = SliderSound(m);
             _bodySounds[m].Sound(sound, sound == SourceSound.Scrape ? ScrapeLoudness : 1f);
-            if (_waves != null) _waves.OnSliderSounded?.Invoke(MoverPosition(m).ToUnity(), _room.BodyFirstSegment(m), _level.Movers[m].Shape.Length);
+            if (_waves == null || _player == null) return;
+            var player = ((Vector2)_player.transform.position).ToCore();
+            if (_level.Movers[m].DistanceTo(MoverPosition(m), player) < SliderRange(m))
+                _waves.OnSliderSounded?.Invoke(MoverPosition(m).ToUnity(), _room.BodyFirstSegment(m), _level.Movers[m].Shape.Length);
         }
 
         private Vec2 StepMover(int m, Vec2 player, float dt)

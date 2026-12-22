@@ -32,6 +32,16 @@ namespace EchoLocation.Core
             return points;
         }
 
+        // From p to the body's nearest edge.
+        public float DistanceTo(Vec2 centre, Vec2 p)
+        {
+            var local = p - centre;
+            float best = float.MaxValue;
+            for (int i = 0; i < Shape.Length; i++)
+                best = Math.Min(best, LevelCheck.DistanceToSegment(local, Shape[i], Shape[(i + 1) % Shape.Length]));
+            return best;
+        }
+
         // Is a circle at p closer than radius to the body, or inside it?
         public bool Touches(Vec2 centre, Vec2 p, float radius)
         {

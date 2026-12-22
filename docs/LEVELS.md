@@ -173,7 +173,8 @@ must start with `"format": 3`. Neither leaves a trail. A wave lights a sliding
 wall or red block for only 0.7 s, and that light rides on it, so it never
 shows an old place (Gor, 22 Dec). Each one also scrapes (red: buzzes) once a
 second, which lights its own outline where the player can see it, and
-nothing else.
+nothing else. The sound and that light fade out 6 m from the wall's edge, or
+1.8 m from a red block's (1.5 x a red wall's 1.2 m).
 A sliding wall of kind `wall` is grayer than a wall that stays put. A hunter's glow
 stays where the hunter was when the wave was sent, and fades like a wall's.
 
