@@ -19,7 +19,7 @@ before each upload.
 | `INTERNET` and `ACCESS_NETWORK_STATE` are requested | `Assets/Plugins/Android/AndroidManifest.xml`: level packs download from GitHub Pages (`CloudLevels.DefaultBaseUrls`), `ConnectionPrompt` reads reachability |
 | Google Mobile Ads SDK (AdMob) + UMP consent | `Packages/manifest.json` `com.google.ads.mobile` 11.7.0; `Assets/Game/Shop/AdMobAdService.cs`. One rewarded unit, shown only when the player taps WATCH AD. No banners, no interstitials |
 | `com.google.android.gms.permission.AD_ID` | merged in by the ads SDK (play-services-ads-identifier) |
-| Google Play Billing through Unity IAP 5.3.1 | `Assets/Game/Shop/UnityIapPurchaseService.cs`; one-time product per pack (e.g. `pack_41_80`, $0.99) |
+| Google Play Billing through Unity IAP 5.3.1 | `Assets/Game/Shop/UnityIapPurchaseService.cs`; one-time product per pack (e.g. `pack_41_80`, $2.99) |
 | No analytics, no crash reporting of our own | Unity Analytics, Cloud Diagnostics and Performance Reporting are off in `ProjectSettings/UnityConnectSettings.asset`; no Firebase |
 | What stays on the device | PlayerPrefs: stars per level, chosen level, sound and exit-twinkle settings, unlocked packs and bought products (`LevelSession`, `SoundSettings`, `PackOwnership`); downloaded packs |
 | No account, no sign-in | none in the code |
@@ -29,7 +29,7 @@ before each upload.
 - **Category:** Games → Puzzle
 - **Tags:** puzzle, exploration, relaxing, audio
 - **Contains ads:** **Yes** — rewarded ads only, played when the player chooses to open the next ten levels
-- **In-app purchases:** **Yes** — level packs, one-time, $0.99 during a pack's first week
+- **In-app purchases:** **Yes** — level packs, one-time, $2.99 during a pack's first week
 - **Free or paid:** **Free**
 
 ## App access

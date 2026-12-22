@@ -329,7 +329,7 @@ phone before players get it (Gor, 20 Dec). Tapping the start screen's title
 instead of `packs.json`, a fresh install can pick any level (each ten from 21
 on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
 the developer never sees a live ad. It holds the full 41-80 pack (format 2,
-bosses at 50, 60, 70, 80) with release 2026-12-12, so it unlocks with one
-ad; set "release" to today to test the $0.99 purchase instead.
+bosses at 50, 60, 70, 80) with release 2026-12-12, so it downloads free and opens
+ten levels per ad; set "release" to today to test the $2.99 purchase instead.
 `CloudLevelFileTests` checks both lists. To release 41-80 to players, copy
 the pack into `packs.json` and give it its real release day.

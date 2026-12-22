@@ -166,7 +166,7 @@ namespace EchoLocation.Game
             { StringKey.PackFreeWithAd, "Free · one ad per ten levels" },
             { StringKey.PackFree, "Free" },
             { StringKey.PackAfterPrevious, "Opens after the pack before it" },
-            // {0} store price "$0.99".
+            // {0} store price "$2.99".
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
             { StringKey.WatchAd, "Watch ad" },
