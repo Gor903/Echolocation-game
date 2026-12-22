@@ -37,7 +37,7 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator Key_PickedUp_ThenWalkingToTheDoor_OpensIt()
         {
-            yield return Load("17-the-key");
+            yield return Load("12-hidden-plate");
             Assert.AreEqual(1, _room.Doors.Count);
             Assert.IsFalse(_room.IsDoorOpen(0));
             int segments = _room.Segments.All.Count;
@@ -46,8 +46,8 @@ namespace EchoLocation.Tests
             yield return null;
             Assert.AreEqual(1, _boot.Level.KeysHeld);
 
-            // Door's left face is x = 0.92; stand within reach of it.
-            DebugSeams.ForcePlayerAt(_player, new Vector2(0.92f - _room.tuning.playerRadius - 0.1f, 0f));
+            // Door's left face is x = 0.62; stand within reach of it.
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0.62f - _room.tuning.playerRadius - 0.1f, 0.7f));
             yield return null;
             Assert.IsTrue(_room.IsDoorOpen(0));
             Assert.IsFalse(_room.Doors[0].GetComponent<Collider2D>().enabled);
@@ -57,8 +57,8 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator Door_StaysShut_WithoutTheKey()
         {
-            yield return Load("17-the-key");
-            DebugSeams.ForcePlayerAt(_player, new Vector2(0.5f, 0f));
+            yield return Load("12-hidden-plate");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0.2f, 0.7f));
             yield return null;
             Assert.IsFalse(_room.IsDoorOpen(0));
         }
@@ -70,7 +70,7 @@ namespace EchoLocation.Tests
             DebugSeams.ForcePlayerAt(_player, _boot.Level.Level.Plates[0].Center.ToUnity());
             yield return null;
             Assert.IsTrue(_room.IsDoorOpen(0));
-            DebugSeams.ForcePlayerAt(_player, new Vector2(-4f, 0f));
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0f, -3f));
             yield return null;
             Assert.IsTrue(_room.IsDoorOpen(0), "a plate with no seconds latches");
         }
