@@ -51,10 +51,10 @@ namespace EchoLocation.Tests
                 new Vector2(0f, -6.1f), new Vector2(4.4f, 0.6f), new Vector2(0f, 2.8f));
             yield return Shot("c_hexagon", "06-soft-walls", zoomOut: true,
                 new Vector2(-3.2f, -4.2f), new Vector2(2.2f, -1.4f), new Vector2(3.4f, 1f));
-            yield return Shot("d_triangle", "13-two-plates", zoomOut: true,
-                new Vector2(4.6f, -2.8f), new Vector2(-4f, -1.8f), new Vector2(0f, 1f));
-            yield return Shot("e_rotunda_boss", "20-locked-hotel", zoomOut: true,
-                new Vector2(0f, 5.7f), new Vector2(-5.6f, 0f), new Vector2(0f, -3.7f + 0.6f));
+            yield return Shot("d_three_vaults", "18-plate-then-key", zoomOut: true,
+                new Vector2(-6.4f, -4f), new Vector2(-0.6f, 0.3f), new Vector2(6.3f, 0.4f));
+            yield return Shot("e_the_wheel_boss", "20-locked-hotel", zoomOut: true,
+                new Vector2(0f, -5.2f), new Vector2(-4.6f, -1.6f), new Vector2(-1.9f, -1.4f));
             yield return Shot("f_red_pillars", "25-red-pillars", zoomOut: true,
                 new Vector2(-5.1f, 0f), new Vector2(-3.1f, 0f), new Vector2(0f, 0f), new Vector2(3.1f, 0f));
             yield return Shot("g_red_spiral_boss", "30-red-hotel", zoomOut: true,

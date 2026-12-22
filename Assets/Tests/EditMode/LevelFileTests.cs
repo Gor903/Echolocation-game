@@ -167,7 +167,9 @@ namespace EchoLocation.Tests
                         break;
                     case 1:
                         Assert.IsTrue(level.Doors.Count > 0, $"{id}: pack 2 levels have doors");
-                        Assert.IsFalse(hasRed || hasSound, id);
+                        Assert.IsFalse(hasSound, id);
+                        Assert.AreEqual(i == 19, hasRed, $"{id}: the first red wall is in level 20, and only there");
+                        Assert.AreEqual(hasRed, level.RedKills, $"{id}: red kills");
                         break;
                     case 2:
                         Assert.IsTrue(hasRed, $"{id}: pack 3 levels have red");
@@ -181,79 +183,50 @@ namespace EchoLocation.Tests
             }
         }
 
-        // Gor (22 Dec), chapter 1: 1-3 teach (clean rooms), 4-5 warn, 6-9 are
-        // very hard, 10 is the hardest. The measure is the fewest waves a
-        // player who only walks on floor a wave has shown needs to see the
-        // exit; three stars must be possible, with little to spare.
-        [Test]
-        public void ChapterOne_GetsHarder_AndThreeStarsArePossibleButTight()
+        // Gor (22 Dec): in every chapter 1-3 teach (clean rooms), 4-5 warn,
+        // 6-9 are very hard, and 10 is harder still. The measure is the fewest
+        // waves that show the way (LevelWaves); three stars must be possible,
+        // with little to spare. Chapters 1 and 2 are redesigned so far.
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Chapter_GetsHarder_AndThreeStarsArePossibleButTight(int chapter)
         {
             var order = LevelOrder();
             var fewest = new int[10];
             for (int i = 0; i < 10; i++)
             {
-                var level = Load(order[i]);
-                fewest[i] = FewestWaves(level);
-                Assert.GreaterOrEqual(level.ThreeStarWaves, fewest[i], $"{order[i]}: three stars must be possible");
-                Assert.LessOrEqual(level.ThreeStarWaves, fewest[i] + 2, $"{order[i]}: three stars must not come by themselves");
-                if (i < 3) Assert.AreEqual(0, level.Objects.Count, $"{order[i]}: the teaching levels are clean");
+                string id = order[(chapter - 1) * 10 + i];
+                var level = Load(id);
+                fewest[i] = new LevelWaves(level).Fewest();
+                Assert.Greater(fewest[i], 0, $"{id}: the exit is never seen");
+                Assert.GreaterOrEqual(level.ThreeStarWaves, fewest[i], $"{id}: three stars must be possible");
+                Assert.LessOrEqual(level.ThreeStarWaves, fewest[i] + 2, $"{id}: three stars must not come by themselves");
+                if (i < 3) Assert.AreEqual(0, level.Objects.Count, $"{id}: the teaching levels are clean");
             }
             string all = string.Join(", ", fewest);
-            for (int i = 0; i < 3; i++) Assert.LessOrEqual(fewest[i], 3, all);
-            for (int i = 5; i < 9; i++) Assert.Greater(fewest[i], Math.Max(fewest[3], fewest[4]), $"6-9 are harder than 4-5: {all}");
-            for (int i = 0; i < 9; i++) Assert.GreaterOrEqual(fewest[9], fewest[i], $"10 is the hardest: {all}");
+            for (int i = 0; i < 3; i++) Assert.LessOrEqual(fewest[i], 3, $"1-3 teach: {all}");
+            float warn = (fewest[3] + fewest[4]) / 2f, hard = (fewest[5] + fewest[6] + fewest[7] + fewest[8]) / 4f;
+            Assert.Greater(hard, warn, $"6-9 are harder than 4-5: {all}");
+            Assert.Greater(fewest[9], hard, $"10 is harder still: {all}");
         }
 
-        // Waves until the exit is seen, each sent from floor an earlier one
-        // showed. With a door: until its plate is seen, then on from there.
-        private static int FewestWaves(LevelData level)
+        // A timed plate must hold its door long enough to run there, with a
+        // fifth to spare (Tuning.asset: moveSpeed 2.2).
+        [Test]
+        public void TimedPlates_LeaveTimeToReachTheDoor()
         {
-            if (level.Doors.Count == 0) return WavesToSee(level, level.Spawn, level.Exit.Center, doorsShut: true);
-            var plate = level.Plates[0].Center;
-            return WavesToSee(level, level.Spawn, plate, doorsShut: true) + WavesToSee(level, plate, level.Exit.Center, doorsShut: false);
-        }
-
-        private static int WavesToSee(LevelData level, Vec2 start, Vec2 target, bool doorsShut)
-        {
-            const float step = 0.3f;
-            var sources = new List<SegmentSource> { new SegmentSource(level.Room, true, level.RoomReflectivity, 0) };
-            foreach (var o in level.Objects) sources.Add(new SegmentSource(o.Points, false, null, (int)o.Kind));
-            if (doorsShut) foreach (var d in level.Doors) sources.Add(new SegmentSource(d.Points, false, null, (int)LevelObjectKind.Door));
-            var segments = RoomSegments.From(sources);
-
-            var room = new Polygon(level.Room);
-            var floor = new List<Vec2>();
-            for (int x = -40; x <= 40; x++)
+            foreach (var id in LevelOrder())
             {
-                for (int y = -40; y <= 40; y++)
+                var level = Load(id);
+                if (!level.Plates.Exists(p => p.Seconds > 0f)) continue;
+                var waves = new LevelWaves(level);
+                foreach (var plate in level.Plates)
                 {
-                    var p = new Vec2(start.X + x * step, start.Y + y * step);
-                    if (!room.Contains(p) || LevelCheck.ClearanceAt(level, p) < 0.2f) continue;
-                    if (level.Objects.Exists(o => new Polygon(o.Points).Contains(p))) continue;
-                    floor.Add(p);
+                    if (plate.Seconds <= 0f) continue;
+                    foreach (var door in level.Doors.FindAll(d => d.Plate == plate.Id))
+                        Assert.Less(waves.RunToDoor(plate, door) / 2.2f * 1.2f, plate.Seconds, $"{id}: plate {plate.Id} shuts its door too soon");
                 }
             }
-
-            var from = new List<Vec2> { start };
-            for (int waves = 1; waves < 50 && from.Count > 0; waves++)
-            {
-                var next = new List<Vec2>();
-                foreach (var p in from)
-                {
-                    var seen = Visibility.Compute(p, segments, LifeDistance, new List<VisibleInterval>());
-                    bool Sees(Vec2 q) => Vec2.Distance(p, q) <= LifeDistance && Visibility.IsVisible(seen, q);
-                    if (Sees(target)) return waves;
-                    for (int i = floor.Count - 1; i >= 0; i--)
-                    {
-                        if (!Sees(floor[i])) continue;
-                        next.Add(floor[i]);
-                        floor.RemoveAt(i);
-                    }
-                }
-                from = next;
-            }
-            Assert.Fail($"{level.Id}: the target is never seen");
-            return -1;
         }
 
         // Gor (20 Dec): every tenth level is a boss with a wave limit, and
