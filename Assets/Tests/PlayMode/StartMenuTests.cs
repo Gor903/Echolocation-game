@@ -10,9 +10,20 @@ namespace EchoLocation.Tests
     // off, and START reloads it straight into a level.
     public class StartMenuTests
     {
+        private SavedProgress _saved;
+
+        // A new game, whatever the tests before left saved.
+        [SetUp]
+        public void SetUp()
+        {
+            _saved = new SavedProgress();
+            SavedProgress.Pass(0);
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            _saved.Restore();
             GameBootstrap.OpenMenu = true;
             Time.timeScale = 1f;
             yield return null;

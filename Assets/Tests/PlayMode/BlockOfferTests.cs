@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -28,11 +27,7 @@ namespace EchoLocation.Tests
             public void ShowPrivacyOptions() { }
         }
 
-        private static readonly string[] OwnershipKeys = { "packsUnlockedByAd", "productsBought", "blocksUnlockedByAd" };
-
-        private readonly Dictionary<string, int> _savedStars = new Dictionary<string, int>();
-        private readonly Dictionary<string, string> _savedKeys = new Dictionary<string, string>();
-        private int _savedIndex;
+        private SavedProgress _saved;
         private bool _savedTestMode;
         private string _dir;
         private FakeAds _ads;
@@ -40,14 +35,12 @@ namespace EchoLocation.Tests
         [SetUp]
         public void SetUp()
         {
-            _savedIndex = LevelSession.CurrentIndex;
             _savedTestMode = CloudLevels.TestMode;
-            foreach (var key in OwnershipKeys) _savedKeys[key] = PlayerPrefs.GetString(key, "");
             _dir = Path.Combine(Application.temporaryCachePath, "block-offer-tests");
             if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
             CloudLevels.Dir = _dir;
             LevelSession.Refresh();
-            foreach (var id in LevelSession.Order) _savedStars[id] = LevelSession.BestStars(id);
+            _saved = new SavedProgress();
 
             CloudLevels.TestMode = false;
             PackOwnership.ClearForTests();
@@ -63,34 +56,18 @@ namespace EchoLocation.Tests
             ConnectionPrompt.DebugOffline = false;
             CloudLevels.BaseUrlOverride = null;
             CloudLevels.TestMode = _savedTestMode;
-            foreach (var kv in _savedKeys) PlayerPrefs.SetString(kv.Key, kv.Value);
-            foreach (var kv in _savedStars)
-            {
-                LevelSession.ClearStars(kv.Key);
-                LevelSession.RecordStars(kv.Key, kv.Value);
-            }
-            _savedStars.Clear();
             CloudLevels.Dir = null;
             LevelSession.Refresh();
-            LevelSession.CurrentIndex = _savedIndex;
+            _saved.Restore();
             Monetization.Override(null, null);
             GameBootstrap.OpenMenu = true;
             Time.timeScale = 1f;
         }
 
-        private static void Pass(int levels)
-        {
-            for (int i = 0; i < LevelSession.Count; i++)
-            {
-                LevelSession.ClearStars(LevelSession.Order[i]);
-                if (i < levels) LevelSession.RecordStars(LevelSession.Order[i], 1);
-            }
-        }
-
         // The menu with levels 1-20 passed, after a tap on START.
         private static IEnumerator TapStart()
         {
-            Pass(20);
+            SavedProgress.Pass(20);
             TestScenes.LoadMenu();
             yield return null;
             yield return null;
@@ -172,7 +149,7 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator LevelSelect_TileTwentyOne_OffersTheAd()
         {
-            Pass(20);
+            SavedProgress.Pass(20);
             TestScenes.LoadMenu();
             yield return null;
             yield return null;
@@ -220,7 +197,7 @@ namespace EchoLocation.Tests
         public void EarlierPlayers_KeepTheirPackAndTheLevelsTheyPlayed()
         {
             InstallPack();
-            Pass(23);
+            SavedProgress.Pass(23);
             LevelUnlocks.ForgetKeptForTests();
             LevelUnlocks.KeepEarlier();
             Assert.IsTrue(LevelUnlocks.IsOpen(2), "played levels in 21-30 before");
