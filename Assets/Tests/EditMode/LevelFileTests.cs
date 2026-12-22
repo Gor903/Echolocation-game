@@ -143,8 +143,8 @@ namespace EchoLocation.Tests
         // walls and furniture, no red - except that level 10 shows the first
         // door (Gor, 22 Dec: a chapter's last level shows the next one's
         // new thing); 11-20 plates/keys/doors, no red;
-        // 21-30 red walls (deadly in every one, Gor 18 Dec); 31-40 sound sources and clock
-        // doors.
+        // 21-30 red walls (deadly in every one, Gor 18 Dec); 31-40 walls that move
+        // (30 shows the first one, 40 the first hunter; Gor, 22 Dec).
         [Test]
         public void FortyLevels_InFourPacks()
         {
@@ -159,8 +159,8 @@ namespace EchoLocation.Tests
                 bool hasSound = level.Sources.Count > 0 || level.Doors.Exists(d => d.Timed);
                 string id = order[i];
                 StringAssert.StartsWith((i + 1).ToString("00") + "-", id, "file names are numbered in play order");
-                Assert.AreEqual(i == 29, level.Movers.Count > 0, $"{id}: the first moving wall is in level 30, and only there so far");
-                Assert.AreEqual(0, level.Hunters.Count, $"{id}: no hunters yet");
+                Assert.AreEqual(i >= 29, level.Movers.Count > 0, $"{id}: moving walls start in level 30 and are in all of 31-40");
+                Assert.AreEqual(i == 39, level.Hunters.Count > 0, $"{id}: the first hunter is in level 40, and only there");
                 switch (pack)
                 {
                     case 0:
@@ -179,7 +179,7 @@ namespace EchoLocation.Tests
                         Assert.IsTrue(level.RedKills, $"{id}: red kills in every red level");
                         break;
                     default:
-                        Assert.IsTrue(hasSound, $"{id}: pack 4 levels have sounds on a beat");
+                        Assert.IsFalse(hasSound, $"{id}: pack 4 is about moving walls, not sounds on a beat");
                         break;
                 }
             }
@@ -188,10 +188,11 @@ namespace EchoLocation.Tests
         // Gor (22 Dec): in every chapter 1-3 teach (clean rooms), 4-5 warn,
         // 6-9 are very hard, and 10 is harder still. The measure is the fewest
         // waves that show the way (LevelWaves); three stars must be possible,
-        // with little to spare. Chapters 1 to 3 are redesigned so far.
+        // with little to spare. Chapters 1 to 4 are redesigned so far.
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
+        [TestCase(4)]
         public void Chapter_GetsHarder_AndThreeStarsArePossibleButTight(int chapter)
         {
             var order = LevelOrder();

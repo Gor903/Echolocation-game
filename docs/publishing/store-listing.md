@@ -120,7 +120,7 @@ games to be eligible for its larger showcase formats). Uploaded in this order:
 | `03_pillar_hall.png` | Level 7: a wave among square pillars, the hall half remembered |
 | `05_the_key.png` | Level 17: the key, the locked door and the room around them |
 | `06_deadly_red.png` | Level 24: red blocks show up only beside the wave |
-| `07_orchestra.png` | Level 39: four sound sources and a clock door |
+| `07_night_watch.png` | Level 40: the middle room of The night watch |
 | `04_furniture.png` | Level 5: furniture lit by two waves |
 | `08_crossing.png` | Level 30: the hall of The crossing |
 | `09_level_complete.png` | Level complete, with stars, over the blurred room |

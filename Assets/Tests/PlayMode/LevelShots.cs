@@ -59,10 +59,10 @@ namespace EchoLocation.Tests
                 new Vector2(-5.1f, 0.6f), new Vector2(-2.1f, 0.2f), new Vector2(0f, 0f), new Vector2(2.3f, 1f));
             yield return Shot("g_the_crossing_boss", "30-red-hotel", zoomOut: true,
                 new Vector2(-1.6f, -6.4f), new Vector2(-2.2f, -0.3f), new Vector2(2.4f, 0.4f), new Vector2(1.4f, 4.3f));
-            yield return Shot("h_dark_hall", "36-dark-hall", zoomOut: true,
-                new Vector2(-4.6f, -4.2f), new Vector2(0f, -1.6f));
-            yield return Shot("i_last_echo_boss", "40-last-echo", zoomOut: true,
-                new Vector2(0f, -5.6f), new Vector2(5.4f, -1.4f), new Vector2(-5.4f, 1f), new Vector2(0f, 3.4f));
+            yield return Shot("h_one_or_the_other", "36-dark-hall", zoomOut: true,
+                new Vector2(-4.6f, 2.4f), new Vector2(-2.4f, -1.6f), new Vector2(2.6f, 1.4f));
+            yield return Shot("i_night_watch_boss", "40-last-echo", zoomOut: true,
+                new Vector2(-4f, -2.6f), new Vector2(-1.8f, 2.4f), new Vector2(2.8f, 3.4f), new Vector2(2.8f, -3f));
         }
 
         // The level select with a red tile in each state: 10 passed, 20 next,

@@ -83,14 +83,14 @@ def redden(room, zones):
 
 def js(v): return json.dumps(v, separators=(", ", ": "))
 
-def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False, red_walls=(), movers=(), fmt=1):
+def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False, red_walls=(), movers=(), hunters=(), fmt=1):
     assert floor.geom_type == "Polygon", f"{fid}: the floor is in {len(floor.geoms)} pieces"
     room = tidy(floor.exterior)
     if red_walls: room = redden(room, red_walls)
     if soft: room = [p + ([soft(i)] if soft(i) else []) for i, p in enumerate(room)]
     objs = [{"kind": "wall", "points": tidy(r), **({"type": soft(j)} if soft and soft(j) else {})} for j, r in enumerate(floor.interiors)]
     objs += list(objects)
-    fmt = max(fmt, 3 if movers else 2 if limit else 1)
+    fmt = max(fmt, 3 if movers or hunters else 2 if limit else 1)
     L = ["// " + l for l in note.strip().split("\n")] + ["{", f'  "format": {fmt},', f'  "name": {js(name)},', f'  "hint": {js(hint)},']
     if limit: L.append(f'  "waveLimit": {limit},')
     if red: L.append('  "redKills": true,')
@@ -104,6 +104,7 @@ def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, star
     if plates: block("plates", plates)
     if doors: block("doors", doors)
     if movers: block("movers", movers)
+    if hunters: block("hunters", hunters)
     L += [f'  "stars": {{ "three": {stars[0]}, "two": {stars[1]} }}', "}"]
     open(f"{OUT}/{fid}.json", "w").write("\n".join(L) + "\n")
 
@@ -133,3 +134,8 @@ def red(x, y, w, h, turn=0, kind="wall"):
 def bent(o, amp, ph):
     """An object given by corners, moved the way warp() moved the walls (for red panels that close a gap)."""
     return {**o, "points": [[round(v, 2) for v in bend(*p, amp, ph)] for p in o["points"]]}
+
+def slide(x, y, w, h, *path, speed=1.0, wait=0.8, red=False):
+    """A sliding wall (or, red, a block that kills) and the places it slides to."""
+    return {"kind": "box" if red else "wall", **({"type": "silent"} if red else {}), "at": [x, y], "size": [w, h],
+            "path": [list(p) for p in path], "speed": speed, "wait": wait}

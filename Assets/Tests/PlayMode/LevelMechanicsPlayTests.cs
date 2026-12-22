@@ -100,7 +100,7 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator SoundSource_SendsItsOwnWave_WithoutCountingOne()
         {
-            yield return Load("31-dripping-tap");
+            yield return Load("test-dripping-tap");
             var level = _boot.Level;
             Assert.AreEqual(1, level.Level.Sources.Count);
             var waves = Object.FindFirstObjectByType<WaveSystem>();
@@ -117,7 +117,7 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator ClockDoor_OpensOnItsBeat_AndShutsAgain()
         {
-            yield return Load("33-clock-door");
+            yield return Load("test-clock-door");
             var door = _boot.Level.Level.Doors[0];
             Assert.IsTrue(door.Timed);
             Assert.IsFalse(_room.IsDoorOpen(0));
@@ -233,11 +233,11 @@ namespace EchoLocation.Tests
         }
 
         // Gor, 18 Dec: a source's light shows only when its wave reaches
-        // the player. In 31-dripping-tap the drip sits beyond two walls.
+        // the player. In test-dripping-tap the drip sits beyond two walls.
         [UnityTest]
         public IEnumerator SourceLight_Shows_OnlyWhenItsWaveReachesThePlayerInSight()
         {
-            yield return Load("31-dripping-tap");
+            yield return Load("test-dripping-tap");
             var marker = Object.FindFirstObjectByType<SoundSourceMarker>();
             Assert.IsNotNull(marker);
             float until = Time.time + 3f;

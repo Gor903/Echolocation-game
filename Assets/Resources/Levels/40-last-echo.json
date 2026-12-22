@@ -1,51 +1,67 @@
-// Level 40, BOSS: the last level. A six-sided hall around two round
-// walls: find the key in the outer ring (past red pillars), open the
-// round wall's gap with it, then wait for the clock door into the
-// middle. Sounds help you see. 16 waves in all.
+// Level 40: the exam of chapter 4, and the first hunter. A sliding wall over the
+// first doorway, a plate behind a red block that slides, a key behind a wall
+// that pushes. Then the last room: a hunter walks round and round it, always the
+// same way. Follow behind it to the exit. Chapter 5 is about hunters.
 {
-  "format": 2,
-  "name": "Last echo",
-  "hint": "16 waves, no more. Everything you know",
+  "format": 3,
+  "name": "The night watch",
+  "hint": "26 waves, no more. Someone walks here. Hear the steps",
+  "waveLimit": 26,
   "redKills": true,
-  "waveLimit": 16,
 
-  // Six sides, a point at the top and the bottom; the two lower walls
-  // are red.
   "room": [
-    [0, -7.5, "silent"], [6.5, -3.75], [6.5, 3.75], [0, 7.5],
-    [-6.5, 3.75], [-6.5, -3.75, "silent"]
+    [-8.02, -0.97], [-7.8, -0.81], [-7.8, 0.1], [-3.1, 0.1], [-3.1, -2.0], [-2.9, -2.0],
+    [-2.9, 0.7], [-0.6, 0.7], [-0.6, 0.9], [-2.9, 0.9], [-2.9, 2.6], [-3.1, 2.6],
+    [-3.1, 0.3], [-5.3, 0.3], [-5.3, 2.6], [-5.5, 2.6], [-5.5, 0.3], [-7.8, 0.3],
+    [-7.8, 1.98], [-8.16, 2.02], [-8.16, 2.77], [-7.8, 2.82], [-7.8, 3.4], [-6.6, 4.6],
+    [-3.1, 4.6], [-3.1, 3.8], [-2.9, 3.8], [-2.9, 4.6], [-1.8, 4.6], [-1.76, 4.96],
+    [-0.93, 4.96], [-0.9, 4.6], [1.7, 4.6], [1.7, 4.0], [1.9, 4.0], [1.9, 4.6],
+    [6.6, 4.6], [6.79, 4.41], [7.06, 4.63], [7.61, 4.08], [7.39, 3.81], [7.8, 3.4],
+    [7.8, -3.4], [7.43, -3.77], [7.67, -4.04], [7.27, -4.44], [7.01, -4.19], [6.6, -4.6],
+    [3.83, -4.6], [3.78, -4.35], [3.22, -4.35], [3.16, -4.6], [1.9, -4.6], [1.9, 2.8],
+    [1.7, 2.8], [1.7, -4.6], [0.4, -4.6], [0.4, -2.4], [0.2, -2.4], [0.2, -4.6],
+    [-2.9, -4.6], [-2.9, -3.2], [-3.1, -3.2], [-3.1, -4.6], [-5.1, -4.6], [-5.1, -2.0],
+    [-5.3, -2.0], [-5.3, -2.46], [-5.54, -2.54], [-5.54, -3.28], [-5.3, -3.36], [-5.3, -4.6],
+    [-6.6, -4.6], [-6.89, -4.31], [-7.16, -4.49], [-7.47, -4.18], [-7.29, -3.91], [-7.8, -3.4],
+    [-7.8, -1.59], [-8.02, -1.42]
   ],
 
-  "spawn": [0, -5.6],
-  "exit": { "at": [0, 0], "size": 0.8 },
+  "spawn": [-6.6, -3.4],
+  "exit": { "at": [4.8, -3.7], "size": 0.8 },
 
   "objects": [
-    // Outer round wall, gap on the left (closed by the key door).
-    { "kind": "wall", "arc": [0, 0], "radius": 4.4, "from": 210, "to": 510 },
-    // Round room in the middle, gap at the top (the clock door).
-    { "kind": "wall", "arc": [0, 0], "radius": 2.4, "from": 120, "to": 420 },
-    { "kind": "pillar", "circle": 0.25, "at": [4.4, -4.1], "type": "silent" },
-    { "kind": "pillar", "circle": 0.25, "at": [5.9, 1.4], "type": "silent" },
-    { "kind": "pillar", "circle": 0.25, "at": [-2.37, 5.08], "type": "silent" },
-    { "kind": "pillar", "circle": 0.25, "at": [-3.4, 0.9], "type": "silent" },
-    { "kind": "pillar", "circle": 0.3, "at": [2.4, 5.4] },
-    { "kind": "table", "at": [-4.9, -1.6], "size": [0.6, 1.0] }
+    {"kind": "wall", "points": [[5.7, 2.4], [3.9, 2.4], [3.9, -2.6], [5.7, -2.6]]},
+    {"kind": "box", "points": [[-5.15, -1.32], [-4.68, -1.15], [-4.85, -0.68], [-5.32, -0.85]]},
+    {"kind": "table", "points": [[-4.55, -4.32], [-3.76, -4.18], [-3.85, -3.68], [-4.64, -3.82]]},
+    {"kind": "chair", "points": [[-6.97, -1.07], [-6.63, -0.87], [-6.83, -0.53], [-7.17, -0.73]]},
+    {"kind": "box", "points": [[-7.28, 2.49], [-6.79, 2.62], [-6.92, 3.11], [-7.41, 2.98]]},
+    {"kind": "pillar", "points": [[0.39, 3.25], [1.05, 3.49], [0.81, 4.15], [0.15, 3.91]]},
+    {"kind": "chair", "points": [[-1.74, 1.26], [-1.36, 1.36], [-1.46, 1.74], [-1.84, 1.64]]},
+    {"kind": "box", "points": [[1.14, -0.15], [1.55, 0.14], [1.26, 0.55], [0.85, 0.26]]}
   ],
 
   "keys": [
-    { "id": "pink", "at": [5.4, 0] }
+    {"id": "pink", "at": [-6.7, 1.0]}
+  ],
+
+  "plates": [
+    {"id": "p", "at": [1.1, -3.9], "size": 0.8}
   ],
 
   "doors": [
-    { "arc": [0, 0], "radius": 4.4, "width": 0.16, "from": 149, "to": 211, "key": "pink" },
-    { "arc": [0, 0], "radius": 2.4, "width": 0.16, "from": 59, "to": 121, "every": 8, "open": 3, "offset": 4 }
+    {"points": [[-3.08, 2.58], [-2.92, 2.58], [-2.92, 3.82], [-3.08, 3.82]], "plate": "p"},
+    {"points": [[1.72, 2.78], [1.88, 2.78], [1.88, 4.02], [1.72, 4.02]], "key": "pink"}
   ],
 
-  "sources": [
-    { "at": [0, 3.4], "sound": "drip", "every": 4, "offset": 1 },
-    { "at": [5.5, -2.4], "sound": "hum", "every": 6, "offset": 2 },
-    { "at": [-5.4, 2.6], "sound": "bell", "every": 5, "offset": 3 }
+  "movers": [
+    {"kind": "wall", "at": [-2.65, -2.6], "size": [0.3, 1.5], "path": [[-2.65, -1.0]], "speed": 0.9, "wait": 1.2},
+    {"kind": "box", "type": "silent", "at": [-0.6, -3.7], "size": [0.8, 1.5], "path": [[-0.6, -0.6]], "speed": 1.1, "wait": 0.6},
+    {"kind": "wall", "at": [-4.2, 1.2], "size": [1.9, 0.4], "path": [[-4.2, 3.9]], "speed": 0.9, "wait": 0.8}
   ],
 
-  "stars": { "three": 8, "two": 12 }
+  "hunters": [
+    {"kind": "patrol", "at": [6.7, -1.0], "path": [[6.7, 3.4], [2.85, 3.4], [2.85, -3.6], [6.7, -3.6]], "loop": true, "speed": 1.3, "every": 0.7}
+  ],
+
+  "stars": { "three": 10, "two": 18 }
 }
