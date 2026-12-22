@@ -158,7 +158,7 @@ that every pack has at least two rooms that are not square-cornered, bosses
 included.
 
 To wall off part of a room with a doorway, put the dividing wall in the room
-outline itself (see `17-the-key.json`) rather than as wall objects, so there
+outline itself (see `12-hidden-plate.json`) rather than as wall objects, so there
 are no cracks for the wave to slip through. The level tests check that every
 door is needed: the exit can't be reached or seen from the spawn with all
 doors shut.
@@ -220,12 +220,16 @@ packs honest (no red before 21, no sounds before 31, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-10 follow it so far:
-`LevelFileTests.ChapterOne_GetsHarder_AndThreeStarsArePossibleButTight`
-works out the fewest waves each needs and holds the star limits close to it.
-They were drawn with `tools/levels/chapter1.py` (Python + shapely), which
-cuts uneven walls and joins them without cracks; change a level there and
+chapter's new thing. Levels 1-20 follow it so far:
+`LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
+out the fewest waves each needs (`LevelWaves`) and holds the star limits
+close to it. They were drawn with `tools/levels/chapter1.py` and
+`chapter2.py` (Python + shapely; the drawing kit is `plans.py`), which
+cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
+
+Behind a timed door there must be another way on (the exit, or a key to the
+next door): it can shut behind the player.
 
 | # | File | Name |
 | --- | --- | --- |
@@ -240,17 +244,17 @@ run it again, or edit the JSON by hand and leave the script behind.
 | 8 | `08-two-doorways` | Twelve rooms |
 | 9 | `09-serpent` | The burrow |
 | 10 | `10-four-rooms` | **Boss:** The web (22 waves; the first door) |
-| | **11-20: plates, keys and doors** | |
+| | **11-20: plates, keys and doors** (no red before 20) | |
 | 11 | `11-pressure-plate` | Pressure plate |
-| 12 | `12-hidden-plate` | Hidden plate |
-| 13 | `13-two-plates` | Two plates (triangle) |
-| 14 | `14-hurry` | Hurry |
-| 15 | `15-pick-a-plate` | Pick a plate |
+| 12 | `12-hidden-plate` | The key |
+| 13 | `13-two-plates` | Hurry (a timed plate) |
+| 14 | `14-hurry` | Two doors |
+| 15 | `15-pick-a-plate` | Plate, then key |
 | 16 | `16-long-run` | Long run |
-| 17 | `17-the-key` | The key |
-| 18 | `18-plate-then-key` | Plate, then key |
-| 19 | `19-quick-key` | Quick key |
-| 20 | `20-locked-hotel` | **Boss:** Locked rotunda (14 waves) |
+| 17 | `17-the-key` | Behind closed doors |
+| 18 | `18-plate-then-key` | Three vaults |
+| 19 | `19-quick-key` | One way in |
+| 20 | `20-locked-hotel` | **Boss:** The wheel (24 waves; the first red wall) |
 | | **21-30: red walls** (deadly in all of them) | |
 | 21 | `21-red-walls` | Red walls |
 | 22 | `22-hotel` | The hotel |

@@ -77,8 +77,8 @@ namespace EchoLocation.Tests
                 (new Vector2(-6.2f, -3.8f), 0.5f), (new Vector2(-4.1f, -1.5f), 0.45f), (new Vector2(-1.9f, -0.8f), 0.5f));
             yield return Scene("04_furniture", "05-furniture",
                 (new Vector2(-4.4f, -3f), 0.5f), (new Vector2(-1.2f, 0.2f), 0.45f), (new Vector2(1.7f, 0.4f), 0.5f));
-            yield return Scene("05_the_key", "17-the-key",
-                (new Vector2(-4f, -2f), 0.5f), (new Vector2(-3.2f, 0.8f), 0.45f), (new Vector2(-0.5f, 1.8f), 0.5f));
+            yield return Scene("05_the_key", "12-hidden-plate",
+                (new Vector2(-4.6f, 0.7f), 0.5f), (new Vector2(-2f, -0.9f), 0.45f), (new Vector2(-1.4f, -3.4f), 0.5f));
             yield return Scene("06_deadly_red", "23-deadly-red",
                 (new Vector2(-4f, -2.2f), 0.5f), (new Vector2(-2.2f, -0.4f), 0.45f), (new Vector2(-1.6f, 1.9f), 0.5f));
             yield return Scene("07_orchestra", "39-orchestra",

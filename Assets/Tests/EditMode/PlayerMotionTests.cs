@@ -52,25 +52,25 @@ namespace EchoLocation.Tests
         [Test]
         public void WalkingIntoTheThinDividingWall_NeverGetsThrough()
         {
-            var level = Load("11-pressure-plate");
+            var level = Load("12-hidden-plate");
             var segments = SegmentsOf(level);
-            // The wall's left face is x = 1.9; walk right into it from many
+            // The wall's left face is x = 0.6; walk right into it from many
             // heights and angles, for a long time.
-            for (float y = -2.6f; y <= 2.6f; y += 0.2f)
+            for (float y = -1f; y <= 2.4f; y += 0.2f)
             {
                 for (float angle = -80f; angle <= 80f; angle += 10f)
                 {
-                    var p = new Vec2(1.2f, y);
+                    var p = new Vec2(-0.1f, y);
                     if (PlayerMotion.Overlaps(p, segments, Radius)) continue;
                     var dir = Vec2.FromAngle(angle * MathF.PI / 180f);
                     for (int i = 0; i < 300; i++)
                     {
                         p = PlayerMotion.Move(p, dir * Step, segments, Radius, out _);
                         // Bounce off the room's top/bottom so we keep hitting the divider.
-                        if (p.Y > 2.6f || p.Y < -2.6f) dir = new Vec2(dir.X, -dir.Y);
+                        if (p.Y > 2.4f || p.Y < -1f) dir = new Vec2(dir.X, -dir.Y);
                     }
-                    // Divider face x = 1.9, closed door face x = 1.92: the centre stays a radius short.
-                    Assert.Less(p.X, 1.92f - Radius + 2e-3f, $"start y {y} angle {angle} ended at ({p.X}, {p.Y}), past the wall");
+                    // Divider face x = 0.6, closed door face x = 0.62: the centre stays a radius short.
+                    Assert.Less(p.X, 0.62f - Radius + 2e-3f, $"start y {y} angle {angle} ended at ({p.X}, {p.Y}), past the wall");
                     Assert.IsFalse(PlayerMotion.Overlaps(p, segments, Radius - 2e-3f), $"start y {y} angle {angle}: inside a wall at ({p.X}, {p.Y})");
                 }
             }
