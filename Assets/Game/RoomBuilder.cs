@@ -64,6 +64,36 @@ namespace EchoLocation.Game
         private readonly List<bool> _doorOpen = new List<bool>();
         private RoomSegments _closedSegments;
 
+        // Things that move (Level.Movers, then Level.Hunters): the first
+        // segment id of each. They come after the doors, so everything up to
+        // _firstMovingSegment stays where it was built.
+        private readonly List<LevelBody> _bodies = new List<LevelBody>();
+        private readonly List<int> _bodyFirstSegment = new List<int>();
+        private int _firstMovingSegment = int.MaxValue;
+
+        private int _firstHunterSegment = int.MaxValue;
+
+        public bool IsMoving(int segmentId) => segmentId >= _firstMovingSegment;
+        // A sliding wall or red block (Level.Movers), not a hunter.
+        public bool IsSlider(int segmentId) => segmentId >= _firstMovingSegment && segmentId < _firstHunterSegment;
+        public int BodyFirstSegment(int body) => _bodyFirstSegment[body];
+
+        // Puts a moving body's edges round a new centre. Waves already sent
+        // keep what they hit: the glow stays where the body was.
+        public void MoveBody(int body, Vec2 centre)
+        {
+            var shape = _bodies[body].Shape;
+            for (int k = 0; k < shape.Length; k++)
+            {
+                int id = _bodyFirstSegment[body] + k;
+                var a = shape[k] + centre;
+                var b = shape[(k + 1) % shape.Length] + centre;
+                Segments.MoveTo(id, a, b);
+                // The copy doors are opened from must know too.
+                if (_closedSegments != Segments) _closedSegments.MoveTo(id, a, b);
+            }
+        }
+
         public bool IsDoorOpen(int door) => _doorOpen[door];
 
         // Opens or shuts a door: its collider, and its edges in Segments
@@ -137,6 +167,7 @@ namespace EchoLocation.Game
             if (Level != null) BuildLevelObjects(Level);
             else if (spawnObjects) BuildObjects();
             if (Level != null) BuildDoors(Level);
+            BuildBodies(Level);
             Segments = RoomSegments.From(_segmentSources);
             _closedSegments = Segments;
         }
@@ -195,6 +226,31 @@ namespace EchoLocation.Game
                 _doorFirstSegment.Add(next);
                 _doorOpen.Add(false);
                 next += door.Points.Length;
+            }
+        }
+
+        // No colliders: the player and hunters move against Segments
+        // (Core.PlayerMotion), and so do waves and sight.
+        private void BuildBodies(LevelData level)
+        {
+            _bodies.Clear();
+            _bodyFirstSegment.Clear();
+            _firstMovingSegment = _firstHunterSegment = int.MaxValue;
+            if (level == null) return;
+            int next = 0;
+            foreach (var src in _segmentSources) next += src.Points.Length;
+            if (level.Movers.Count + level.Hunters.Count > 0) _firstMovingSegment = next;
+
+            foreach (var m in level.Movers) Add(m, (int)m.Kind, m.Reflectivity);
+            if (level.Hunters.Count > 0) _firstHunterSegment = next;
+            foreach (var h in level.Hunters) Add(h, (int)LevelObjectKind.Wall, LevelParser.SilentReflectivity);
+
+            void Add(LevelBody body, int materialId, float? reflectivity)
+            {
+                AddObjectSegments(body.ShapeAt(body.Stops[0]), materialId, reflectivity);
+                _bodies.Add(body);
+                _bodyFirstSegment.Add(next);
+                next += body.Shape.Length;
             }
         }
 

@@ -53,13 +53,69 @@ namespace EchoLocation.Core
                 if (!room.Contains(Centroid(level.Doors[i].Points))) problems.Add($"door {i + 1} is outside the room");
             }
 
+            CheckBodies(level, room, problems);
+
             if (ClearanceAt(level, level.Spawn) < playerRadius)
                 problems.Add($"spawn is closer than {playerRadius} m to a wall or object");
 
             if (problems.Count == 0 && !ExitReachable(level, playerRadius))
                 problems.Add("the player can't walk from the spawn to the exit");
 
+            // A sliding wall must leave the way free at one of its stops.
+            for (int i = 0; i < level.Movers.Count && problems.Count == 0; i++)
+            {
+                var mover = level.Movers[i];
+                if (!Array.Exists(mover.Stops, s => ExitReachable(level, playerRadius, extraSolid: mover.ShapeAt(s))))
+                    problems.Add($"mover {i + 1} blocks the way to the exit at every stop");
+            }
+
             return problems;
+        }
+
+        // How far from the spawn a hunter must start and walk.
+        public const float HunterSpawnDistance = 1f;
+
+        // Moving things: the whole way must be clear of walls and objects
+        // (crossing edges confuse the sight sweep), and must not run over
+        // the spawn.
+        private static void CheckBodies(LevelData level, Polygon room, List<string> problems)
+        {
+            for (int i = 0; i < level.Movers.Count; i++)
+                CheckWay(level, room, level.Movers[i], $"mover {i + 1}", 0.3f, problems);
+            for (int i = 0; i < level.Hunters.Count; i++)
+                CheckWay(level, room, level.Hunters[i], $"hunter {i + 1}", HunterSpawnDistance, problems);
+        }
+
+        private static void CheckWay(LevelData level, Polygon room, LevelBody body, string name, float spawnDistance, List<string> problems)
+        {
+            bool blocked = false, onSpawn = false;
+            int legs = body.Stops.Length == 1 ? 1 : body.Loop ? body.Stops.Length : body.Stops.Length - 1;
+            for (int leg = 0; leg < legs; leg++)
+            {
+                var from = body.Stops[leg];
+                var to = body.Stops[(leg + 1) % body.Stops.Length];
+                int samples = Math.Max(1, (int)Math.Ceiling(Vec2.Distance(from, to) / 0.05f));
+                for (int k = 0; k <= samples; k++)
+                {
+                    var centre = Vec2.Lerp(from, to, k / (float)samples);
+                    if (body.Touches(centre, level.Spawn, spawnDistance)) onSpawn = true;
+                    if (blocked) continue;
+                    var shape = body.ShapeAt(centre);
+                    blocked = !room.Contains(centre) || LoopsCross(shape, level.Room);
+                    foreach (var o in level.Objects)
+                        blocked |= LoopsCross(shape, o.Points) || new Polygon(o.Points).Contains(centre) || body.Touches(centre, o.Points[0], 0f);
+                }
+            }
+            if (blocked) problems.Add($"{name} runs into a wall or object on its way");
+            if (onSpawn) problems.Add($"{name} comes too close to the spawn");
+        }
+
+        private static bool LoopsCross(Vec2[] a, Vec2[] b)
+        {
+            for (int i = 0; i < a.Length; i++)
+                for (int j = 0; j < b.Length; j++)
+                    if (PlayerMotion.SegmentsCross(a[i], a[(i + 1) % a.Length], b[j], b[(j + 1) % b.Length])) return true;
+            return false;
         }
 
         private static Vec2 Centroid(Vec2[] pts)
@@ -99,12 +155,12 @@ namespace EchoLocation.Core
         // Can the player walk from the spawn onto the exit, picking up keys
         // and stepping on plates on the way (each opens its doors)?
         // openDoors false: with every door shut, as if keys/plates did nothing.
-        public static bool ExitReachable(LevelData level, float playerRadius, bool openDoors = true, float step = 0.1f)
+        public static bool ExitReachable(LevelData level, float playerRadius, bool openDoors = true, float step = 0.1f, Vec2[] extraSolid = null)
         {
             var open = new bool[level.Doors.Count];
             while (true)
             {
-                var grid = Flood(level, playerRadius, open, step);
+                var grid = Flood(level, playerRadius, open, step, extraSolid);
                 if (grid.Reached(level.Exit.Contains)) return true;
                 if (!openDoors) return false;
 
@@ -148,7 +204,7 @@ namespace EchoLocation.Core
         // Flood fill on a grid of player-centre positions. A cell is open
         // when it is inside the room, outside every object and closed door,
         // and at least playerRadius from every edge.
-        private static FloodResult Flood(LevelData level, float playerRadius, bool[] doorOpen, float step)
+        private static FloodResult Flood(LevelData level, float playerRadius, bool[] doorOpen, float step, Vec2[] extraSolid)
         {
             var result = new FloodResult();
             var room = new Polygon(level.Room);
@@ -163,6 +219,7 @@ namespace EchoLocation.Core
             var solids = new List<Vec2[]>();
             foreach (var o in level.Objects) solids.Add(o.Points);
             for (int d = 0; d < level.Doors.Count; d++) if (!doorOpen[d]) solids.Add(level.Doors[d].Points);
+            if (extraSolid != null) solids.Add(extraSolid);
             var solidPolys = new List<Polygon>();
             foreach (var sp in solids) solidPolys.Add(new Polygon(sp));
 

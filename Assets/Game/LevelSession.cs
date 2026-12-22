@@ -16,6 +16,17 @@ namespace EchoLocation.Game
         // choice. Cleared by the test.
         public static string ForcedLevelId;
 
+        // Levels tried from the Unity menu (Editor/MovingTestLevels): NEXT
+        // LEVEL goes through these in order. Null in the game itself.
+        public static string[] ForcedPlaylist;
+
+        // The forced level after this one (the last leads to the first).
+        public static string NextForced(string id)
+        {
+            int i = ForcedPlaylist == null ? -1 : System.Array.IndexOf(ForcedPlaylist, id);
+            return i < 0 ? id : ForcedPlaylist[(i + 1) % ForcedPlaylist.Length];
+        }
+
         private static List<string> _shipped;
         private static List<string> _order;
 

@@ -61,8 +61,8 @@ namespace EchoLocation.Game
         private float _startedAt;
 
         public int WavesUsed { get; private set; }
-        // Why the level was lost (red, or no waves left on a boss level).
-        public enum LossReason { None, TouchedRed, OutOfWaves }
+        // Why the level was lost (red, a hunter, or no waves left on a boss level).
+        public enum LossReason { None, TouchedRed, OutOfWaves, Caught }
         public LossReason Loss { get; private set; }
         // Boss level: every tenth (Core.Boss), or any level with a wave
         // limit when it is played on its own (tests, forced level).
@@ -109,6 +109,7 @@ namespace EchoLocation.Game
             for (int i = 0; i < level.Plates.Count; i++)
                 _plateMarkers.Add(FloorMarker.Create($"Plate_{level.Plates[i].Id}", room.transform, level.Plates[i].Center, level.Plates[i].Size,
                     FloorMarker.PlateColour, diamond: false, chimePitch: 0.75f, tuning, room));
+            InitMoving(listener);
             _keyTaken = new bool[level.Keys.Count];
             _plateLatched = new bool[level.Plates.Count];
             _plateOpenUntil = new float[level.Plates.Count];
@@ -193,6 +194,7 @@ namespace EchoLocation.Game
             WavesUsed++;
             RefreshCounter();
             RevealMarkers(origin);
+            foreach (var chase in _chases) chase?.Hear(origin.ToCore(), _tuning.waveSpeed);
         }
 
         // Exit, keys and plates answer any wave, the player's or a source's.
@@ -234,6 +236,12 @@ namespace EchoLocation.Game
             UpdateKeys(pos);
             UpdatePlates(pos);
             UpdateTimedDoors(pos);
+            // Before red: a hunter's edges are red too.
+            if (TouchingHunter(pos))
+            {
+                Die(LossReason.Caught);
+                return;
+            }
             if (_level.RedKills && TouchingRed(pos))
             {
                 Die(LossReason.TouchedRed);
@@ -363,6 +371,169 @@ namespace EchoLocation.Game
             Play(open ? Sfx.DoorOpen : Sfx.DoorClose);
         }
 
+        // --- Things that move: sliding walls, then hunters (the same order
+        // as RoomBuilder's bodies). ---
+
+        // A sliding wall held up by the player this long turns back, so it
+        // can never shut them in for good.
+        private const float PinnedSeconds = 0.5f;
+        // A noise hunter at rest breathes this often, so it can be found.
+        private const float BreathSeconds = 3f;
+        private const float ChaseStepSeconds = 0.45f;
+        // A sliding wall scrapes (a red block buzzes) this often, and a small
+        // light on it shows with each sound (Gor, 22 Dec).
+        private const float SliderSoundSeconds = 1f;
+        // Each sound lights that wall's own outline and nothing else (Gor,
+        // 22 Dec: a wave through the room showed too much).
+        private const float ScrapeLoudness = 0.6f;
+        // How far from its edge that sound (and its light) carries. A red
+        // block: 1.5 x the range at which a red wall shows (Gor, 22 Dec).
+        private const float ScrapeRange = 6f;
+        private const float BuzzRangeOfRedWall = 1.5f;
+
+        private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
+        private float[] _pinnedFor;
+        // Per hunter: its mind (noise hunters only; null for a patrol).
+        private NoiseChase[] _chases = System.Array.Empty<NoiseChase>();
+        private SoundSourceMarker[] _bodySounds;
+        private float[] _nextSound;
+
+        public Vec2 MoverPosition(int mover) => _walkers[mover].Position;
+        public Vec2 HunterPosition(int hunter) =>
+            _chases[hunter] != null ? _chases[hunter].Position : _walkers[_level.Movers.Count + hunter].Position;
+        public bool HunterChasing(int hunter) => _chases[hunter] != null && _chases[hunter].Moving;
+
+        private void InitMoving(Transform listener)
+        {
+            int movers = _level.Movers.Count, hunters = _level.Hunters.Count, count = movers + hunters;
+            if (count == 0) return;
+            _walkers = new PathWalker[count];
+            _pinnedFor = new float[movers];
+            _chases = new NoiseChase[hunters];
+            _bodySounds = new SoundSourceMarker[count];
+            _nextSound = new float[count];
+            for (int b = 0; b < count; b++)
+            {
+                var body = Body(b);
+                _walkers[b] = new PathWalker(body);
+                _bodySounds[b] = SoundSourceMarker.Create(b < movers ? $"Mover_{b + 1}" : $"Hunter_{b - movers + 1}", _room.transform,
+                    body.Stops[0], b < movers ? SliderSound(b) : SourceSound.Step, _room, _tuning, listener);
+                if (b < movers) _bodySounds[b].RideOn(body, SliderRange(b));
+                _bodySounds[b].Carry(body.Stops[0], body.Radius);
+                // Neighbours take turns instead of sounding at once.
+                _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
+                if (b >= movers && _level.Hunters[b - movers].Kind == HunterKind.Noise)
+                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level);
+            }
+            if (_player != null) _player.MoveWorld = StepMoving;
+        }
+
+        private SourceSound SliderSound(int m) =>
+            _level.Movers[m].Reflectivity is float r && !RevealGate.PassesReflectivity(r) ? SourceSound.Buzz : SourceSound.Scrape;
+
+        private float SliderRange(int m) =>
+            SliderSound(m) == SourceSound.Buzz ? BuzzRangeOfRedWall * _tuning.noEchoNearRadius : ScrapeRange;
+
+        private LevelBody Body(int b) =>
+            b < _level.Movers.Count ? (LevelBody)_level.Movers[b] : _level.Hunters[b - _level.Movers.Count];
+
+        // One physics step of everything that moves. Returns the player's
+        // position after any push.
+        private Vec2 StepMoving(Vec2 player, float dt)
+        {
+            if (Completed || Dead) return player;
+            for (int m = 0; m < _level.Movers.Count; m++) player = StepMover(m, player, dt);
+            for (int h = 0; h < _level.Hunters.Count; h++) StepHunter(h, dt);
+            return player;
+        }
+
+        private void SoundSlider(int m)
+        {
+            var sound = SliderSound(m);
+            _bodySounds[m].Sound(sound, sound == SourceSound.Scrape ? ScrapeLoudness : 1f);
+            if (_waves == null || _player == null) return;
+            var player = ((Vector2)_player.transform.position).ToCore();
+            if (_level.Movers[m].DistanceTo(MoverPosition(m), player) < SliderRange(m))
+                _waves.OnSliderSounded?.Invoke(MoverPosition(m).ToUnity(), _room.BodyFirstSegment(m), _level.Movers[m].Shape.Length);
+        }
+
+        private Vec2 StepMover(int m, Vec2 player, float dt)
+        {
+            _nextSound[m] -= dt;
+            if (_nextSound[m] <= 0f)
+            {
+                _nextSound[m] += SliderSoundSeconds;
+                SoundSlider(m);
+            }
+            var mover = _level.Movers[m];
+            var next = _walkers[m];
+            next.Advance(dt);
+            float reach = _tuning.playerRadius - 1e-3f;
+            if (mover.Touches(next.Position, player, reach))
+            {
+                var pushed = PlayerMotion.Move(player, next.Position - _walkers[m].Position, _room.Segments.All, _tuning.playerRadius, out _);
+                if (mover.Touches(next.Position, pushed, reach))
+                {
+                    // Pinned against something: never crush, never pass through.
+                    _pinnedFor[m] += dt;
+                    if (_pinnedFor[m] < PinnedSeconds) return player;
+                    _pinnedFor[m] = 0f;
+                    _walkers[m].Reverse();
+                    return player;
+                }
+                player = pushed;
+            }
+            _pinnedFor[m] = 0f;
+            bool arrived = next.Arrivals != _walkers[m].Arrivals;
+            _walkers[m] = next;
+            _room.MoveBody(m, next.Position);
+            _bodySounds[m].Carry(next.Position, mover.Radius);
+            // A soft thud at each end: its rhythm can be heard in the dark.
+            if (arrived) _bodySounds[m].Sound(SourceSound.Step, 0.5f, flash: false);
+            return player;
+        }
+
+        private void StepHunter(int h, float dt)
+        {
+            var hunter = _level.Hunters[h];
+            int b = _level.Movers.Count + h;
+            var chase = _chases[h];
+            bool heard = false;
+            if (chase != null)
+            {
+                int before = chase.Heard;
+                chase.Advance(dt, _room.Segments.All, _room.BodyFirstSegment(b), hunter.Shape.Length, _room.IsDoorOpen);
+                heard = chase.Heard != before;
+            }
+            else
+            {
+                _walkers[b].Advance(dt);
+            }
+            var at = HunterPosition(h);
+            _room.MoveBody(b, at);
+            _bodySounds[b].Carry(at, hunter.Radius);
+
+            _nextSound[b] -= dt;
+            if (heard)
+            {
+                _bodySounds[b].Sound(SourceSound.Growl, 1.4f); // it heard you
+                _nextSound[b] = ChaseStepSeconds;
+            }
+            else if (_nextSound[b] <= 0f)
+            {
+                bool resting = chase != null && !chase.Moving;
+                _bodySounds[b].Sound(resting ? SourceSound.Growl : SourceSound.Step, resting ? 0.5f : 1f);
+                _nextSound[b] = resting ? BreathSeconds : chase != null ? ChaseStepSeconds : hunter.Every;
+            }
+        }
+
+        private bool TouchingHunter(Vec2 pos)
+        {
+            for (int h = 0; h < _level.Hunters.Count; h++)
+                if (_level.Hunters[h].Touches(HunterPosition(h), pos, _tuning.playerRadius + TouchMargin)) return true;
+            return false;
+        }
+
         private bool TouchingRed(Vec2 pos)
         {
             float reach = _tuning.playerRadius + TouchMargin;
@@ -380,7 +551,7 @@ namespace EchoLocation.Game
             _diedAt = Time.unscaledTime;
             if (_player != null) _player.enabled = false;
             Play(Sfx.Death);
-            Debug.Log(reason == LossReason.OutOfWaves ? $"Level {_level.Id}: out of waves" : $"Level {_level.Id}: touched red");
+            Debug.Log($"Level {_level.Id} lost: {reason}");
         }
 
         private static float DistanceToLoop(Vec2[] loop, Vec2 p)
@@ -468,12 +639,15 @@ namespace EchoLocation.Game
             var title = SonarStyle.MakeText(panel, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(1600f, 110f));
             SonarStyle.Title(title, 70, SonarStyle.Red);
             bool outOfWaves = Loss == LossReason.OutOfWaves;
-            title.text = SonarStyle.Caps(Strings.Get(outOfWaves ? StringKey.OutOfWaves : StringKey.RedIsDeadly));
+            bool caught = Loss == LossReason.Caught;
+            title.text = SonarStyle.Caps(Strings.Get(outOfWaves ? StringKey.OutOfWaves : caught ? StringKey.Caught : StringKey.RedIsDeadly));
             int number = LevelSession.ForcedLevelId == null ? LevelSession.CurrentIndex + 1 : 0;
             var detail = SonarStyle.MakeText(panel, "Detail", new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(1600f, 50f));
             SonarStyle.Label(detail, SonarStyle.LabelFontSize, SonarStyle.Muted);
             if (outOfWaves)
                 detail.text = SonarStyle.Caps(Strings.Format(StringKey.OutOfWavesOnLevel, _level.WaveLimit, number));
+            else if (caught)
+                detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.CaughtOnLevel, number) : Strings.Get(StringKey.CaughtDetail));
             else
                 detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.TouchedRedOnLevel, number) : Strings.Get(StringKey.TouchedRed));
 
@@ -525,6 +699,7 @@ namespace EchoLocation.Game
                     return;
                 }
                 if (LevelSession.ForcedLevelId == null) LevelSession.CurrentIndex = last ? 0 : LevelSession.CurrentIndex + 1;
+                else LevelSession.ForcedLevelId = LevelSession.NextForced(LevelSession.ForcedLevelId);
                 Reload();
             });
             var retry = CloneButton(_pause.resumeButton, rect);

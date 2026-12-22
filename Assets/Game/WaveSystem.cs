@@ -72,6 +72,10 @@ namespace EchoLocation.Game
         // touches the player's voice gate.
         public System.Action<Vector2, IReadOnlyList<VisibleInterval>> OnSourceEmitted;
 
+        // A sliding wall made its sound: its own edges (first segment id,
+        // count) echo it, when it has reached the player.
+        public System.Action<Vector2, int, int> OnSliderSounded;
+
         // The plan's fill-rate cap on reflection strips per press.
         private const int MaxMirrorFansPerPress = 8;
 

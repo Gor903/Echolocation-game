@@ -167,6 +167,49 @@ How it works in the game: door edges are the last segments; an open door's
 edges are parked far outside the room (`RoomSegments.ParkedAt`), so segment
 ids never change (`RoomBuilder.SetDoorOpen`).
 
+## Things that move (format 3)
+
+Sliding walls and hunters (Gor, 22 Dec). A file with `movers` or `hunters`
+must start with `"format": 3`. Neither leaves a trail. A wave lights a sliding
+wall or red block for only 0.7 s, and that light rides on it, so it never
+shows an old place (Gor, 22 Dec). Each one also scrapes (red: buzzes) once a
+second, which lights its own outline where the player can see it, and
+nothing else. The sound and that light fade out 6 m from the wall's edge, or
+1.8 m from a red block's (1.5 x a red wall's 1.2 m).
+A sliding wall of kind `wall` is grayer than a wall that stays put. A hunter's glow
+stays where the hunter was when the wave was sent, and fades like a wall's.
+
+```jsonc
+// Blocks that slide between stops: "at", then each point of "path", and
+// back the same way ("loop": true = from the last stop straight to the
+// first). "kind", "type" and shape as for objects ("size", "circle" or
+// "sides"; no "points" or "arc"). "speed" m/s (default 1, at most 2),
+// "wait" seconds at each stop (default 0). A soft thud sounds at each stop.
+// It pushes the player; one pinned against a wall makes it turn back.
+// "type": "silent" = red, deadly with "redKills". Any wave that reaches a
+// moving red block shows it, unlike a red wall (only within ~1.2 m).
+"movers": [
+  { "kind": "wall", "at": [2.5, -0.85], "size": [0.4, 2.2], "path": [[2.5, 0.85]], "speed": 0.8, "wait": 0.8 }
+],
+
+// Hunters: a red 0.25 m circle unless a shape is given. Touching one always
+// loses the level (IT CAUGHT YOU).
+"hunters": [
+  // Walks its path; a footstep every "every" seconds (default 0.8).
+  { "kind": "patrol", "at": [3, 2], "path": [[-3, 2], [-3, -2], [3, -2]], "loop": true, "speed": 1.3 },
+  // Waits, breathing every 3 s. Growls when a wave of the player's reaches
+  // it, walks (round walls and shut doors) to where that wave was sent
+  // from, and waits there. The newest wave wins, so it can be lured.
+  { "kind": "noise", "at": [4, 2.4], "speed": 1.5 }
+]
+```
+
+`LevelCheck` refuses a mover or patrol whose way crosses a wall or object, a
+mover that blocks the exit at every stop, and a hunter within 1 m of the
+spawn. No shipped level uses these yet: the four test levels are in
+`Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
+menu EchoLocation > Moving test levels.
+
 ## Shipped levels
 
 Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old

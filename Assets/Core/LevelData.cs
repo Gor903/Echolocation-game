@@ -63,7 +63,9 @@ namespace EchoLocation.Core
     }
 
     // What a sound source sounds like. Each has its own pitch and colour.
-    public enum SourceSound { Drip, Bell, Tick, Hum }
+    // Step and Growl are the hunters', Scrape and Buzz the sliding walls'
+    // and moving red blocks'; a world file's sources can't use them.
+    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz }
 
     // A sound source: something in the room that makes a noise on a
     // schedule (every Every seconds, the first one Offset seconds into the
@@ -116,7 +118,8 @@ namespace EchoLocation.Core
         // 2 (20 Dec): round and many-sided shapes ("circle", "sides",
         // "arc") and boss wave limits ("waveLimit"). A file that uses them
         // must say "format": 2, so older games skip it ("Update the game").
-        public const int FormatVersion = 2;
+        // 3 (22 Dec): things that move ("movers", "hunters").
+        public const int FormatVersion = 3;
         // The format the file declared (1 when it says nothing).
         public int Format = 1;
 
@@ -132,6 +135,8 @@ namespace EchoLocation.Core
         public List<LevelPlate> Plates = new List<LevelPlate>();
         public List<LevelDoor> Doors = new List<LevelDoor>();
         public List<LevelSource> Sources = new List<LevelSource>();
+        public List<LevelMover> Movers = new List<LevelMover>();
+        public List<LevelHunter> Hunters = new List<LevelHunter>();
         // Danger stage: touching a red (silent) wall or object kills.
         public bool RedKills;
         public Vec2 Spawn;
@@ -212,10 +217,14 @@ namespace EchoLocation.Core
             ParseObjects(obj, level, id);
             ParseKeysPlatesDoors(obj, level, id);
             ParseSources(obj, level, id);
+            ParseMovers(obj, level, id);
+            ParseHunters(obj, level, id);
             ParseStars(obj, level, id);
             ParseWaveLimit(obj, level, id);
             if (level.Format < 2 && UsesFormat2(root))
                 throw new LevelFormatException($"{id}: round or many-sided shapes and waveLimit need \"format\": 2 at the top of the file");
+            if (level.Format < 3 && (level.Movers.Count > 0 || level.Hunters.Count > 0))
+                throw new LevelFormatException($"{id}: movers and hunters need \"format\": 3 at the top of the file");
             if (obj.TryGetValue("redKills", out var redKills) && redKills != null)
             {
                 if (!(redKills is bool b)) throw new LevelFormatException($"{id}: redKills must be true or false");
@@ -525,7 +534,8 @@ namespace EchoLocation.Core
                 string where = $"{id}: source {i + 1}";
                 var s = sources[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
                 string soundName = Text(s, "sound", where) ?? "drip";
-                if (soundName.Length == 0 || char.IsDigit(soundName[0]) || !Enum.TryParse(soundName, ignoreCase: true, out SourceSound sound) || !Enum.IsDefined(typeof(SourceSound), sound))
+                if (soundName.Length == 0 || char.IsDigit(soundName[0]) || !Enum.TryParse(soundName, ignoreCase: true, out SourceSound sound) || !Enum.IsDefined(typeof(SourceSound), sound)
+                    || sound >= SourceSound.Step)
                     throw new LevelFormatException($"{where}: unknown sound \"{soundName}\" (use drip, bell, tick or hum)");
                 var source = new LevelSource
                 {
@@ -540,6 +550,88 @@ namespace EchoLocation.Core
                 if (source.Offset < 0f) throw new LevelFormatException($"{where}: offset must be 0 or more");
                 level.Sources.Add(source);
             }
+        }
+
+        // "movers": blocks that slide. "at" + "path" (the stops after it),
+        // "speed", "wait", "loop"; shape, kind and type as for objects.
+        private static void ParseMovers(Dictionary<string, object> obj, LevelData level, string id)
+        {
+            var movers = OptionalList(obj, "movers", id);
+            for (int i = 0; i < movers.Count; i++)
+            {
+                string where = $"{id}: mover {i + 1}";
+                var m = movers[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
+                string kindName = Text(m, "kind", where) ?? "wall";
+                if (kindName.Length == 0 || char.IsDigit(kindName[0]) || !Enum.TryParse(kindName, ignoreCase: true, out LevelObjectKind kind)
+                    || !Enum.IsDefined(typeof(LevelObjectKind), kind) || kind == LevelObjectKind.Door)
+                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use wall, box, table, pillar, chair or shelf)");
+                var mover = new LevelMover { Kind = kind };
+                if (m.TryGetValue("type", out var type) && type != null) mover.Reflectivity = Surface(type, where);
+                ParseBody(m, mover, kind, 1f, where);
+                if (mover.Stops.Length < 2) throw new LevelFormatException($"{where}: \"path\" must list at least one [x, y] to move to");
+                level.Movers.Add(mover);
+            }
+        }
+
+        // "hunters": "kind" "patrol" (walks its "path") or "noise" (goes to
+        // where the player last sent a wave). A 0.25 m circle unless the
+        // file gives a shape.
+        private static void ParseHunters(Dictionary<string, object> obj, LevelData level, string id)
+        {
+            var hunters = OptionalList(obj, "hunters", id);
+            for (int i = 0; i < hunters.Count; i++)
+            {
+                string where = $"{id}: hunter {i + 1}";
+                var h = hunters[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
+                string kindName = Text(h, "kind", where) ?? "patrol";
+                bool noise = kindName.Equals("noise", StringComparison.OrdinalIgnoreCase);
+                if (!noise && !kindName.Equals("patrol", StringComparison.OrdinalIgnoreCase))
+                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use patrol or noise)");
+                var hunter = new LevelHunter
+                {
+                    Kind = noise ? HunterKind.Noise : HunterKind.Patrol,
+                    Every = Number(h, "every", where, required: false, fallback: 0.8f),
+                };
+                if (hunter.Every < 0.3f) throw new LevelFormatException($"{where}: every must be 0.3 seconds or more");
+                if (!h.ContainsKey("size") && !h.ContainsKey("circle") && !h.ContainsKey("sides"))
+                    h = new Dictionary<string, object>(h) { ["circle"] = 0.25 };
+                ParseBody(h, hunter, LevelObjectKind.Wall, noise ? 1.5f : 1.2f, where);
+                if (noise && hunter.Stops.Length > 1) throw new LevelFormatException($"{where}: a noise hunter has no \"path\"; it goes where the waves are");
+                if (!noise && hunter.Stops.Length < 2) throw new LevelFormatException($"{where}: \"path\" must list at least one [x, y] to walk to");
+                level.Hunters.Add(hunter);
+            }
+        }
+
+        private static void ParseBody(Dictionary<string, object> o, LevelBody body, LevelObjectKind kind, float defaultSpeed, string where)
+        {
+            // A body is moved by its centre and pushes the player: plain
+            // convex shapes only.
+            if (o.ContainsKey("points") || o.ContainsKey("arc"))
+                throw new LevelFormatException($"{where}: something that moves takes \"size\", \"circle\" or \"sides\", not \"points\" or \"arc\"");
+            var at = Point(Required(o, "at", where), $"{where}: at");
+            body.Shape = Shape(o, kind, where);
+            for (int k = 0; k < body.Shape.Length; k++) body.Shape[k] = body.Shape[k] - at;
+
+            var stops = new List<Vec2> { at };
+            var path = OptionalList(o, "path", where);
+            for (int k = 0; k < path.Count; k++) stops.Add(Point(path[k], $"{where}: path point {k + 1}"));
+            body.Speed = Number(o, "speed", where, required: false, fallback: defaultSpeed);
+            body.Wait = Number(o, "wait", where, required: false, fallback: 0f);
+            if (o.TryGetValue("loop", out var loop) && loop != null)
+            {
+                if (!(loop is bool l)) throw new LevelFormatException($"{where}: loop must be true or false");
+                body.Loop = l;
+            }
+            for (int k = 0; k < stops.Count; k++)
+            {
+                if (k + 1 == stops.Count && !body.Loop) break;
+                if (stops.Count > 1 && Vec2.Distance(stops[k], stops[(k + 1) % stops.Count]) < 0.05f)
+                    throw new LevelFormatException($"{where}: two stops in a row are the same place");
+            }
+            // Faster than 2 m/s the player (2.2 m/s) can't get away.
+            if (body.Speed <= 0f || body.Speed > 2f) throw new LevelFormatException($"{where}: speed must be above 0 and at most 2");
+            if (body.Wait < 0f) throw new LevelFormatException($"{where}: wait must be 0 or more");
+            body.Stops = stops.ToArray();
         }
 
         private static void ParseStars(Dictionary<string, object> obj, LevelData level, string id)

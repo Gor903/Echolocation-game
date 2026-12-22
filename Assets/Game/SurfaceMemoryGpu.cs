@@ -9,7 +9,7 @@ namespace EchoLocation.Game
     // SurfaceReveal shader lights and fades on its own, and the CPU keeps
     // only a RevealLedger - the union of everything ever revealed - as the test
     // surface (StateAt/BrightnessAt) and the source for the persistent trail
-    // mesh. No LateUpdate: a mesh is only ever rebuilt by Press() itself.
+    // mesh. Sliding walls aside, a mesh is only ever rebuilt by Press() itself.
     public class SurfaceMemoryGpu : MonoBehaviour
     {
         // 8 since sound sources (17 Dec): they press too, so the player's
@@ -22,12 +22,32 @@ namespace EchoLocation.Game
         // them; only a press made close to one does (_NearPress).
         private const int NearPressCount = 8; // = _NearPress[8] in SurfaceReveal.shader
         private const int NoEchoSlot = TrailSlot + 1;
+        // Sliding walls and red blocks (Gor, 22 Dec: "I can't understand
+        // where the wall is because I see the previous echo"): a short flash
+        // that rides on the wall, so it never shows an old place. Hunters
+        // keep the long glow that stays behind.
+        private const int SliderSlot = NoEchoSlot + 1;
+        public const int SliderSlotIndex = SliderSlot;
+        // Grayer than a wall that stays put (Gor, 22 Dec).
+        public static readonly Color SlidingWallColor = new Color(0.62f, 0.68f, 0.72f, 1f);
+        public const float SliderHoldSeconds = 0.3f;
+        public const float SliderFadeSeconds = 0.4f;
+
+        private struct SliderGlow
+        {
+            public int SegmentId;
+            public float T0, T1, RevealTime;
+            public float Level; // 1, or the trail's level beyond echo reach
+        }
+
+        private readonly List<SliderGlow> _sliderGlows = new List<SliderGlow>();
+        private bool _sliderMeshEmpty = true;
 
         public TuningAsset tuning;
         public RoomBuilder room;
 
         // Assigned by SceneBuilder (D8: a real asset, not Shader.Find at
-        // runtime) - slots 0..7 use revealMaterial, slot 8 (the trail) uses
+        // runtime) - the ring slots use revealMaterial, the trail slot uses
         // trailMaterial. Both share the same shader, distinguished only by
         // the _TrailMode material property.
         public Material revealMaterial;
@@ -49,8 +69,8 @@ namespace EchoLocation.Game
             public readonly int Slot;
             public readonly int VertexStart;
             public readonly int VertexCount;
-            // Whether this chunk went into the ledger (its surface reflects
-            // at all) - a chunk
+            // Whether this chunk shows (its surface reflects at all, or it
+            // moves) - a chunk
             // that recorded nothing draws nothing either, so there is
             // nothing for EchoScheduler to suppress later.
             public readonly bool Recorded;
@@ -117,16 +137,16 @@ namespace EchoLocation.Game
         public void Awake()
         {
             for (int i = 0; i < NearPressCount; i++) _nearPresses[i] = new Vector4(1e6f, 1e6f, -1e6f, 0f);
-            _meshes = new Mesh[NoEchoSlot + 1];
+            _meshes = new Mesh[SliderSlot + 1];
             _slotColors = new List<Color>[RingSlotCount];
             for (int i = 0; i < RingSlotCount; i++) _slotColors[i] = new List<Color>();
             for (int i = 0; i < _meshes.Length; i++)
             {
                 bool isTrail = i == TrailSlot;
                 bool isNoEcho = i == NoEchoSlot;
-                var go = new GameObject(isNoEcho ? "NoEchoWalls" : isTrail ? "Trail" : $"Reveal_{i}", typeof(MeshFilter), typeof(MeshRenderer));
+                var go = new GameObject(i == SliderSlot ? "SlidingWalls" : isNoEcho ? "NoEchoWalls" : isTrail ? "Trail" : $"Reveal_{i}", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(transform, false);
-                var mesh = new Mesh { name = isNoEcho ? "NoEchoWallMesh" : isTrail ? "SurfaceTrailMesh" : $"SurfaceRevealMesh_{i}" };
+                var mesh = new Mesh { name = i == SliderSlot ? "SlidingWallMesh" : isNoEcho ? "NoEchoWallMesh" : isTrail ? "SurfaceTrailMesh" : $"SurfaceRevealMesh_{i}" };
                 go.GetComponent<MeshFilter>().mesh = mesh;
                 var renderer = go.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = isTrail ? trailMaterial : revealMaterial;
@@ -147,6 +167,7 @@ namespace EchoLocation.Game
         {
             _ledger = new RevealLedger(room.Segments.All.Count);
             LastPressSlot = -1;
+            _sliderGlows.Clear();
             for (int i = 0; i < NearPressCount; i++) _nearPresses[i] = new Vector4(1e6f, 1e6f, -1e6f, 0f);
             _nearPressNext = 0;
 
@@ -176,7 +197,7 @@ namespace EchoLocation.Game
             float glowRadius = tuning.revealStripeWidthPx * CameraRig.WorldPerPixel();
             foreach (var segment in room.Segments.All)
             {
-                if (RevealGate.PassesReflectivity(segment.Reflectivity)) continue;
+                if (RevealGate.PassesReflectivity(segment.Reflectivity) || room.IsMoving(segment.Id)) continue;
                 var outward = (-segment.Normal).ToUnity();
                 var a = segment.A.ToUnity();
                 var b = segment.B.ToUnity();
@@ -201,8 +222,8 @@ namespace EchoLocation.Game
             mesh.bounds = bounds;
         }
 
-        // Test/introspection accessor: slots 0..7 are the reveal ring,
-        // slot 8 is the trail.
+        // Test/introspection accessor: slots below RingSlots are the reveal
+        // ring, TrailSlotIndex is the trail.
         public Mesh SlotMesh(int slot) => _meshes[slot];
 
         // Pushes this frame's shader globals only - no mesh is touched, so
@@ -223,6 +244,74 @@ namespace EchoLocation.Game
             Shader.SetGlobalVectorArray(NearPressId, _nearPresses);
             Shader.SetGlobalFloat(NearFullId, tuning.noEchoNearFull);
             Shader.SetGlobalFloat(NearRadiusId, tuning.noEchoNearRadius);
+        }
+
+        // After every Update, so EchoScheduler has already taken back what
+        // the player can't see: nothing blinks through a wall for a frame.
+        public void LateUpdate() => DrawSliders();
+
+        // Lights a sliding wall's whole outline at revealTime (its own sound
+        // reaching the player). Adds what it lit to chunks.
+        public void FlashSlider(int firstSegment, int count, float revealTime, List<ChunkAddress> chunks)
+        {
+            for (int id = firstSegment; id < firstSegment + count; id++)
+            {
+                int pieces = ChunkCount(room.Segments.All[id], 0f, 1f);
+                for (int i = 0; i < pieces; i++)
+                {
+                    var glow = new SliderGlow { SegmentId = id, T0 = i / (float)pieces, T1 = (i + 1) / (float)pieces, RevealTime = revealTime, Level = 1f };
+                    _sliderGlows.Add(glow);
+                    chunks.Add(new ChunkAddress(id, glow.T0, glow.T1, revealTime, 0, 0, 0, true));
+                }
+            }
+        }
+
+        // Only while a sliding wall is lit: its few strips are rewritten each
+        // frame at the wall's present place, with the brightness worked out
+        // here and carried in the vertex alpha.
+        private void DrawSliders()
+        {
+            if (_sliderGlows.Count == 0 && _sliderMeshEmpty) return;
+            _verts.Clear();
+            _colors.Clear();
+            _uv0.Clear();
+            _uv1.Clear();
+            _tris.Clear();
+            float now = ClockDriver.EchoClock.Now;
+            float glowRadius = tuning.revealStripeWidthPx * CameraRig.WorldPerPixel();
+            // Pressed a moment ago at its own place: the shader draws it as
+            // fully lit and leaves the rest to the alpha.
+            float litSince = now - 0.5f * tuning.holdSeconds;
+            for (int i = _sliderGlows.Count - 1; i >= 0; i--)
+            {
+                var glow = _sliderGlows[i];
+                float age = now - glow.RevealTime;
+                if (age < 0f) continue; // its echo is still on the way
+                float brightness = glow.Level * MemoryCurve.Brightness(age, SliderHoldSeconds, SliderFadeSeconds);
+                if (age >= SliderHoldSeconds + SliderFadeSeconds)
+                {
+                    _sliderGlows.RemoveAt(i);
+                    continue;
+                }
+                var segment = room.Segments.All[glow.SegmentId];
+                bool red = !RevealGate.PassesReflectivity(segment.Reflectivity);
+                var color = red ? tuning.noEchoWallColor : segment.MaterialId == 0 ? SlidingWallColor : ColorFor(segment.MaterialId);
+                color.a = brightness;
+                float reflectivity = red ? 1f : segment.Reflectivity;
+                var outward = (-segment.Normal).ToUnity();
+                var a = segment.PointAt(glow.T0).ToUnity();
+                var b = segment.PointAt(glow.T1).ToUnity();
+                AppendChunkVertices(a, b, outward, color, (a + b) * 0.5f, litSince, reflectivity);
+                if (glow.T0 <= 1e-4f && IsConvexCorner(segment, atEnd: false, out var otherOutA))
+                    AppendCornerGlow(a, outward, otherOutA, color, a, litSince, reflectivity, glowRadius);
+                if (glow.T1 >= 1f - 1e-4f && IsConvexCorner(segment, atEnd: true, out var otherOutB))
+                    AppendCornerGlow(b, outward, otherOutB, color, b, litSince, reflectivity, glowRadius);
+            }
+            FillMesh(_meshes[SliderSlot]);
+            _sliderMeshEmpty = _verts.Count == 0;
+            var bounds = _meshes[SliderSlot].bounds;
+            bounds.Expand(2f);
+            _meshes[SliderSlot].bounds = bounds;
         }
 
 
@@ -330,8 +419,18 @@ namespace EchoLocation.Game
             float reachRadius)
         {
             bool reflects = RevealGate.PassesReflectivity(segment.Reflectivity);
+            // A hunter lights only in this press's own mesh,
+            // which keeps the place it was hit at: the glow stays behind
+            // while the thing moves on. It leaves no trail (the ledger goes
+            // by segment, so its trail would jump along with it). A moving
+            // red thing is shown by any wave that reaches it, not only one
+            // sent within 1.2 m like a red wall: it would be on the player
+            // before they could act. It still makes no echo sound.
+            bool moving = room.IsMoving(segment.Id);
+            float shownReflectivity = moving && !reflects ? 1f : segment.Reflectivity;
             int chunks = ChunkCount(segment, t0, t1);
-            var color = ColorFor(segment.MaterialId);
+            bool slider = room.IsSlider(segment.Id);
+            var color = moving && !reflects ? tuning.noEchoWallColor : ColorFor(segment.MaterialId);
             var outward = (-segment.Normal).ToUnity();
             float glowRadius = tuning.revealStripeWidthPx * CameraRig.WorldPerPixel();
             for (int i = 0; i < chunks; i++)
@@ -342,7 +441,7 @@ namespace EchoLocation.Game
                 var endPos = segment.PointAt(ce).ToUnity();
 
                 int vertexStart = _verts.Count;
-                AppendChunkVertices(startPos, endPos, outward, color, source, pressTime, segment.Reflectivity);
+                if (!slider) AppendChunkVertices(startPos, endPos, outward, color, source, pressTime, shownReflectivity);
 
                 var mid = segment.PointAt((cs + ce) * 0.5f).ToUnity();
                 float dist = Vector2.Distance(source, mid);
@@ -357,9 +456,18 @@ namespace EchoLocation.Game
                     ? pressTime + Mathf.Max(Vector2.Distance(source, startPos), Vector2.Distance(source, endPos)) / speed
                     : pressTime + 2f * dist / speed;
 
-                bool recorded = reflects;
-                if (recorded) _ledger.Record(segment.Id, cs, ce, revealTime, pressTime);
-                _lastPressChunks.Add(new ChunkAddress(segment.Id, cs, ce, revealTime, slot, vertexStart, 4, recorded));
+                bool recorded = reflects || moving;
+                if (reflects && !moving) _ledger.Record(segment.Id, cs, ce, revealTime, pressTime);
+                _lastPressChunks.Add(new ChunkAddress(segment.Id, cs, ce, revealTime, slot, vertexStart, slider ? 0 : 4, recorded));
+                if (slider)
+                {
+                    _sliderGlows.Add(new SliderGlow
+                    {
+                        SegmentId = segment.Id, T0 = cs, T1 = ce, RevealTime = revealTime,
+                        Level = dist > reachRadius ? tuning.trailFloor : 1f,
+                    });
+                    continue;
+                }
 
                 // Bridge the line-join gap, but only at a convex wall corner
                 // (interior angle < 180 deg, the ordinary "two walls meet"
@@ -367,9 +475,9 @@ namespace EchoLocation.Game
                 // corridor turning away) is an opening, not a solid joint,
                 // and bridging it would paint over empty space.
                 if (i == 0 && cs <= 1e-4f && IsConvexCorner(segment, atEnd: false, out var otherOutA))
-                    AppendCornerGlow(startPos, outward, otherOutA, color, source, pressTime, segment.Reflectivity, glowRadius);
+                    AppendCornerGlow(startPos, outward, otherOutA, color, source, pressTime, shownReflectivity, glowRadius);
                 if (i == chunks - 1 && ce >= 1f - 1e-4f && IsConvexCorner(segment, atEnd: true, out var otherOutB))
-                    AppendCornerGlow(endPos, outward, otherOutB, color, source, pressTime, segment.Reflectivity, glowRadius);
+                    AppendCornerGlow(endPos, outward, otherOutB, color, source, pressTime, shownReflectivity, glowRadius);
             }
         }
 
@@ -424,6 +532,11 @@ namespace EchoLocation.Game
         // reveal keeps fading on its own schedule.
         public void SuppressChunk(ChunkAddress chunk)
         {
+            if (room.IsSlider(chunk.SegmentId))
+            {
+                _sliderGlows.RemoveAll(g => g.SegmentId == chunk.SegmentId && g.T0 == chunk.T0 && g.RevealTime == chunk.RevealTime);
+                return;
+            }
             SuppressLiveVertices(chunk.Slot, chunk.VertexStart, chunk.VertexCount);
             if (chunk.Recorded && _ledger.Retract(chunk.SegmentId, chunk.T0, chunk.T1)) RebuildTrailMesh();
         }
@@ -473,7 +586,7 @@ namespace EchoLocation.Game
         {
             float nearFlag = near ? 1f : 0f;
             int baseIndex = _verts.Count;
-            var c = new Color(color.r, color.g, color.b, 1f);
+            var c = color;
             var uv1 = new Vector4(source.x, source.y, tPress, reflectivity);
 
             _verts.Add(new Vector3(start.x, start.y, 0f)); // start, inner (crossT 0)
@@ -508,7 +621,7 @@ namespace EchoLocation.Game
         {
             float nearFlag = near ? 1f : 0f;
             int baseIndex = _verts.Count;
-            var c = new Color(color.r, color.g, color.b, 1f);
+            var c = color;
             var uv1 = new Vector4(source.x, source.y, tPress, reflectivity);
 
             _verts.Add(new Vector3(corner.x, corner.y, 0f));
@@ -573,6 +686,12 @@ namespace EchoLocation.Game
 
         private void WriteMesh(Mesh mesh)
         {
+            FillMesh(mesh);
+            MeshRebuildCount++;
+        }
+
+        private void FillMesh(Mesh mesh)
+        {
             mesh.Clear();
             mesh.SetVertices(_verts);
             mesh.SetColors(_colors);
@@ -580,7 +699,6 @@ namespace EchoLocation.Game
             mesh.SetUVs(1, _uv1);
             mesh.SetTriangles(_tris, 0);
             mesh.RecalculateBounds();
-            MeshRebuildCount++;
         }
 
 
