@@ -41,7 +41,7 @@ namespace EchoLocation.Game
 
         public static void Fill(InfoPopup popup, StringKey message, Action retry)
         {
-            popup.Say(Strings.Get(StringKey.NoConnection), Strings.Get(message));
+            popup.SayOffline(Strings.Get(StringKey.NoConnection), Strings.Get(message));
             popup.SetMain(Strings.Get(StringKey.TryAgain), retry);
         }
     }

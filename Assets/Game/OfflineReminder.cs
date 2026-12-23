@@ -54,7 +54,7 @@ namespace EchoLocation.Game
         {
             _shown = true;
             _popup = InfoPopup.Open(_parent, _template, "OfflineReminder", StringKey.Title);
-            _popup.Say(Strings.Get(StringKey.NoConnection), Strings.Get(StringKey.WillNeedInternet));
+            _popup.SayOffline(Strings.Get(StringKey.YouAreOffline), Strings.Get(StringKey.ConnectSoon));
         }
     }
 }

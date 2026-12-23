@@ -219,7 +219,7 @@ namespace EchoLocation.Tests
             yield return null;
             yield return null;
             var popup = Object.FindFirstObjectByType<InfoPopup>();
-            StringAssert.Contains("NEED INTERNET", popup.transform.Find("Info").GetComponent<Text>().text);
+            StringAssert.Contains("CONNECT SOON", popup.transform.Find("Info").GetComponent<Text>().text);
             popup.okButton.onClick.Invoke();
             TestScenes.LoadMenu();
             yield return null;

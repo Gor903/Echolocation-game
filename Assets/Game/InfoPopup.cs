@@ -31,6 +31,8 @@ namespace EchoLocation.Game
         private Text _headline;
         private Text _info;
         private AdSign _infoSign;
+        private Text _title;
+        private OfflineWaves _waves;
         private Action _onMain;
         private Action _onSmall;
         private readonly List<Row> _rows = new List<Row>();
@@ -62,6 +64,7 @@ namespace EchoLocation.Game
             var top = Line(rect, "Title", 260f);
             SonarStyle.Title(top, 48, SonarStyle.Ink);
             top.text = SonarStyle.Caps(Strings.Get(title));
+            _title = top;
             _headline = Line(rect, "Headline", 160f);
             SonarStyle.Label(_headline, 44, SonarStyle.Ink);
             _info = Line(rect, "Info", 88f);
@@ -110,6 +113,16 @@ namespace EchoLocation.Game
             for (int i = 0; i < MaxRows; i++) SetRow(i, null, null, SonarStyle.Muted);
             SetMain(null, null);
             SetSmall(null, null);
+            if (_waves != null) _waves.gameObject.SetActive(false);
+        }
+
+        // No internet: the same places, with waves behind the words.
+        public void SayOffline(string headline, string info)
+        {
+            Say(headline, info);
+            if (_waves == null) _waves = OfflineWaves.Make(transform as RectTransform, new Vector2(BoxWidth, BoxHeight), _title.transform.GetSiblingIndex());
+            _waves.gameObject.SetActive(true);
+            _waves.KeepClear(_title, _headline, _info);
         }
 
         public void SayInfo(string info, Color color)

@@ -208,6 +208,10 @@ namespace EchoLocation.Tests
                 yield return new WaitForSecondsRealtime(1f);
                 yield return OnCamera();
                 Save(Camera.main, "offline_1_reminder");
+                // The waves move: the same popup a moment later.
+                yield return new WaitForSecondsRealtime(0.7f);
+                yield return OnCamera();
+                Save(Camera.main, "offline_1_reminder_later");
                 Object.DestroyImmediate(Object.FindFirstObjectByType<InfoPopup>().gameObject);
                 SavedProgress.Pass(10);
                 PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
