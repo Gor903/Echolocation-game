@@ -63,13 +63,21 @@ namespace EchoLocation.Game
             _tint.color = new Color(tint.r, tint.g, tint.b, Mathf.Min(tint.a, TintAlpha));
             _tint.raycastTarget = false;
 
-            SonarStyle.FillScreen(imageRect);
-            SonarStyle.FillScreen(tintRect);
+            Fit();
+        }
+
+        // Also on every Capture: the pause panel is built while the scene
+        // loads, before the safe area is known, and the phone may turn over.
+        private void Fit()
+        {
+            SonarStyle.FillScreen(_image.rectTransform);
+            SonarStyle.FillScreen(_tint.rectTransform);
         }
 
         // Grabs the game as it is now. Call just before showing the panel.
         public void Capture()
         {
+            Fit();
             var tex = Grab(Width, Radius, Passes);
             HideGameWhileShown();
             if (tex == null)
