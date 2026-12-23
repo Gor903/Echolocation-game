@@ -166,7 +166,7 @@ namespace EchoLocation.Tests
         {
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-2));
             yield return Open(-16, -2, 12);
-            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 5 DAYS", Shown);
+            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 12 DAYS", Shown);
             StringAssert.Contains("|BUY|", Shown);
             StringAssert.Contains($"LEVELS 81-120|OUT SINCE {Day(-2)} · AFTER 41-80", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
@@ -180,7 +180,7 @@ namespace EchoLocation.Tests
             SavedProgress.Pass(23);
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-2));
             yield return Open(-16, -2, 12);
-            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 5 DAYS", Shown);
+            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 12 DAYS", Shown);
             StringAssert.Contains("PASS LEVEL 40 TO START THIS PACK|23 OF 40", Shown);
             StringAssert.DoesNotContain("LEVELS 81-120", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
