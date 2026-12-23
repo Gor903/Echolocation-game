@@ -8,6 +8,8 @@ namespace EchoLocation.Game
     // text"): the game's waves leave the player's dot like a big Wi-Fi sign,
     // and the farthest breaks into red pieces. The waves fade behind the
     // text and at the edge of the box, so the words stay easy to read.
+    // Without its own CanvasRenderer the editor draws nothing, with no error.
+    [RequireComponent(typeof(CanvasRenderer))]
     public class OfflineWaves : Graphic
     {
         private const float DotY = -80f;

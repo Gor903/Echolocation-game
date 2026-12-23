@@ -220,6 +220,8 @@ namespace EchoLocation.Tests
             yield return null;
             var popup = Object.FindFirstObjectByType<InfoPopup>();
             StringAssert.Contains("CONNECT SOON", popup.transform.Find("Info").GetComponent<Text>().text);
+            var waves = popup.GetComponentInChildren<OfflineWaves>().GetComponent<CanvasRenderer>();
+            Assert.IsTrue(waves != null && waves.materialCount > 0, "the waves are drawn");
             popup.okButton.onClick.Invoke();
             TestScenes.LoadMenu();
             yield return null;
