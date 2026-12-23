@@ -117,7 +117,21 @@ namespace EchoLocation.Game
         public static PackState StateOf(CloudPack pack) =>
             CloudPlan.Find(_installedCopy(), pack.Id) != null
                 ? PackState.Owned
-                : PackAccess.StateOf(pack, ServerNowUtc, PackOwnership.Owns(pack));
+                : PackAccess.StateOf(pack, ServerNowUtc, PackOwnership.Owns(pack), PreviousInstalled(pack));
+
+        // The day the player's week for this pack counts from: when the levels
+        // before it were installed. Not installed yet: the week hasn't begun.
+        public static DateTime PreviousInstalled(CloudPack pack)
+        {
+            string previous = InstallDates.Game;
+            foreach (var other in Remote)
+            {
+                if (other.Id == pack.Id) break;
+                previous = other.Id;
+            }
+            bool have = previous == InstallDates.Game || CloudPlan.Find(_installedCopy(), previous) != null;
+            return (have ? InstallDates.Of(previous) : null) ?? ServerNowUtc;
+        }
 
         // Tuning.asset playerRadius, as in LevelFileTests.
         private const float PlayerRadius = 0.3f;
@@ -133,7 +147,7 @@ namespace EchoLocation.Game
             NeedsUpdate,  // the next pack needs a newer game from the store
             Offline,      // no connection, or the server didn't answer
             Broken,       // the server's files failed the checks; nothing changed
-            Locked,       // the next pack is announced, in or in early access (PackOfferPanel)
+            Locked,       // the next pack is announced, for sale, or waits for GET LEVELS (PackOfferPanel)
         }
 
         public static bool Busy { get; private set; }
@@ -185,10 +199,11 @@ namespace EchoLocation.Game
         }
 
         // Checks the server and downloads newer versions of packs the player
-        // owns and, with `fetchNew`, every pack they don't have yet.
+        // owns and, with `fetchNew`, every pack they don't have yet. One that
+        // opens with ads downloads only from its own button (`fromOffer`).
         // `done` runs on the main thread with the outcome and the number of
         // levels added to the end of the list.
-        public static void Fetch(bool fetchNew, Action<Outcome, int> done)
+        public static void Fetch(bool fetchNew, Action<Outcome, int> done, bool fromOffer = false)
         {
             if (Busy)
             {
@@ -203,27 +218,15 @@ namespace EchoLocation.Game
                 done?.Invoke(o, n);
             };
 
-            Get(ListFile, (ok, text) =>
+            GetList((remote, problem) =>
             {
-                if (!ok)
+                if (remote == null)
                 {
-                    finish(text == NotFound ? Outcome.Broken : Outcome.Offline, 0);
+                    finish(problem, 0);
                     return;
                 }
-                List<CloudPack> remote;
-                try
-                {
-                    remote = CloudIndex.Parse(text, "cloud " + ListFile);
-                }
-                catch (LevelFormatException e)
-                {
-                    Debug.LogWarning("Cloud levels: " + e.Message);
-                    finish(Outcome.Broken, 0);
-                    return;
-                }
-                SaveRemote(remote);
                 var queue = CloudPlan.ToFetch(remote, _installedCopy(), fetchNew,
-                    pack => PackAccess.MayInstall(StateOf(pack)), out bool needsUpdate);
+                    pack => MayInstall(StateOf(pack), fromOffer), out bool needsUpdate);
                 if (queue.Count == 0)
                 {
                     finish(needsUpdate ? Outcome.NeedsUpdate : NotInstalled().Count > 0 ? Outcome.Locked : Outcome.NothingNew, 0);
@@ -234,8 +237,47 @@ namespace EchoLocation.Game
                 {
                     LevelSession.Refresh();
                     int added = LevelSession.Count - before;
-                    finish(added > 0 ? Outcome.Added : result, added);
+                    if (added > 0) result = Outcome.Added;
+                    else if (fetchNew && result == Outcome.Updated && NotInstalled().Count > 0) result = Outcome.Locked;
+                    finish(result, added);
                 });
+            });
+        }
+
+        private static bool MayInstall(PackState state, bool fromOffer) =>
+            PackAccess.MayInstall(state) && (fromOffer || state != PackState.AdUnlock);
+
+        // Every time the game opens (Gor, 23 Dec): asks for the pack list and
+        // its release days and keeps the new copy. No answer: the old copy stays.
+        public static void CheckList() => GetList((remote, problem) => { });
+
+        // Downloads and keeps the pack list; null and the reason if that failed.
+        private static void GetList(Action<List<CloudPack>, Outcome> done)
+        {
+            string file = ListFile;
+            Get(file, (ok, text) =>
+            {
+                if (!ok)
+                {
+                    done(null, text == NotFound ? Outcome.Broken : Outcome.Offline);
+                    return;
+                }
+                List<CloudPack> remote;
+                try
+                {
+                    remote = CloudIndex.Parse(text, "cloud " + file);
+                }
+                catch (LevelFormatException e)
+                {
+                    Debug.LogWarning("Cloud levels: " + e.Message);
+                    done(null, Outcome.Broken);
+                    return;
+                }
+                // Now the server's date is known: the week of a new player starts here.
+                InstallDates.Note(InstallDates.Game, ServerNowUtc);
+                foreach (var pack in Installed) InstallDates.Note(pack.Id, ServerNowUtc);
+                SaveRemote(remote);
+                done(remote, Outcome.NothingNew);
             });
         }
 
@@ -328,6 +370,7 @@ namespace EchoLocation.Game
             if (File.Exists(manifest)) File.Delete(manifest);
             File.Move(temp, manifest);
             _installed = merged;
+            InstallDates.Note(pack.Id, ServerNowUtc);
         }
 
         private static List<CloudPack> ReadList(string name, string what)

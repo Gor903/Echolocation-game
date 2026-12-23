@@ -1,0 +1,248 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using EchoLocation.Core;
+using EchoLocation.Game;
+using Object = UnityEngine.Object;
+
+namespace EchoLocation.Tests
+{
+    // MORE LEVELS with release days, the paid week of each player, and the
+    // notification on a release day (Gor, 23 Dec, from approved pictures).
+    public class ReleaseDatesTests
+    {
+        private sealed class FakePhone : INotificationService
+        {
+            public NotificationPermission Answer = NotificationPermission.Allowed;
+            public DateTime? When;
+            public string Text;
+            public int Asked, SettingsOpened;
+            public NotificationPermission Permission { get; set; } = NotificationPermission.NotAsked;
+
+            public void Ask(Action done)
+            {
+                Asked++;
+                Permission = Answer;
+                done?.Invoke();
+            }
+
+            public void Schedule(DateTime when, string title, string text)
+            {
+                When = when;
+                Text = text;
+            }
+
+            public void Cancel() => When = null;
+            public void OpenSettings() => SettingsOpened++;
+        }
+
+        private SavedProgress _saved;
+        private bool _savedTestMode;
+        private string _dir;
+        private FakePhone _phone;
+
+        private static DateTime Today => DateTime.UtcNow.Date;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _savedTestMode = CloudLevels.TestMode;
+            _saved = new SavedProgress();
+            CloudLevels.TestMode = false;
+            _dir = Path.Combine(Application.temporaryCachePath, "release-dates-tests");
+            if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+            Directory.CreateDirectory(_dir);
+            CloudLevels.Dir = _dir;
+            LevelSession.Refresh();
+            PackOwnership.ClearForTests();
+            InstallDates.ClearForTests();
+            ReleaseNotifications.ClearForTests();
+            _phone = new FakePhone();
+            ReleaseNotifications.Service = _phone;
+            Monetization.Override(new NullAdService(editor: false), new BlockAdTests.FakeStore());
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            CloudLevels.BaseUrlOverride = null;
+            CloudLevels.TestMode = _savedTestMode;
+            CloudLevels.Dir = null;
+            LevelSession.Refresh();
+            _saved.Restore();
+            ReleaseNotifications.ClearForTests();
+            ReleaseNotifications.Service = null;
+            Monetization.Override(null, null);
+            GameBootstrap.OpenMenu = true;
+            Time.timeScale = 1f;
+        }
+
+        // 41-80, 81-120, ...: out on these days from today.
+        public static void SaveList(string dir, params int[] days)
+        {
+            var packs = new List<CloudPack>();
+            for (int i = 0; i < days.Length; i++)
+            {
+                int first = 41 + i * 40;
+                var pack = new CloudPack
+                {
+                    Id = $"pack-{first}-{first + 39}", Product = $"pack_{first}_{first + 39}", Size = 40, Release = Today.AddDays(days[i]),
+                };
+                if (days[i] <= 0)
+                    for (int n = first; n < first + 40; n++) pack.Levels.Add($"{n}-test");
+                packs.Add(pack);
+            }
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "remote-packs.json"), CloudIndex.Write(packs));
+            CloudLevels.Dir = dir;
+        }
+
+        private static string Day(int fromToday) =>
+            Today.AddDays(fromToday).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant();
+
+        private IEnumerator Open(params int[] days)
+        {
+            SaveList(_dir, days);
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            var start = Object.FindFirstObjectByType<StartScreen>();
+            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+            yield return null;
+        }
+
+        private static string Shown
+        {
+            get
+            {
+                var lines = new List<string>();
+                foreach (var t in Object.FindFirstObjectByType<PackOfferPanel>().GetComponentsInChildren<Text>())
+                    if (t.text.Length > 0) lines.Add(System.Text.RegularExpressions.Regex.Replace(t.text, " +", " "));
+                return string.Join("|", lines);
+            }
+        }
+
+        private static PackOfferPanel Panel => Object.FindFirstObjectByType<PackOfferPanel>();
+
+        [UnityTest]
+        public IEnumerator BeforeTheRelease_ShowsOnlyItsDay()
+        {
+            yield return Open(14, 28);
+            StringAssert.Contains("LEVELS 41-80|COMING " + Day(14), Shown);
+            StringAssert.DoesNotContain("81-120", Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+            Assert.IsFalse(Panel.restoreButton.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator ReleaseDay_Sells_AndShowsTheNextDay()
+        {
+            InstallDates.Set(InstallDates.Game, Today.AddDays(-14));
+            yield return Open(0, 14);
+            StringAssert.Contains("OUT TODAY · FREE WITH IN 7 DAYS", Shown);
+            StringAssert.Contains("|BUY|", Shown);
+            StringAssert.Contains("LEVELS 81-120|COMING " + Day(14), Shown);
+            Assert.IsTrue(Panel.restoreButton.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator AfterTheWeek_GetLevels()
+        {
+            InstallDates.Set(InstallDates.Game, Today.AddDays(-21));
+            yield return Open(-7, 7);
+            StringAssert.Contains($"OUT SINCE {Day(-7)} · ONE PER TEN LEVELS", Shown);
+            StringAssert.Contains("|GET LEVELS 41-80|", Shown);
+        }
+
+        [UnityTest]
+        public IEnumerator LatePlayer_BuysOrWaits_AndSeesEveryDay()
+        {
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-2));
+            yield return Open(-16, -2, 12);
+            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 5 DAYS", Shown);
+            StringAssert.Contains("|BUY|", Shown);
+            StringAssert.Contains($"LEVELS 81-120|OUT SINCE {Day(-2)} · AFTER 41-80", Shown);
+            StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
+        }
+
+        // Its week begins only when the levels before it are installed.
+        [Test]
+        public void PackAfterAMissingOne_IsNotOpenWithAdsYet()
+        {
+            InstallDates.Set(InstallDates.Game, Today.AddDays(-60));
+            SaveList(_dir, -40, -26);
+            Assert.AreEqual(PackState.AdUnlock, CloudLevels.StateOf(CloudLevels.Remote[0]));
+            Assert.AreEqual(PackState.EarlyAccess, CloudLevels.StateOf(CloudLevels.Remote[1]));
+        }
+
+        [UnityTest]
+        public IEnumerator MoreLevels_AsksThePhoneOnce_AndPlansTheMessage()
+        {
+            yield return Open(14);
+            Assert.AreEqual(1, _phone.Asked);
+            Assert.AreEqual("Levels 41-80 are out!", _phone.Text);
+            Assert.AreEqual(Today.AddDays(14), _phone.When.Value.Date);
+
+            Object.DestroyImmediate(Panel.gameObject);
+            yield return Open(14);
+            Assert.AreEqual(1, _phone.Asked);
+
+            // The day moved while the game was closed.
+            SaveList(_dir, 20);
+            ReleaseNotifications.Sync();
+            Assert.AreEqual(Today.AddDays(20), _phone.When.Value.Date);
+        }
+
+        [Test]
+        public void SettingsButton_TurnsTheMessageOffAndOn()
+        {
+            SaveList(_dir, 14);
+            _phone.Permission = NotificationPermission.Allowed;
+            Assert.AreEqual("Notifications: On", ReleaseNotifications.Label, "on by default");
+            ReleaseNotifications.Sync();
+            Assert.IsNotNull(_phone.When);
+
+            ReleaseNotifications.Toggle(null);
+            Assert.AreEqual("Notifications: Off", ReleaseNotifications.Label);
+            Assert.IsNull(_phone.When);
+
+            ReleaseNotifications.Toggle(null);
+            Assert.AreEqual("Notifications: On", ReleaseNotifications.Label);
+            Assert.IsNotNull(_phone.When);
+        }
+
+        [Test]
+        public void SettingsButton_AfterANo_ReadsOff_AndOpensThePhonesSettings()
+        {
+            _phone.Permission = NotificationPermission.Blocked;
+            Assert.AreEqual("Notifications: Off", ReleaseNotifications.Label);
+            ReleaseNotifications.Toggle(null);
+            Assert.AreEqual(1, _phone.SettingsOpened);
+            Assert.AreEqual(0, _phone.Asked);
+        }
+
+        // The check at every start: the server's list replaces the phone's copy.
+        [UnityTest]
+        public IEnumerator CheckList_ReplacesAWrongCopy_AndNotesTheInstallDay()
+        {
+            SaveList(_dir, 3);
+            string server = Path.Combine(_dir, "server");
+            SaveList(server, 14);
+            File.Move(Path.Combine(server, "remote-packs.json"), Path.Combine(server, "packs.json"));
+            CloudLevels.Dir = _dir;
+            Assert.AreEqual(Today.AddDays(3), CloudLevels.Remote[0].Release);
+
+            CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
+            CloudLevels.CheckList();
+            float until = Time.realtimeSinceStartup + 25f;
+            while (CloudLevels.Remote[0].Release != Today.AddDays(14) && Time.realtimeSinceStartup < until) yield return null;
+            Assert.AreEqual(Today.AddDays(14), CloudLevels.Remote[0].Release);
+            Assert.IsTrue(InstallDates.Of(InstallDates.Game).HasValue);
+        }
+    }
+}

@@ -3,9 +3,11 @@
 // downloads the next one once it is free or unlocked. Served by GitHub
 // Pages (.github/workflows/pages.yml), raw.githubusercontent.com as fallback.
 //
-// Paid early access (Gor, 19 Dec): a pack with a "release" day (UTC) can
-// only be bought ("product", a one-time product in Play Console and App
-// Store Connect, $2.99) for its first "earlyAccessDays"; after that it
+// Paid early access (Gor, 19 and 23 Dec): a pack with a "release" day (UTC)
+// can only be bought ("product", a one-time product in Play Console and App
+// Store Connect, $2.99) for "earlyAccessDays". They count from the release
+// day, or from the day this player installed the pack before it (the game
+// itself for 41-80) if that is later. After that it
 // downloads free and one rewarded ad opens each ten of its levels
 // (Core/LevelBlocks). A pack without "release" needs no ads.
 // "levels": [] announces a pack before its levels are ready ("Coming
@@ -16,7 +18,10 @@
 //   Assets/Resources/Levels, docs/LEVELS.md), played in this order.
 // - Only add levels at the END of a pack, and only add packs at the end:
 //   players' progress is by position. Don't move a pack's release day
-//   once it is out.
+//   once it is out. Before that it can move: phones ask for this list every
+//   time the game opens and correct their copy and their notification.
+// - Every release also gives the pack after it a "release" day (Gor, 23 Dec:
+//   a new pack every two weeks); MORE LEVELS shows it.
 // - After changing a pack that players may already have, raise its
 //   "version" so their game fetches it again.
 // - "format" is the world file format the pack needs; older games leave it

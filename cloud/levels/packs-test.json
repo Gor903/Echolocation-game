@@ -1,9 +1,10 @@
 // TEST ONLY (Gor, 20 Dec): the pack list a phone reads in test mode
 // (tap the start screen's title 7 times; "TEST PACKS ON" shows top left).
 // Players never read this file; they read packs.json, where 41-80 is
-// still "coming soon". Same rules as packs.json. "release" is today, so the
-// pack is in its paid week and offers the $2.99 purchase (Gor, 20 Dec: test
-// the payment); set it 8 days back to test the rewarded-ad unlock instead.
+// still "coming soon". Same rules as packs.json. 41-80 is
+// out and 81-120 has a day, so MORE LEVELS shows both. The pack is in the
+// player's paid week for 7 days after the game first asked for this list; to
+// test the ads instead, set "earlyAccessDays" to 0.
 {
   "format": 1,
   "earlyAccessDays": 7,
@@ -61,6 +62,8 @@
     {
       "id": "pack-81-120",
       "size": 40,
+      "release": "2027-01-03",
+      "product": "pack_81_120",
       "levels": []
     }
   ]

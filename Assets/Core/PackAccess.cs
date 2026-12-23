@@ -9,7 +9,7 @@ namespace EchoLocation.Core
         Free,         // no release date: anyone can download it
         Owned,        // bought, or already on the phone
         Upcoming,     // announced; not out yet (or no levels yet)
-        EarlyAccess,  // its first days out: only buying unlocks it
+        EarlyAccess,  // this player's paid week: only buying unlocks it
         AdUnlock,     // after early access: anyone can download it; an ad opens each ten levels (LevelBlocks)
     }
 
@@ -17,20 +17,67 @@ namespace EchoLocation.Core
     // can only be bought for its first EarlyAccessDays; after that anyone can
     // download it and one rewarded ad opens each ten of its levels. "Now" is the server's clock (the Date header
     // of the index download), so changing the phone's clock skips nothing.
+    //
+    // The paid week is each player's own (Gor, 23 Dec): it starts the day they
+    // installed the levels before the pack (the game itself for 41-80), or on
+    // the release day if that is later. A player who comes weeks late still
+    // buys or waits a week for each pack; one who keeps up follows the release days.
     public static class PackAccess
     {
         public const int DefaultEarlyAccessDays = 7;
 
-        public static PackState StateOf(CloudPack pack, DateTime serverNowUtc, bool owned)
+        public static PackState StateOf(CloudPack pack, DateTime serverNowUtc, bool owned, DateTime? previousInstalledUtc = null)
         {
             if (owned) return PackState.Owned;
             if (!pack.Release.HasValue) return pack.Levels.Count > 0 ? PackState.Free : PackState.Upcoming;
             if (pack.Levels.Count == 0 || serverNowUtc < pack.Release.Value) return PackState.Upcoming;
-            return serverNowUtc < AdUnlockFrom(pack) ? PackState.EarlyAccess : PackState.AdUnlock;
+            return serverNowUtc < AdUnlockFrom(pack, previousInstalledUtc) ? PackState.EarlyAccess : PackState.AdUnlock;
         }
 
-        public static DateTime AdUnlockFrom(CloudPack pack) =>
-            pack.Release.Value.AddDays(pack.EarlyAccessDays);
+        public static DateTime AdUnlockFrom(CloudPack pack, DateTime? previousInstalledUtc = null)
+        {
+            DateTime from = pack.Release.Value;
+            if (previousInstalledUtc.HasValue && previousInstalledUtc.Value > from) from = previousInstalledUtc.Value;
+            return from.AddDays(pack.EarlyAccessDays);
+        }
+
+        // The next pack to come out: the earliest release day still ahead, or null.
+        public static CloudPack NextRelease(IEnumerable<CloudPack> remote, DateTime serverNowUtc)
+        {
+            CloudPack next = null;
+            foreach (var pack in remote)
+                if (pack.Release.HasValue && pack.Release.Value > serverNowUtc && (next == null || pack.Release.Value < next.Release.Value))
+                    next = pack;
+            return next;
+        }
+
+        // When the phone tells the player: noon on the release day where they
+        // are, or later where the pack isn't out yet at noon (it comes out at
+        // midnight UTC, so far east of Greenwich that is after noon).
+        public static DateTime NotifyAt(DateTime releaseUtc, TimeSpan utcOffset)
+        {
+            var noon = DateTime.SpecifyKind(releaseUtc.Date.AddHours(12), DateTimeKind.Unspecified);
+            var outAt = DateTime.SpecifyKind(releaseUtc + utcOffset, DateTimeKind.Unspecified);
+            return outAt > noon ? outAt : noon;
+        }
+
+        // The packs MORE LEVELS lists under the one it offers: the pack after
+        // it if that is out, and the next one still to come.
+        public static List<CloudPack> ListedAfter(IList<CloudPack> notInstalled, DateTime serverNowUtc)
+        {
+            var result = new List<CloudPack>();
+            if (notInstalled.Count == 0 || IsUpcoming(notInstalled[0], serverNowUtc)) return result;
+            for (int i = 1; i < notInstalled.Count; i++)
+            {
+                bool upcoming = IsUpcoming(notInstalled[i], serverNowUtc);
+                if (i == 1 || upcoming) result.Add(notInstalled[i]);
+                if (upcoming) break;
+            }
+            return result;
+        }
+
+        private static bool IsUpcoming(CloudPack pack, DateTime serverNowUtc) =>
+            StateOf(pack, serverNowUtc, false) == PackState.Upcoming;
 
         // Whole days left until `when`, counting a part day as one (shown as "in 3 days").
         public static int DaysUntil(DateTime when, DateTime serverNowUtc)

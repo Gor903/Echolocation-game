@@ -8,7 +8,7 @@ namespace EchoLocation.Game
     // The ad that opens the next ten levels, started by the button itself
     // with no box in between (Gor, 23 Dec): NEXT LEVEL after level 20, START,
     // or the blurred row in the level select. Lives on the line of text that
-    // says so ("WATCH AD TO OPEN 21-30"), which also shows how it is going.
+    // says so ("WATCH TO OPEN 21-30"), which also shows how it is going.
     // No ad to show while online opens the levels for free; offline asks the
     // player to connect (ConnectionPrompt).
     public class BlockAd : MonoBehaviour
