@@ -17,10 +17,8 @@ namespace EchoLocation.Game
         private static void OnLaunch()
         {
             CloudLevels.RemoteChanged -= ReleaseNotifications.Sync;
-#if UNITY_EDITOR
             // Tests bring their own pack lists.
-            if (Application.isBatchMode || System.Environment.GetEnvironmentVariable("CI") != null) return;
-#endif
+            if (TestRun.Is) return;
             CloudLevels.RemoteChanged += ReleaseNotifications.Sync;
             Instance.Check();
         }
@@ -41,6 +39,12 @@ namespace EchoLocation.Game
 
         // A coroutine that outlives the screen that started it.
         public static void Run(IEnumerator routine) => Instance.StartCoroutine(routine);
+
+        // The connection is back.
+        public static void CheckNow()
+        {
+            if (!TestRun.Is) Instance.Check();
+        }
 
         private void Check()
         {

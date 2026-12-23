@@ -29,16 +29,16 @@ namespace EchoLocation.EditorTools
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        [MenuItem("EchoLocation/Moving test levels/1 Sliding wall")]
+        [MenuItem("EchoLocation/Moving test levels/1 Sliding wall", false, 61)]
         public static void SlidingWall() => Open(Ids[0]);
 
-        [MenuItem("EchoLocation/Moving test levels/2 Moving red block")]
+        [MenuItem("EchoLocation/Moving test levels/2 Moving red block", false, 62)]
         public static void RedBlock() => Open(Ids[1]);
 
-        [MenuItem("EchoLocation/Moving test levels/3 Patrolling hunter")]
+        [MenuItem("EchoLocation/Moving test levels/3 Patrolling hunter", false, 63)]
         public static void Patrol() => Open(Ids[2]);
 
-        [MenuItem("EchoLocation/Moving test levels/4 Noise hunter")]
+        [MenuItem("EchoLocation/Moving test levels/4 Noise hunter", false, 64)]
         public static void NoiseHunter() => Open(Ids[3]);
 
         private static void Open(string id)

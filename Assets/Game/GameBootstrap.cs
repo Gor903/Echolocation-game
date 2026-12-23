@@ -41,6 +41,13 @@ namespace EchoLocation.Game
             SceneManager.LoadScene(SceneName);
         }
 
+        // The menu with the level select open.
+        public static void ShowLevels()
+        {
+            StartScreen.OpenLevels = true;
+            ShowMenu();
+        }
+
         public static void Play()
         {
             Time.timeScale = 1f;

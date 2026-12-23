@@ -3,7 +3,8 @@ using System;
 namespace EchoLocation.Core
 {
     // AdLocked: next in line, but its ten levels still need an ad (LevelBlocks).
-    public enum LevelState { Passed, Open, Locked, AdLocked }
+    // StarLocked: next in line, but it needs more stars (StarGate).
+    public enum LevelState { Passed, Open, Locked, AdLocked, StarLocked }
 
     // Which levels the level select lets the player start. Levels open
     // strictly one after another (Gor, 18 Dec): the first level is always
@@ -12,9 +13,10 @@ namespace EchoLocation.Core
     // of order (when any level could be picked) open nothing until the
     // player gets there. `blockOpen` says whether a block of ten levels is
     // free or unlocked; nothing after a closed block can be played.
+    // `starsOpen` says whether a level has the stars it needs.
     public static class LevelProgress
     {
-        public static LevelState StateOf(int index, Func<int, bool> passed, Func<int, bool> blockOpen)
+        public static LevelState StateOf(int index, Func<int, bool> passed, Func<int, bool> blockOpen, Func<int, bool> starsOpen = null)
         {
             if (index < 0) return LevelState.Locked;
             int block = LevelBlocks.Of(index);
@@ -26,11 +28,12 @@ namespace EchoLocation.Core
             for (int i = 0; i < index; i++)
                 if (!passed(i)) return LevelState.Locked;
             if (!open) return LevelState.AdLocked;
-            return passed(index) ? LevelState.Passed : LevelState.Open;
+            if (passed(index)) return LevelState.Passed;
+            return starsOpen == null || starsOpen(index) ? LevelState.Open : LevelState.StarLocked;
         }
 
         // The level to offer when the saved choice is locked: the first one
-        // that is next in line but not yet passed (it may still need its ad),
+        // that is next in line but not yet passed (it may still need its ad or stars),
         // or 0 when every level is passed.
         public static int FirstUnpassed(int count, Func<int, bool> passed, Func<int, bool> blockOpen)
         {

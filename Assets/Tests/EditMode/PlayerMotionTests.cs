@@ -101,29 +101,38 @@ namespace EchoLocation.Tests
         [Test]
         public void RandomWalks_InEveryLevel_StayInsideTheRoomAndOutOfObjects()
         {
-            var rng = new Random(17);
-            foreach (var id in ShippedLevels())
+            // The levels side by side: one after the other took up to three
+            // minutes on a slow CI machine, Unity's limit for one test.
+            var levels = new List<(string Id, LevelData Level)>();
+            foreach (var id in ShippedLevels()) levels.Add((id, Load(id)));
+            var problems = new string[levels.Count];
+            System.Threading.Tasks.Parallel.For(0, levels.Count, i => problems[i] = WalkProblem(levels[i].Id, levels[i].Level, new Random(17 + i)));
+            Assert.IsEmpty(string.Join("\n", Array.FindAll(problems, x => x != null)));
+        }
+
+        // Null when every walk stays where it may be.
+        private static string WalkProblem(string id, LevelData level, Random rng)
+        {
+            var segments = SegmentsOf(level);
+            var room = new Polygon(level.Room);
+            var solid = new List<(string Name, Polygon Shape)>();
+            foreach (var o in level.Objects) solid.Add(($"a {o.Kind}", new Polygon(o.Points)));
+            foreach (var d in level.Doors) solid.Add(("a closed door", new Polygon(d.Points)));
+            for (int walk = 0; walk < 20; walk++)
             {
-                var level = Load(id);
-                var segments = SegmentsOf(level);
-                var room = new Polygon(level.Room);
-                for (int walk = 0; walk < 20; walk++)
+                var p = level.Spawn;
+                var dir = Vec2.FromAngle((float)(rng.NextDouble() * 2 * Math.PI));
+                for (int i = 0; i < 1500; i++)
                 {
-                    var p = level.Spawn;
-                    var dir = Vec2.FromAngle((float)(rng.NextDouble() * 2 * Math.PI));
-                    for (int i = 0; i < 1500; i++)
-                    {
-                        if (rng.NextDouble() < 0.03) dir = Vec2.FromAngle((float)(rng.NextDouble() * 2 * Math.PI));
-                        float speed = rng.NextDouble() < 0.2 ? 0.3f : 1f; // half-pushed sticks too
-                        p = PlayerMotion.Move(p, dir * (Step * speed), segments, Radius, out _);
-                        Assert.IsTrue(room.Contains(p), $"{id}: walk {walk} left the room at ({p.X}, {p.Y})");
-                        foreach (var o in level.Objects)
-                            Assert.IsFalse(new Polygon(o.Points).Contains(p), $"{id}: walk {walk} entered a {o.Kind} at ({p.X}, {p.Y})");
-                        foreach (var d in level.Doors)
-                            Assert.IsFalse(new Polygon(d.Points).Contains(p), $"{id}: walk {walk} entered a closed door at ({p.X}, {p.Y})");
-                    }
+                    if (rng.NextDouble() < 0.03) dir = Vec2.FromAngle((float)(rng.NextDouble() * 2 * Math.PI));
+                    float speed = rng.NextDouble() < 0.2 ? 0.3f : 1f; // half-pushed sticks too
+                    p = PlayerMotion.Move(p, dir * (Step * speed), segments, Radius, out _);
+                    if (!room.Contains(p)) return $"{id}: walk {walk} left the room at ({p.X}, {p.Y})";
+                    foreach (var (name, shape) in solid)
+                        if (shape.Contains(p)) return $"{id}: walk {walk} entered {name} at ({p.X}, {p.Y})";
                 }
             }
+            return null;
         }
     }
 }
