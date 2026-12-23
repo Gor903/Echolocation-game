@@ -1,11 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
-using EchoLocation.Core;
 
 namespace EchoLocation.Game
 {
-    // Without internet the menu says once each time the game is opened how
-    // far the player can go (Gor, 23 Dec: "just reminder"); OK closes it.
+    // Without internet the menu says once each time the game is opened that
+    // it will be needed (Gor, 23 Dec: "just reminder"); OK closes it.
     // The connection itself is asked for by OfflinePlay.
     public class OfflineReminder : MonoBehaviour
     {
@@ -55,20 +54,7 @@ namespace EchoLocation.Game
         {
             _shown = true;
             _popup = InfoPopup.Open(_parent, _template, "OfflineReminder", StringKey.Title);
-            _popup.Say(Strings.Get(StringKey.NoConnection), Message());
-        }
-
-        // "Play up to level 10 offline · 11-20 need internet"
-        private static string Message()
-        {
-            int next = LevelSession.FirstUnpassed();
-            int block = LevelBlocks.Of(next);
-            if (!OfflinePlay.CanStart(next))
-                return Strings.Format(StringKey.NeedInternet, LevelBlocks.RangeLabel(block));
-            int after = block + 1;
-            return LevelBlocks.FirstLevel(after) < LevelSession.Count
-                ? Strings.Format(StringKey.PlayOfflineUpTo, LevelBlocks.FirstLevel(after), LevelBlocks.RangeLabel(after))
-                : Strings.Get(StringKey.NewLevelsNeedInternet);
+            _popup.Say(Strings.Get(StringKey.NoConnection), Strings.Get(StringKey.WillNeedInternet));
         }
     }
 }

@@ -47,9 +47,7 @@ namespace EchoLocation.Game
         PageNext,
         ConnectToDownload,
         ConnectToOpen,
-        PlayOfflineUpTo,
-        NeedInternet,
-        NewLevelsNeedInternet,
+        WillNeedInternet,
         Ok,
         Settings,
         ExitTwinkleLabel,
@@ -155,11 +153,8 @@ namespace EchoLocation.Game
             { StringKey.ConnectToDownload, "Turn on Wi-Fi or mobile data to download new levels" },
             // The same box when ten levels need an ad.
             { StringKey.ConnectToOpen, "Turn on Wi-Fi or mobile data to open these levels" },
-            // Reminder when the game opens without internet: {0} last level
-            // that plays offline, {1} the next ten.
-            { StringKey.PlayOfflineUpTo, "Play up to level {0} offline · {1} need internet" },
-            { StringKey.NeedInternet, "Levels {0} need internet" },
-            { StringKey.NewLevelsNeedInternet, "You can play offline · new levels need internet" },
+            // Reminder when the game opens without internet (Gor's words).
+            { StringKey.WillNeedInternet, "You'll need internet" },
             { StringKey.Ok, "OK" },
             // Settings screen (start menu and pause menu).
             { StringKey.Settings, "Settings" },
