@@ -37,6 +37,8 @@ namespace EchoLocation.Tests
         {
             ClockDriver.EchoClock.Manual = false;
             LevelSession.ForcedLevelId = null;
+            SafeAreaFitter.Simulated = null;
+            Time.timeScale = 1f;
             if (Camera.main != null) Camera.main.targetTexture = null;
             if (_rt != null) { _rt.Release(); Object.Destroy(_rt); }
         }
@@ -147,6 +149,84 @@ namespace EchoLocation.Tests
             }
         }
 
+        // Every screen on an iPhone 17 Pro (Gor, 23 Dec), whose safe area
+        // leaves out the camera cutout and the home bar.
+        [UnityTest]
+        public IEnumerator IPhoneScreens()
+        {
+            var saved = new SavedProgress();
+            string dir = Path.Combine(Application.temporaryCachePath, "iphone-shots");
+            try
+            {
+                Directory.CreateDirectory(dir);
+                CloudLevels.Dir = dir;
+                var pack = new CloudPack { Id = "pack-41-80", Product = "pack_41_80", Size = 40, Release = System.DateTime.UtcNow.Date };
+                for (int i = 41; i <= 80; i++) pack.Levels.Add($"{i}-test");
+                File.WriteAllText(Path.Combine(dir, "remote-packs.json"), CloudIndex.Write(new[] { pack }));
+                LevelSession.Refresh();
+                _rt.Release();
+                _rt = new RenderTexture(2622, 1206, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                SafeAreaFitter.Simulated = BackArrowTests.IPhone;
+                PackOwnership.ClearForTests();
+                SavedProgress.Pass(20);
+
+                TestScenes.LoadMenu();
+                yield return OnCamera();
+                Save(Camera.main, "iphone_1_start");
+                var start = Object.FindFirstObjectByType<StartScreen>();
+                start.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "iphone_2_levels");
+                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null);
+                yield return OnCamera();
+                Save(Camera.main, "iphone_8_buy_levels");
+
+                PackOwnership.GrantBlock(2);
+                LevelSession.CurrentIndex = 23;
+                TestScenes.LoadGame();
+                yield return OnCamera();
+                var boot = Object.FindFirstObjectByType<GameBootstrap>();
+                DebugSeams.AdvanceClock(0f);
+                var at = new Vector2(-2.85f, 0.1f);
+                DebugSeams.ForcePlayerAt(boot.player, at);
+                yield return null;
+                DebugSeams.ForceVoice(boot.waveSystem, at);
+                boot.Level.OnWave(at);
+                for (float t = 0f; t < 0.5f; t += Step)
+                {
+                    DebugSeams.AdvanceClock(Step);
+                    yield return null;
+                }
+                Save(Camera.main, "iphone_3_playing");
+                boot.pauseOverlay.Pause();
+                yield return OnCamera();
+                Save(Camera.main, "iphone_4_paused");
+                boot.pauseOverlay.settingsButton.Open();
+                yield return OnCamera();
+                Save(Camera.main, "iphone_7_settings");
+                boot.pauseOverlay.Resume();
+                // Into the second red block of level 24.
+                DebugSeams.ForcePlayerAt(boot.player, new Vector2(-1.85f, -1f));
+                yield return new WaitForSecondsRealtime(3f);
+                Save(Camera.main, "iphone_6_game_over");
+
+                PackOwnership.ClearForTests();
+                LevelSession.CurrentIndex = 19;
+                TestScenes.LoadGame();
+                yield return OnCamera();
+                boot = Object.FindFirstObjectByType<GameBootstrap>();
+                DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
+                yield return OnCamera();
+                Save(Camera.main, "iphone_5_level_complete");
+            }
+            finally
+            {
+                CloudLevels.Dir = null;
+                LevelSession.Refresh();
+                saved.Restore();
+            }
+        }
+
         IEnumerator OnCamera()
         {
             yield return null;
@@ -212,8 +292,8 @@ namespace EchoLocation.Tests
             Canvas.ForceUpdateCanvases();
             cam.Render();
             RenderTexture.active = _rt;
-            var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            var tex = new Texture2D(_rt.width, _rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, _rt.width, _rt.height), 0, 0);
             tex.Apply();
             RenderTexture.active = null;
             string path = Path.Combine(OutDir, name + ".png");

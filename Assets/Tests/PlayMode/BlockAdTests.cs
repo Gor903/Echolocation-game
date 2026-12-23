@@ -28,6 +28,23 @@ namespace EchoLocation.Tests
             public void ShowPrivacyOptions() { }
         }
 
+        // A store that remembers one bought product.
+        private sealed class FakeStore : IPurchaseService
+        {
+            public string Bought;
+            public void Init() { }
+            public void SetProducts(System.Collections.Generic.IEnumerable<string> productIds) { }
+            public string PriceOf(string productId) => null;
+            public void Buy(string productId, Action<PurchaseOutcome> done) => done(PurchaseOutcome.Unavailable);
+            public bool CanRestore => true;
+            public void Restore(Action<bool> done)
+            {
+                if (Bought != null) PackOwnership.GrantProduct(Bought);
+                done(true);
+            }
+            public event Action Changed { add { } remove { } }
+        }
+
         private SavedProgress _saved;
         private bool _savedTestMode;
         private string _dir;
@@ -279,6 +296,44 @@ namespace EchoLocation.Tests
             File.WriteAllText(Path.Combine(_dir, "installed.json"), CloudIndex.Write(new[] { pack }));
             CloudLevels.Dir = _dir;
             LevelSession.Refresh();
+        }
+
+        // Gor, 23 Dec: RESTORE PURCHASES only where packs are sold or opened with an ad.
+        [UnityTest]
+        public IEnumerator Restore_IsBesideTheAdOfASoldPack_AndOpensItForABuyer()
+        {
+            InstallPack();
+            var store = new FakeStore();
+            Monetization.Override(_ads, store);
+            for (int block = 2; block < 4; block++) LevelUnlocks.Open(block);
+            SavedProgress.Pass(40);
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            LevelSession.CurrentIndex = 40;
+            var select = OpenLevelSelect();
+            yield return null;
+            var ad = select.covers[4].GetComponentInChildren<BlockAd>();
+            Assert.IsNotNull(ad.restoreButton, "41-50 are in a pack the store sells");
+
+            ad.restoreButton.onClick.Invoke();
+            Assert.AreEqual("NO PURCHASES FOUND", Line(ad));
+            Assert.IsFalse(LevelUnlocks.IsOpen(4));
+
+            store.Bought = "pack_41_80";
+            ad.restoreButton.onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(LevelUnlocks.IsOpen(4));
+            Assert.AreEqual(0, _ads.Shown, "a buyer watches no ad");
+            Assert.AreEqual(0, Object.FindFirstObjectByType<LevelSelect>().covers.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_IsNotShown_ForLevelsNobodyBuys()
+        {
+            Monetization.Override(_ads, new FakeStore());
+            yield return MenuAfterTwenty();
+            Assert.IsNull(Object.FindFirstObjectByType<BlockAd>().restoreButton);
         }
 
         [Test]

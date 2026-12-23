@@ -136,10 +136,10 @@ namespace EchoLocation.Game
             _uiRoot = pause != null && pause.panel != null ? pause.panel.transform.parent as RectTransform : null;
             if (_uiRoot == null) return; // no UI in this scene (tests)
 
-            // HUD: level top-left, keys under it, waves top-centre. The big
+            // HUD: back arrow and level top-left, keys under it, waves top-centre. The big
             // title and the hint show at the start and fade out.
             int number = LevelSession.ForcedLevelId == null ? LevelSession.CurrentIndex + 1 : 0;
-            _hudLevel = SonarStyle.MakeText(_uiRoot, "HudLevel", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(1000f, 50f), TextAnchor.MiddleLeft);
+            _hudLevel = SonarStyle.MakeText(_uiRoot, "HudLevel", new Vector2(0f, 1f), new Vector2(SonarStyle.BesideBackX, SonarStyle.HeaderY), new Vector2(1000f, 50f), TextAnchor.MiddleLeft);
             SonarStyle.Label(_hudLevel, SonarStyle.LabelFontSize, SonarStyle.Ink);
             _hudLevel.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.HudLevel, number, level.Name) : level.Name);
             // Red like its level select tile; the word "boss" is never shown.
@@ -168,7 +168,7 @@ namespace EchoLocation.Game
             _hint.text = level.Hint;
             if (level.Keys.Count > 0)
             {
-                _keyCounter = SonarStyle.MakeText(_uiRoot, "KeyCounter", new Vector2(0f, 1f), new Vector2(50f, -100f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
+                _keyCounter = SonarStyle.MakeText(_uiRoot, "KeyCounter", new Vector2(0f, 1f), new Vector2(SonarStyle.BesideBackX, -100f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
                 SonarStyle.Label(_keyCounter, SonarStyle.LabelFontSize, SonarStyle.Gold);
             }
             _deathFlash = new GameObject("DeathFlash", typeof(RectTransform)).AddComponent<Image>();
@@ -181,10 +181,15 @@ namespace EchoLocation.Game
             _deathFlash.sprite = ProceduralSprites.White();
             _deathFlash.color = new Color(SonarStyle.Red.r, SonarStyle.Red.g, SonarStyle.Red.b, 0f);
             _deathFlash.raycastTarget = false;
+            var back = SonarStyle.BackArrow(_uiRoot, () =>
+            {
+                if (!pause.IsPaused && !Dead) pause.Pause();
+            });
             // Keep the HUD under the pause panel so pausing covers it.
             int panelIndex = pause.panel.transform.GetSiblingIndex();
             foreach (var t in new Graphic[] { _hint, _title, _hudLevel, _waveCounter, _doorCountdown, _doorCountdownBar, _keyCounter, _deathFlash })
                 if (t != null) t.transform.SetSiblingIndex(panelIndex);
+            back.transform.SetSiblingIndex(panelIndex);
             RefreshCounter();
 
             if (pause.resumeButton != null)
@@ -600,6 +605,7 @@ namespace EchoLocation.Game
             Loss = reason;
             _diedAt = Time.unscaledTime;
             if (_player != null) _player.enabled = false;
+            if (_deathFlash != null) SonarStyle.FillScreen(_deathFlash.rectTransform);
             Play(Sfx.Death);
             Debug.Log($"Level {_level.Id} lost: {reason}");
         }
@@ -702,11 +708,12 @@ namespace EchoLocation.Game
                 detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.TouchedRedOnLevel, number) : Strings.Get(StringKey.TouchedRed));
 
             var retry = CloneButton(_pause.resumeButton, panel);
-            SonarStyle.StyleButton(retry, SonarStyle.Kind.Danger, Strings.Get(StringKey.TryAgain), 455f, new Vector2(-211f, -160f));
+            SonarStyle.StyleButton(retry, SonarStyle.Kind.Danger, Strings.Get(StringKey.TryAgain), 455f, new Vector2(-243.5f, -160f));
             retry.onClick.AddListener(Reload);
             var menu = CloneButton(_pause.resumeButton, panel);
-            SonarStyle.StyleButton(menu, SonarStyle.Kind.Secondary, Strings.Get(StringKey.PauseQuit), 455f, new Vector2(276f, -160f));
+            SonarStyle.StyleButton(menu, SonarStyle.Kind.Secondary, Strings.Get(StringKey.PauseQuit), 455f, new Vector2(243.5f, -160f));
             menu.onClick.AddListener(ToMenu);
+            SonarStyle.BackArrow(panel, ToMenu);
         }
 
         // Level complete: level name, LEVEL COMPLETE, stars, waves used and
@@ -759,6 +766,7 @@ namespace EchoLocation.Game
             var menu = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(menu, SonarStyle.Kind.Plain, Strings.Get(StringKey.Menu), 200f, new Vector2(410f, y));
             menu.onClick.AddListener(ToMenu);
+            SonarStyle.BackArrow(rect, ToMenu);
         }
 
         // The next level, or first its ad when it starts ten levels that need one.

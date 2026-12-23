@@ -201,6 +201,28 @@ namespace EchoLocation.Game
             return sprite;
         }
 
+        // Back arrow: a thin shaft with an open head, pointing left.
+        public static Sprite BackIcon()
+        {
+            if (_ui.TryGetValue("back", out var cached) && cached != null) return cached;
+            const float halfLine = 0.09f;
+            var tip = new Vector2(-0.88f, 0f);
+            var sprite = MakeAlphaSprite(128, (u, v) =>
+            {
+                var p = new Vector2(u, Mathf.Abs(v));
+                return DistanceToLine(p, tip, new Vector2(0.9f, 0f)) < halfLine
+                    || DistanceToLine(p, tip, new Vector2(-0.1f, 0.78f)) < halfLine ? 1f : 0f;
+            });
+            _ui["back"] = sprite;
+            return sprite;
+        }
+
+        private static float DistanceToLine(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            return Vector2.Distance(p, a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude));
+        }
+
         // Four-pointed star, like the player's star, for ratings and the
         // title screen.
         public static Sprite Star4()

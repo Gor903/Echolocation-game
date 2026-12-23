@@ -27,6 +27,14 @@ namespace EchoLocation.Game
         public const float ButtonSpacing = 0.2f;
         public const float LabelSpacing = 0.22f;
         public const float TitleSpacing = 0.38f;
+        // The row at the top of a screen: back arrow, title, HUD.
+        public const float HeaderY = -50f;
+        // Where a line of text beside the back arrow starts.
+        public const float BesideBackX = 116f;
+        // At least 44 pt, Apple's smallest finger target, on every iPhone since the X.
+        private const float BackTapSize = 130f;
+        private const float BackIconSize = 56f;
+        private const float BackIconX = 52f;
 
         public enum Kind { Primary, Secondary, Plain, Danger }
 
@@ -124,6 +132,63 @@ namespace EchoLocation.Game
             bg.color = color;
             rect.SetAsLastSibling();
             return rect;
+        }
+
+        // The parent may sit inside the safe area: stretches rect over the
+        // strips beside a camera cutout and the home bar too.
+        public static void FillScreen(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var parent = rect.parent as RectTransform;
+            var canvas = rect.GetComponentInParent<Canvas>(true);
+            var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+            if (parent == null || root == null || root == parent) return;
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            root.GetWorldCorners(corners);
+            Vector2 min = parent.InverseTransformPoint(corners[0]);
+            Vector2 max = parent.InverseTransformPoint(corners[2]);
+            Rect r = parent.rect;
+            rect.offsetMin = new Vector2(Mathf.Min(0f, min.x - r.xMin), Mathf.Min(0f, min.y - r.yMin));
+            rect.offsetMax = new Vector2(Mathf.Max(0f, max.x - r.xMax), Mathf.Max(0f, max.y - r.yMax));
+        }
+
+        // Moves a panel's colour to a backdrop over the whole screen, under
+        // everything in the panel. The panel still blocks taps.
+        public static void Bleed(RectTransform panel)
+        {
+            var bg = panel.GetComponent<Image>();
+            if (bg == null) return;
+            var backdrop = MakeImage(panel, "Backdrop", bg.sprite, bg.color, Vector2.zero, Vector2.zero);
+            backdrop.raycastTarget = true;
+            backdrop.transform.SetAsFirstSibling();
+            FillScreen(backdrop.rectTransform);
+            bg.color = new Color(bg.color.r, bg.color.g, bg.color.b, 0f);
+        }
+
+        // The plain arrow at the top left of every screen but the start menu
+        // (unity/_shared/CROSS-PLATFORM.md, section 5). Android's back
+        // gesture does the same (BackKey); an iPhone has no such gesture.
+        public static Button BackArrow(RectTransform parent, System.Action onBack)
+        {
+            var go = new GameObject("BackArrow", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            go.AddComponent<Image>();
+            var button = go.AddComponent<Button>();
+            StyleButton(button, Kind.Plain, null, BackTapSize, Vector2.zero);
+            var rect = button.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(BackTapSize, BackTapSize);
+            rect.anchoredPosition = Vector2.zero;
+            var icon = MakeImage(rect, "BackIcon", ProceduralSprites.BackIcon(), Ink, new Vector2(BackIconSize, BackIconSize), Vector2.zero).rectTransform;
+            icon.anchorMin = icon.anchorMax = new Vector2(0f, 1f);
+            icon.anchoredPosition = new Vector2(BackIconX, HeaderY);
+            button.onClick.AddListener(() => onBack());
+            BackKey.On(go, onBack);
+            return button;
         }
 
         // Restyles a menu button (Image + child Text) in place: the frame,

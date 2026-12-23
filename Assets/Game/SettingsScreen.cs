@@ -9,9 +9,9 @@ namespace EchoLocation.Game
     //    next one and plays it (SoundChoiceButton, saved in SoundSettings);
     //  - EXIT TWINKLE: ON/OFF: the exit's twinkle every 2.5 s. Off silences
     //    only the sound; the hint light and the exit's waves stay;
-    //  - PRIVACY: the ad consent form (or the privacy policy); on iPhone
-    //    also RESTORE PURCHASES, which the App Store requires.
-    // BACK (top left) closes it. Built at runtime over whatever opened it,
+    //  - PRIVACY: the ad consent form (or the privacy policy).
+    // RESTORE PURCHASES is only where packs are sold or opened with an ad
+    // (Gor, 23 Dec). The back arrow closes it. Built at runtime over whatever opened it,
     // like LevelSelect: no scene of its own.
     public class SettingsScreen : MonoBehaviour
     {
@@ -19,9 +19,9 @@ namespace EchoLocation.Game
         public Button soundButton;
         public Button exitTwinkleButton;
         public Button privacyButton;
-        public Button restoreButton;
 
         private const float ButtonWidth = 760f;
+        private const float ButtonPitch = 135f;
 
         private System.Action _onClose;
         private Text _twinkleLabel;
@@ -39,8 +39,9 @@ namespace EchoLocation.Game
         private void Build(RectTransform rect, Button template)
         {
             SonarStyle.Rings(rect, new Vector2(0f, 0f), 6, 91f, 0.08f);
+            SonarStyle.Bleed(rect);
 
-            var title = SonarStyle.MakeText(rect, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1000f, 90f));
+            var title = SonarStyle.MakeText(rect, "Title", new Vector2(0.5f, 1f), new Vector2(0f, SonarStyle.HeaderY), new Vector2(1000f, 90f));
             title.text = SonarStyle.Caps(Strings.Get(StringKey.Settings));
             title.alignment = TextAnchor.MiddleCenter;
             SonarStyle.Title(title, 56, SonarStyle.Ink);
@@ -49,35 +50,26 @@ namespace EchoLocation.Game
             var clean = Clone(template, rect, "Template");
             clean.gameObject.SetActive(false);
 
-            backButton = Clone(clean, rect, "BackButton");
-            SonarStyle.StyleButton(backButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.Back), 240f, new Vector2(-760f, 345f));
-            backButton.onClick.AddListener(Close);
+            backButton = SonarStyle.BackArrow(rect, Close);
 
             var sound = SoundChoiceButton.CreateFrom(clean, Vector2.zero, rect);
             if (sound != null)
             {
                 soundButton = sound.GetComponent<Button>();
                 soundButton.gameObject.SetActive(true);
-                SonarStyle.StyleButton(soundButton, SonarStyle.Kind.Secondary, null, ButtonWidth, new Vector2(0f, 60f));
+                SonarStyle.StyleButton(soundButton, SonarStyle.Kind.Secondary, null, ButtonWidth, new Vector2(0f, ButtonPitch));
             }
 
             exitTwinkleButton = Clone(clean, rect, "ExitTwinkleButton");
             SonarStyle.StyleButton(exitTwinkleButton, SonarStyle.Kind.Secondary, SoundSettings.ExitTwinkleLabel(SoundSettings.ExitTwinkle),
-                ButtonWidth, new Vector2(0f, -80f));
+                ButtonWidth, Vector2.zero);
             _twinkleLabel = exitTwinkleButton.GetComponentInChildren<Text>(true);
             exitTwinkleButton.onClick.AddListener(ToggleExitTwinkle);
 
             // Ad consent can be changed at any time (UMP); without a form it opens the privacy policy.
             privacyButton = Clone(clean, rect, "PrivacyButton");
-            SonarStyle.StyleButton(privacyButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Privacy), ButtonWidth, new Vector2(0f, -220f));
+            SonarStyle.StyleButton(privacyButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Privacy), ButtonWidth, new Vector2(0f, -ButtonPitch));
             privacyButton.onClick.AddListener(() => Monetization.Ads.ShowPrivacyOptions());
-
-            if (Monetization.Purchases.NeedsRestoreButton)
-            {
-                restoreButton = Clone(clean, rect, "RestoreButton");
-                SonarStyle.StyleButton(restoreButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.RestorePurchases), ButtonWidth, new Vector2(0f, -360f));
-                restoreButton.onClick.AddListener(() => Monetization.Purchases.Restore(null));
-            }
         }
 
         private void ToggleExitTwinkle()
@@ -96,7 +88,7 @@ namespace EchoLocation.Game
 
         // A copy of a menu button with none of the menu buttons' own
         // behaviour (LEVEL / SOUND / SETTINGS) and no listeners.
-        private static Button Clone(Button template, RectTransform parent, string name)
+        public static Button Clone(Button template, RectTransform parent, string name)
         {
             var go = Instantiate(template.gameObject, parent, false);
             go.name = name;

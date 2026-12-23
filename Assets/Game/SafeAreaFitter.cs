@@ -7,6 +7,10 @@ namespace EchoLocation.Game
     [RequireComponent(typeof(RectTransform))]
     public class SafeAreaFitter : MonoBehaviour
     {
+        // Tests and pictures only: pretend this part of the screen (0..1) is
+        // the safe area, to see a phone with a cutout.
+        public static Rect? Simulated;
+
         private RectTransform _rect;
         private Rect _lastSafeArea;
 
@@ -18,12 +22,16 @@ namespace EchoLocation.Game
 
         public void Update()
         {
-            if (Screen.safeArea != _lastSafeArea) Apply();
+            if (SafeArea() != _lastSafeArea) Apply();
         }
+
+        private static Rect SafeArea() => Simulated is Rect s
+            ? new Rect(s.x * Screen.width, s.y * Screen.height, s.width * Screen.width, s.height * Screen.height)
+            : Screen.safeArea;
 
         private void Apply()
         {
-            _lastSafeArea = Screen.safeArea;
+            _lastSafeArea = SafeArea();
             var anchorMin = _lastSafeArea.position;
             var anchorMax = _lastSafeArea.position + _lastSafeArea.size;
             anchorMin.x /= Screen.width;

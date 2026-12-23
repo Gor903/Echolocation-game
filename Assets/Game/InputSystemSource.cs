@@ -26,7 +26,7 @@ namespace EchoLocation.Game
             _voice.AddBinding("<Gamepad>/buttonSouth");
 
             _pause = new InputAction("Pause", InputActionType.Button);
-            _pause.AddBinding("<Keyboard>/escape");
+            // Not Escape: Android's back gesture arrives as that key and goes to BackKey.
             _pause.AddBinding("<Gamepad>/start");
 
             _move.Enable();

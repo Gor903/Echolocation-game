@@ -63,29 +63,8 @@ namespace EchoLocation.Game
             _tint.color = new Color(tint.r, tint.g, tint.b, Mathf.Min(tint.a, TintAlpha));
             _tint.raycastTarget = false;
 
-            FillScreen(panel, imageRect);
-            FillScreen(panel, tintRect);
-        }
-
-        // The panel may sit inside the safe area; the backdrop should cover
-        // the notch strips too, so stretch it over the whole root canvas.
-        private static void FillScreen(RectTransform panel, RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            var canvas = panel.GetComponentInParent<Canvas>();
-            var root = canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
-            if (root == null || root == panel) return;
-            Canvas.ForceUpdateCanvases();
-            var corners = new Vector3[4];
-            root.GetWorldCorners(corners);
-            Vector2 min = panel.InverseTransformPoint(corners[0]);
-            Vector2 max = panel.InverseTransformPoint(corners[2]);
-            Rect r = panel.rect;
-            rect.offsetMin = new Vector2(Mathf.Min(0f, min.x - r.xMin), Mathf.Min(0f, min.y - r.yMin));
-            rect.offsetMax = new Vector2(Mathf.Max(0f, max.x - r.xMax), Mathf.Max(0f, max.y - r.yMax));
+            SonarStyle.FillScreen(imageRect);
+            SonarStyle.FillScreen(tintRect);
         }
 
         // Grabs the game as it is now. Call just before showing the panel.

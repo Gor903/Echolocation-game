@@ -6,6 +6,7 @@ namespace EchoLocation.Game
 {
     // Pause menu in the Sonar look: PAUSED over a dark panel, then
     // RESUME / RESTART LEVEL / SETTINGS / QUIT TO MENU stacked in the middle.
+    // The back arrow resumes.
     // The Restart button belongs to the level, so LevelRunner hands it in
     // with AddRestart and the column is laid out again.
     public class PauseOverlay : MonoBehaviour
@@ -13,6 +14,7 @@ namespace EchoLocation.Game
         public GameObject panel;
         public Button resumeButton;
         public Button quitButton;
+        public Button backButton;
         public Text resumeText;
         public Text quitText;
 
@@ -42,6 +44,7 @@ namespace EchoLocation.Game
                 _title = SonarStyle.MakeText(panel.GetComponent<RectTransform>(), "PausedTitle", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 110f));
                 _title.text = SonarStyle.Caps(Strings.Get(StringKey.Paused));
                 SonarStyle.Title(_title, 60, SonarStyle.Ink);
+                backButton = SonarStyle.BackArrow(panel.GetComponent<RectTransform>(), Resume);
             }
             Layout();
             if (resumeButton != null) resumeButton.onClick.AddListener(Resume);

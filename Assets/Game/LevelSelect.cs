@@ -21,19 +21,22 @@ namespace EchoLocation.Game
     // new packs (CloudLevels), or shows the packs to come and how to unlock
     // the next one (PackOfferPanel).
     //
-    // Built at runtime over the start menu (no scene of its own); BACK
-    // closes it again.
+    // Built at runtime over the start menu (no scene of its own); the
+    // back arrow closes it again. Sized to fit beside an iPhone's camera
+    // cutout, whose safe area is about 1650 x 795 canvas units.
     public class LevelSelect : MonoBehaviour
     {
         public const int Columns = 10;
         public const int PageSize = 40;
-        private const float ArrowX = 905f;
-        private const float TileSize = 140f;
-        private const float PitchX = 170f;
-        private const float PitchY = 165f;
-        private const float TopRowY = 210f;
-        private const float CoverWidth = 1690f;
-        private const float CoverHeight = 150f;
+        private const float ArrowX = 775f;
+        private const float ArrowWidth = 97f;
+        private const float TileSize = 122f;
+        private const float PitchX = 146f;
+        private const float PitchY = 157f;
+        private const float TopRowY = 190f;
+        private const float CoverWidth = 1456f;
+        private const float CoverHeight = 138f;
+        private const float MoreWidth = 360f;
         private const float CoverIcon = 52f;
         private static readonly Color CoverHaze = new Color(0.56f, 0.75f, 0.78f, 0.07f);
         private static readonly Color CoverPressed = new Color(0.56f, 0.75f, 0.78f, 0.2f);
@@ -74,16 +77,15 @@ namespace EchoLocation.Game
         private void Build(RectTransform rect, Button template)
         {
             SonarStyle.Rings(rect, new Vector2(0f, 0f), 6, 91f, 0.08f);
+            SonarStyle.Bleed(rect);
 
-            var title = SonarStyle.MakeText(rect, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 345f), new Vector2(1000f, 90f));
+            var title = SonarStyle.MakeText(rect, "Title", new Vector2(0.5f, 1f), new Vector2(0f, SonarStyle.HeaderY), new Vector2(1000f, 90f));
             title.text = SonarStyle.Caps(Strings.Get(StringKey.ChooseLevel));
             title.alignment = TextAnchor.MiddleCenter;
-            SonarStyle.Title(title, 48, SonarStyle.Ink);
+            SonarStyle.Title(title, 44, SonarStyle.Ink);
             _title = title;
 
-            backButton = Clone(template, rect, "BackButton");
-            SonarStyle.StyleButton(backButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.Back), 240f, new Vector2(-760f, 345f));
-            backButton.onClick.AddListener(Close);
+            backButton = SonarStyle.BackArrow(rect, Close);
 
             int count = LevelSession.Count;
             tiles = new Button[count];
@@ -100,14 +102,17 @@ namespace EchoLocation.Game
 
             float arrowY = TopRowY - 1.5f * PitchY;
             prevButton = Clone(template, rect, "PrevPage");
-            SonarStyle.StyleButton(prevButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.PagePrev), 90f, new Vector2(-ArrowX, arrowY));
+            SonarStyle.StyleButton(prevButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.PagePrev), ArrowWidth, new Vector2(-ArrowX, arrowY));
             prevButton.onClick.AddListener(() => ShowPage(Page - 1));
             nextButton = Clone(template, rect, "NextPage");
-            SonarStyle.StyleButton(nextButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.PageNext), 90f, new Vector2(ArrowX, arrowY));
+            SonarStyle.StyleButton(nextButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.PageNext), ArrowWidth, new Vector2(ArrowX, arrowY));
             nextButton.onClick.AddListener(() => ShowPage(Page + 1));
 
             moreButton = Clone(template, rect, "MoreLevels");
-            SonarStyle.StyleButton(moreButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), 400f, new Vector2(700f, 345f));
+            SonarStyle.StyleButton(moreButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), MoreWidth, Vector2.zero);
+            var more = moreButton.GetComponent<RectTransform>();
+            more.anchorMin = more.anchorMax = new Vector2(1f, 1f);
+            more.anchoredPosition = new Vector2(-MoreWidth * 0.5f, SonarStyle.HeaderY - 3f);
             moreButton.onClick.AddListener(LoadMore);
         }
 
@@ -205,10 +210,10 @@ namespace EchoLocation.Game
             var label = button.GetComponentInChildren<Text>(true);
             if (label != null)
             {
-                label.fontSize = 40;
+                label.fontSize = 35;
                 // Number in the upper part; stars or the lock go below it.
-                label.rectTransform.offsetMin = new Vector2(0f, 46f);
-                label.rectTransform.offsetMax = new Vector2(0f, -6f);
+                label.rectTransform.offsetMin = new Vector2(0f, 40f);
+                label.rectTransform.offsetMax = new Vector2(0f, -5f);
             }
 
             bool red = Boss.IsBossLevel(index + 1);
@@ -227,14 +232,14 @@ namespace EchoLocation.Game
             switch (state)
             {
                 case LevelState.Passed:
-                    SonarStyle.Stars(rect, new Vector2(0f, -36f), LevelSession.BestStars(LevelSession.Order[index]), 30f, 36f);
+                    SonarStyle.Stars(rect, new Vector2(0f, -31f), LevelSession.BestStars(LevelSession.Order[index]), 26f, 31f);
                     break;
                 case LevelState.Locked:
                     var line = red ? SonarStyle.Red : SonarStyle.Ink;
                     if (img != null) img.color = new Color(line.r, line.g, line.b, red ? 0.4f : 0.12f);
                     if (label != null) label.color = new Color(SonarStyle.Muted.r, SonarStyle.Muted.g, SonarStyle.Muted.b, 0.45f);
                     SonarStyle.MakeImage(rect, "Lock", ProceduralSprites.LockIcon(),
-                        new Color(SonarStyle.Muted.r, SonarStyle.Muted.g, SonarStyle.Muted.b, 0.55f), new Vector2(28f, 28f), new Vector2(0f, -36f));
+                        new Color(SonarStyle.Muted.r, SonarStyle.Muted.g, SonarStyle.Muted.b, 0.55f), new Vector2(24f, 24f), new Vector2(0f, -31f));
                     // Not tappable, and no pressed look.
                     button.interactable = false;
                     button.transition = Selectable.Transition.None;
@@ -291,6 +296,7 @@ namespace EchoLocation.Game
                 BlockAd.ShiftX(line.rectTransform, half - width * 0.5f);
             });
             cover.onClick.AddListener(ad.Watch);
+            ad.OfferRestore(rect, new Vector2(CoverWidth * 0.5f - 210f, 0f), 400f);
             covers[block] = cover;
         }
 

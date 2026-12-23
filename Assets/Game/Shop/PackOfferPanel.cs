@@ -7,19 +7,19 @@ using EchoLocation.Core;
 
 namespace EchoLocation.Game
 {
-    // The box MORE LEVELS opens when the next pack isn't free (Gor, 19 Dec):
-    // one line per pack still to come ("LEVELS 41-80 · EARLY ACCESS · FREE
-    // WITH AN AD IN 5 DAYS"), and for the next pack its button: BUY $2.99 in
-    // early access. After it the pack downloads free and each ten levels open
+    // The screen MORE LEVELS opens when the next pack isn't free (Gor, 19 Dec):
+    // the next pack ("LEVELS 41-80", "EARLY ACCESS · FREE WITH ADS IN 5 DAYS")
+    // with its button, BUY $2.99 in early access, and RESTORE PURCHASES; then
+    // a line per later pack. After it the pack downloads free and each ten levels open
     // with an ad (BlockAd). Unlocking downloads the pack at once
     // and hands its first level index to `onInstalled`.
     public class PackOfferPanel : MonoBehaviour
     {
-        private const int MaxLines = 3;
-        private const float LinePitch = 62f;
+        private const int MaxLaterPacks = 2;
+        private const float LinePitch = 55f;
 
         public Button actionButton;
-        public Button closeButton;
+        public Button backButton;
         public Button restoreButton;
 
         private CloudPack _next;
@@ -28,7 +28,9 @@ namespace EchoLocation.Game
         private Button _template;
         private Text _message;
         private Text _actionLabel;
-        private readonly List<Text> _lines = new List<Text>();
+        private Text _range;
+        private Text _status;
+        private readonly List<Text> _later = new List<Text>();
         private bool _busy;
 
         public static PackOfferPanel Show(RectTransform parent, Button template, Action<int> onInstalled)
@@ -37,7 +39,7 @@ namespace EchoLocation.Game
             var existing = parent.GetComponentInChildren<PackOfferPanel>();
             if (existing != null) return existing;
 
-            var rect = SonarStyle.MakePanel(parent, "PackOffer", SonarStyle.Overlay);
+            var rect = SonarStyle.MakePanel(parent, "PackOffer", SonarStyle.Ground);
             var panel = rect.gameObject.AddComponent<PackOfferPanel>();
             panel._onInstalled = onInstalled;
             panel._template = template;
@@ -53,41 +55,47 @@ namespace EchoLocation.Game
 
         private void Build(RectTransform rect)
         {
-            var box = SonarStyle.MakeImage(rect, "Box", ProceduralSprites.Frame(0.08f), SonarStyle.Line, new Vector2(1400f, 700f), Vector2.zero);
-            box.type = Image.Type.Sliced;
+            SonarStyle.Rings(rect, Vector2.zero, 6, 91f, 0.08f);
+            SonarStyle.Bleed(rect);
 
-            var title = SonarStyle.MakeText(rect, "Title", new Vector2(0.5f, 0.5f), new Vector2(0f, 270f), new Vector2(1300f, 80f));
+            var title = MakeLine(rect, "Title", 0f);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            title.rectTransform.anchoredPosition = new Vector2(0f, SonarStyle.HeaderY);
             SonarStyle.Title(title, 48, SonarStyle.Ink);
             title.text = SonarStyle.Caps(Strings.Get(StringKey.MoreLevels));
+            backButton = SonarStyle.BackArrow(rect, () => Destroy(gameObject));
 
-            for (int i = 0; i < MaxLines; i++)
-            {
-                var line = SonarStyle.MakeText(rect, $"Pack{i}", new Vector2(0.5f, 0.5f), new Vector2(0f, 170f - i * LinePitch), new Vector2(1300f, 56f));
-                SonarStyle.Label(line, SonarStyle.LabelFontSize, i == 0 ? SonarStyle.Ink : SonarStyle.Muted);
-                _lines.Add(line);
-            }
-
-            _message = SonarStyle.MakeText(rect, "Message", new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(1300f, 56f));
+            _range = MakeLine(rect, "Pack", 175f);
+            SonarStyle.Label(_range, 44, SonarStyle.Ink);
+            _status = MakeLine(rect, "PackStatus", 95f);
+            SonarStyle.Label(_status, SonarStyle.LabelFontSize, SonarStyle.Muted);
+            _message = MakeLine(rect, "Message", 32f);
             SonarStyle.Label(_message, SonarStyle.LabelFontSize, SonarStyle.Gold);
 
-            actionButton = Clone(_template, rect, "PackAction");
-            SonarStyle.StyleButton(actionButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), 520f, new Vector2(0f, -140f));
+            actionButton = SettingsScreen.Clone(_template, rect, "PackAction");
+            SonarStyle.StyleButton(actionButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), 520f, new Vector2(0f, -55f));
             _actionLabel = actionButton.GetComponentInChildren<Text>(true);
             actionButton.onClick.AddListener(OnAction);
 
-            closeButton = Clone(_template, rect, "Close");
-            SonarStyle.StyleButton(closeButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Close), 260f, new Vector2(Monetization.Purchases.NeedsRestoreButton ? 260f : 0f, -265f));
-            closeButton.onClick.AddListener(() => Destroy(gameObject));
-
-            if (Monetization.Purchases.NeedsRestoreButton)
+            if (Monetization.Purchases.CanRestore)
             {
-                restoreButton = Clone(_template, rect, "Restore");
-                SonarStyle.StyleButton(restoreButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.RestorePurchases), 520f, new Vector2(-200f, -265f));
+                restoreButton = SettingsScreen.Clone(_template, rect, "Restore");
+                SonarStyle.StyleButton(restoreButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.RestorePurchases), 520f, new Vector2(0f, -180f));
                 restoreButton.onClick.AddListener(OnRestore);
+            }
+
+            for (int i = 0; i < MaxLaterPacks; i++)
+            {
+                var line = MakeLine(rect, $"LaterPack{i}", -280f - i * LinePitch);
+                SonarStyle.Label(line, SonarStyle.LabelFontSize, SonarStyle.Muted);
+                _later.Add(line);
             }
 
             Refresh();
         }
+
+        private static Text MakeLine(RectTransform rect, string name, float y) =>
+            SonarStyle.MakeText(rect, name, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(1600f, 56f));
 
         // Rebuilds the lines and the button from the pack list, the server's
         // clock and what the player owns (also when a purchase comes through).
@@ -97,18 +105,21 @@ namespace EchoLocation.Game
             var packs = CloudLevels.NotInstalled();
             var remote = new List<CloudPack>(CloudLevels.Remote);
             int shipped = LevelSession.ShippedOrder.Count;
-            for (int i = 0; i < _lines.Count; i++)
+            _range.text = _status.text = "";
+            foreach (var line in _later) line.text = "";
+            for (int i = 0; i < packs.Count && i <= _later.Count; i++)
             {
-                if (i >= packs.Count)
-                {
-                    _lines[i].text = "";
-                    continue;
-                }
                 var pack = packs[i];
                 var state = CloudLevels.StateOf(pack);
-                string status = i == 0 || state == PackState.Upcoming ? StatusText(pack, state) : Strings.Get(StringKey.PackAfterPrevious);
-                string range = PackAccess.RangeLabelAt(shipped, remote, pack.Id) ?? PackAccess.RangeLabel(LevelSession.Count, pack);
-                _lines[i].text = SonarStyle.Caps(Strings.Format(StringKey.PackLevels, range) + " · " + status);
+                string status = SonarStyle.Caps(i == 0 || state == PackState.Upcoming ? StatusText(pack, state) : Strings.Get(StringKey.PackAfterPrevious));
+                string range = SonarStyle.Caps(Strings.Format(StringKey.PackLevels,
+                    PackAccess.RangeLabelAt(shipped, remote, pack.Id) ?? PackAccess.RangeLabel(LevelSession.Count, pack)));
+                if (i == 0)
+                {
+                    _range.text = range;
+                    _status.text = status;
+                }
+                else _later[i - 1].text = range + " · " + status;
             }
 
             _next = packs.Count > 0 ? packs[0] : null;
@@ -228,21 +239,10 @@ namespace EchoLocation.Game
             {
                 _busy = false;
                 if (this == null) return;
-                SetMessage(ok ? StringKey.PurchasesRestored : StringKey.StoreUnavailable);
                 Refresh();
+                bool owned = _next != null && PackOwnership.Owns(_next);
+                SetMessage(!ok ? StringKey.StoreUnavailable : owned ? StringKey.PurchasesRestored : StringKey.NothingToRestore);
             });
-        }
-
-        private static Button Clone(Button template, RectTransform parent, string name)
-        {
-            var go = Instantiate(template.gameObject, parent, false);
-            go.name = name;
-            go.SetActive(true);
-            SettingsScreen.StripMenuBehaviour(go);
-            var button = go.GetComponent<Button>();
-            button.interactable = true;
-            button.onClick.RemoveAllListeners();
-            return button;
         }
     }
 }
