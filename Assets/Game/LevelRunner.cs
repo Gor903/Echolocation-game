@@ -34,10 +34,13 @@ namespace EchoLocation.Game
         private Image _deathFlash;
         private float _diedAt = -1f;
         private bool _gameOverShown;
-        // The red flash plays this long before the game-over screen shows.
         private const float DeathFlashSeconds = 0.5f;
+        // The game-over screen waits this long, so the player sees the red
+        // wall, block or hunter that killed them (Gor, 23 Dec). Out of waves:
+        // nothing to show, so only the flash.
+        private const float KillerShownSeconds = 1.6f;
         // Without menu buttons to copy (tests), restart on our own after this.
-        private const float DeathRestartSeconds = 1.6f;
+        private const float DeathRestartSeconds = 1.8f;
         // Player centre within this of a red edge = touching it (the
         // collider stops the player about one frame's step from a wall).
         private const float TouchMargin = 0.06f;
@@ -45,6 +48,7 @@ namespace EchoLocation.Game
         private const float DoorReach = 0.15f;
         private RectTransform _uiRoot;
         private WaveSystem _waves;
+        private SurfaceMemoryGpu _memory;
         // Seconds into the level (stops while paused or dead): sources and
         // timed doors keep their beat from this.
         private float _levelTime;
@@ -77,6 +81,7 @@ namespace EchoLocation.Game
         public bool IsBoss { get; private set; }
         public bool Completed { get; private set; }
         public bool Dead => _diedAt >= 0f;
+        public bool GameOverShown => _gameOverShown;
         public int KeysHeld => _keysHeld.Count;
         public LevelData Level => _level;
         public FloorMarker Exit => _exit;
@@ -99,6 +104,7 @@ namespace EchoLocation.Game
             // A faint warm ring from the exit with each twinkle (drawn with
             // the player's wave material; none in scenes without one).
             var boot = GetComponent<GameBootstrap>();
+            _memory = boot != null ? boot.surfaceMemoryGpu : null;
             ExitWaves = ExitWaves.Attach(_exit, tuning, boot != null ? boot.waveRendererGpu : null);
             for (int i = 0; i < level.Sources.Count; i++)
                 _sourceMarkers.Add(SoundSourceMarker.Create($"Source_{i + 1}_{level.Sources[i].Sound}", room.transform,
@@ -247,7 +253,7 @@ namespace EchoLocation.Game
                 float t = Time.unscaledTime - _diedAt;
                 if (_deathFlash != null) _deathFlash.color = new Color(SonarStyle.Red.r, SonarStyle.Red.g, SonarStyle.Red.b, 0.5f * Mathf.Clamp01(1f - t / DeathFlashSeconds));
                 bool canShowPanel = _uiRoot != null && _pause != null && _pause.resumeButton != null;
-                if (canShowPanel && !_gameOverShown && t >= DeathFlashSeconds)
+                if (canShowPanel && !_gameOverShown && t >= (Loss == LossReason.OutOfWaves ? DeathFlashSeconds : KillerShownSeconds))
                 {
                     _gameOverShown = true;
                     ShowGameOverPanel();
@@ -264,13 +270,17 @@ namespace EchoLocation.Game
             UpdatePlates(pos);
             UpdateTimedDoors(pos);
             // Before red: a hunter's edges are red too.
-            if (TouchingHunter(pos))
+            int hunter = TouchedHunter(pos);
+            if (hunter >= 0)
             {
+                ShowKiller(_room.BodyFirstSegment(_level.Movers.Count + hunter));
                 Die(LossReason.Caught);
                 return;
             }
-            if (_level.RedKills && TouchingRed(pos))
+            int red = _level.RedKills ? TouchedRed(pos) : -1;
+            if (red >= 0)
             {
+                ShowKiller(red);
                 Die(LossReason.TouchedRed);
                 return;
             }
@@ -582,22 +592,35 @@ namespace EchoLocation.Game
             }
         }
 
-        private bool TouchingHunter(Vec2 pos)
+        // The hunter touching the player, or -1.
+        private int TouchedHunter(Vec2 pos)
         {
             for (int h = 0; h < _level.Hunters.Count; h++)
-                if (_level.Hunters[h].Touches(HunterPosition(h), pos, _tuning.playerRadius + TouchMargin)) return true;
-            return false;
+                if (_level.Hunters[h].Touches(HunterPosition(h), pos, _tuning.playerRadius + TouchMargin)) return h;
+            return -1;
         }
 
-        private bool TouchingRed(Vec2 pos)
+        // The red segment the player touches (the closest one), or -1.
+        private int TouchedRed(Vec2 pos)
         {
-            float reach = _tuning.playerRadius + TouchMargin;
+            float closest = _tuning.playerRadius + TouchMargin;
+            int touched = -1;
             foreach (var seg in _room.Segments.All)
             {
                 if (RevealGate.PassesReflectivity(seg.Reflectivity)) continue;
-                if (LevelCheck.DistanceToSegment(pos, seg.A, seg.B) <= reach) return true;
+                float distance = LevelCheck.DistanceToSegment(pos, seg.A, seg.B);
+                if (distance > closest) continue;
+                closest = distance;
+                touched = seg.Id;
             }
-            return false;
+            return touched;
+        }
+
+        // Everything that moves stands still once the player is dead, so it
+        // is shown where it hit them.
+        private void ShowKiller(int segmentId)
+        {
+            if (_memory != null) _memory.ShowKiller(RedOutline.Of(_room.Segments.All, segmentId));
         }
 
         private void Die(LossReason reason)
