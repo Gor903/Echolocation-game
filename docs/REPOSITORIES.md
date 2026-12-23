@@ -45,4 +45,5 @@ gh api -X POST repos/Gor903/Echolocation-game/actions/workflows/tests.yml/dispat
 
 All Unity jobs share one licence queue, and GitHub keeps only one waiting
 run: starting another cancels the one that waits. Build and result files
-share 500 MB of storage, so they are kept 3 days.
+share 500 MB of storage, so they are kept 3 days. The signed release bundle
+is not one of them: `android.yml` puts it in a pre-release, `build-<version>-<run>`.

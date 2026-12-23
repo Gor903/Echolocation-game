@@ -1,5 +1,8 @@
 name: android release bundle
 
+# The signed bundle goes to a GitHub pre-release of this private repository, not to the Actions
+# artifact service: artifacts share 500 MB and old bundles nearly fill it.
+
 on:
   workflow_dispatch:
 
@@ -8,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-android-4.0.0
@@ -48,6 +51,27 @@ jobs:
           fi
           echo "upload key opens with the secrets"
 
+      # Runners of a private repository have a 72 GB disk (public ones 145 GB); the editor image plus
+      # a bundle build filled 33 GB free on 23 Dec. Stops here, not 30 minutes later, if it won't fit.
+      - name: Free disk for the editor image
+        run: |
+          df -h /
+          for d in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache \
+                   /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+                   /usr/local/julia* /usr/lib/google-cloud-sdk /opt/az /opt/microsoft /opt/google /opt/pipx \
+                   /usr/lib/firefox /usr/lib/llvm-* /usr/share/miniconda /usr/local/lib/node_modules \
+                   /home/linuxbrew /usr/local/aws-cli /usr/local/aws-sam-cli; do
+            sudo rm -rf "$d" &
+          done
+          docker system prune -af >/dev/null &
+          wait
+          df -h /
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          if [ "$free" -lt 48 ]; then
+            sudo du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -40
+            echo "::error::only $free GB free; the Android build needs about 48"; exit 1
+          fi
+
       - uses: actions/cache@v6
         with:
           path: Library
@@ -78,14 +102,14 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
 
-      - name: Keep the bundle
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: echolocation-aab-${{ github.sha }}
-          path: |
-            .artifacts/Build/Echolocation-*.aab
-            .artifacts/Build/Echolocation-*.symbols.zip
-            !.artifacts/Build/*-FAILED-CHECK.aab
-          retention-days: 3
-          if-no-files-found: warn
+      - name: Publish the bundle as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo chown -R "$(id -u)" .artifacts || true
+          aab=$(ls .artifacts/Build/Echolocation-*.aab | grep -v -e UNSIGNED -e FAILED-CHECK | head -1)
+          name=$(basename "$aab" .aab)
+          (cd .artifacts/Build && sha256sum "$name".aab | tee "$name".sha256)
+          gh release create "build-${name#Echolocation-}-$GITHUB_RUN_ID" "$aab" ".artifacts/Build/$name.sha256" \
+            .artifacts/Build/Echolocation-*.symbols.zip --prerelease --target "$GITHUB_SHA" \
+            --title "$name" --notes "Signed bundle for Google Play, built from ${GITHUB_SHA::7}."
