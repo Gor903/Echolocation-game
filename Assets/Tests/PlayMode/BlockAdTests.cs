@@ -105,7 +105,7 @@ namespace EchoLocation.Tests
             yield return MenuAfterTwenty();
             var ad = Object.FindFirstObjectByType<BlockAd>();
             Assert.IsNotNull(ad, "START is marked");
-            Assert.AreEqual("WATCH AD TO OPEN 21-30", Line(ad));
+            Assert.AreEqual("WATCH TO OPEN 21-30", Line(ad));
 
             _ads.Outcome = AdOutcome.Earned;
             yield return TapStart();
@@ -253,7 +253,7 @@ namespace EchoLocation.Tests
         public IEnumerator NextLevel_AfterTwenty_PlaysTheAd_ThenTwentyOne()
         {
             yield return Finish(20);
-            Assert.AreEqual("WATCH AD TO OPEN 21-30", Line(Object.FindFirstObjectByType<BlockAd>()));
+            Assert.AreEqual("WATCH TO OPEN 21-30", Line(Object.FindFirstObjectByType<BlockAd>()));
 
             _ads.Outcome = AdOutcome.Dismissed;
             NextLevel.onClick.Invoke();
@@ -274,7 +274,7 @@ namespace EchoLocation.Tests
         {
             LevelUnlocks.Open(2);
             yield return Finish(30);
-            Assert.AreEqual("WATCH AD TO OPEN 31-40", Line(Object.FindFirstObjectByType<BlockAd>()));
+            Assert.AreEqual("WATCH TO OPEN 31-40", Line(Object.FindFirstObjectByType<BlockAd>()));
 
             yield return Finish(19);
             Assert.IsNull(Object.FindFirstObjectByType<BlockAd>());

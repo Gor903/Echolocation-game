@@ -33,6 +33,65 @@ namespace EchoLocation.Tests
             Assert.IsTrue(PackAccess.MayInstall(PackState.AdUnlock), "downloads free; LevelBlocks asks for the ads");
         }
 
+        // Gor, 23 Dec: installs the game 4 weeks after release -> buys 41-80 or
+        // waits a week, and the same again for each pack until they catch up.
+        [Test]
+        public void PaidWeek_CountsFromInstallingTheLevelsBefore_ForALatePlayer()
+        {
+            var pack = Paid("41-a");
+            var installed = Release.AddDays(14);
+            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed, false, installed));
+            Assert.AreEqual(5, PackAccess.DaysUntil(PackAccess.AdUnlockFrom(pack, installed), installed.AddDays(2)));
+            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed.AddDays(7).AddSeconds(-1), false, installed));
+            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, installed.AddDays(7), false, installed));
+        }
+
+        [Test]
+        public void PaidWeek_CountsFromTheRelease_ForAPlayerWhoKeepsUp()
+        {
+            var pack = Paid("41-a");
+            var installed = Release.AddDays(-10);
+            Assert.AreEqual(PackState.Upcoming, PackAccess.StateOf(pack, Release.AddDays(-1), false, installed));
+            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, Release.AddDays(6), false, installed));
+            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, Release.AddDays(7), false, installed));
+        }
+
+        private static CloudPack Out(string id, int day, bool ready = true)
+        {
+            var pack = new CloudPack { Id = id, Product = id, Release = Release.AddDays(day) };
+            if (ready) pack.Levels.Add(id + "-1");
+            return pack;
+        }
+
+        [Test]
+        public void NextRelease_IsTheEarliestDayStillAhead()
+        {
+            var remote = new List<CloudPack> { Out("a", 0), Out("b", 14), Out("c", 28, false), new CloudPack { Id = "d" } };
+            Assert.AreEqual("a", PackAccess.NextRelease(remote, Release.AddDays(-1)).Id);
+            Assert.AreEqual("b", PackAccess.NextRelease(remote, Release).Id, "a is out now");
+            Assert.AreEqual("c", PackAccess.NextRelease(remote, Release.AddDays(14)).Id);
+            Assert.IsNull(PackAccess.NextRelease(remote, Release.AddDays(28)));
+        }
+
+        [Test]
+        public void MoreLevels_ListsThePackAfter_AndTheNextReleaseDay()
+        {
+            var all = new List<CloudPack> { Out("a", 0), Out("b", 14), Out("c", 28), Out("d", 42, false), Out("e", 56, false) };
+            string Listed(double day) => string.Join(",", PackAccess.ListedAfter(all, Release.AddDays(day)).ConvertAll(p => p.Id));
+            Assert.AreEqual("", Listed(-1), "only the next release day");
+            Assert.AreEqual("b", Listed(0));
+            Assert.AreEqual("b,c", Listed(14));
+            Assert.AreEqual("b,d", Listed(28), "never more than two lines");
+        }
+
+        [Test]
+        public void Notification_IsAtNoon_ButNeverBeforeThePackIsOut()
+        {
+            Assert.AreEqual(new DateTime(2027, 1, 5, 12, 0, 0), PackAccess.NotifyAt(Release, TimeSpan.FromHours(4)));
+            Assert.AreEqual(new DateTime(2027, 1, 5, 12, 0, 0), PackAccess.NotifyAt(Release, TimeSpan.FromHours(-8)));
+            Assert.AreEqual(new DateTime(2027, 1, 5, 13, 0, 0), PackAccess.NotifyAt(Release, TimeSpan.FromHours(13)));
+        }
+
         [Test]
         public void Owned_WinsOverEveryDate()
         {

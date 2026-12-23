@@ -66,11 +66,13 @@ namespace EchoLocation.EditorTools
             Debug.Log($"Cloud levels test: levels 1-{order.Count - 1} passed; level {order.Count} is next.");
         }
 
-        // Forget downloaded packs (they download again on MORE LEVELS).
+        // Forget downloaded packs (they download again on MORE LEVELS) and the
+        // install days, so the player's week for 41-80 starts again.
         [MenuItem("EchoLocation/Cloud levels/Delete downloaded levels")]
         public static void DeleteDownloaded()
         {
             CloudLevels.ClearForTests();
+            InstallDates.ClearForTests();
             Debug.Log("Cloud levels test: downloaded levels deleted from " + CloudLevels.Dir);
         }
     

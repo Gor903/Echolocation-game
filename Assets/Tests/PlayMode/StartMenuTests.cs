@@ -121,6 +121,8 @@ namespace EchoLocation.Tests
                 settings.exitTwinkleButton.onClick.Invoke();
                 Assert.AreEqual(savedTwinkle, SoundSettings.ExitTwinkle, "and back");
 
+                Assert.IsNotNull(settings.notificationsButton);
+
                 settings.backButton.onClick.Invoke();
                 yield return null;
                 Assert.IsNull(Object.FindFirstObjectByType<SettingsScreen>(), "BACK closes settings");

@@ -55,6 +55,8 @@ namespace EchoLocation.Game
         PackLevels,
         PackComingOn,
         PackComingSoon,
+        PackOutToday,
+        PackOutSince,
         PackEarlyAccess,
         PackEarlyAccessLastDay,
         PackFreeWithAd,
@@ -70,6 +72,11 @@ namespace EchoLocation.Game
         PackAfterPrevious,
         BuyPack,
         BuyPackNoPrice,
+        GetLevels,
+        LevelsAreOut,
+        Notifications,
+        NotificationChannel,
+        NotificationChannelAbout,
         WatchAdToOpen,
         AdNotFinished,
         StoreUnavailable,
@@ -157,18 +164,29 @@ namespace EchoLocation.Game
             // {0} release day "5 Jan".
             { StringKey.PackComingOn, "Coming {0}" },
             { StringKey.PackComingSoon, "Coming soon" },
-            // {0} days until it downloads free and ads open its levels.
-            { StringKey.PackEarlyAccess, "Early access · free with ads in {0} days" },
-            { StringKey.PackEarlyAccessLastDay, "Early access · free with ads tomorrow" },
-            { StringKey.PackFreeWithAd, "Free · one ad per ten levels" },
+            { StringKey.PackOutToday, "Out today" },
+            { StringKey.PackOutSince, "Out since {0}" },
+            // [ad] is where the gold ad sign goes (AdSign); the word "ad" is
+            // not shown anywhere (Gor, 23 Dec). {0} "Out today" or "Out since
+            // 19 Jan", {1} days until ads open its levels.
+            { StringKey.PackEarlyAccess, "{0} · free with [ad] in {1} days" },
+            { StringKey.PackEarlyAccessLastDay, "{0} · free with [ad] tomorrow" },
+            { StringKey.PackFreeWithAd, "{0} · one [ad] per ten levels" },
             { StringKey.PackFree, "Free" },
-            { StringKey.PackAfterPrevious, "Opens after the pack before it" },
+            // {0} "Out since 2 Feb", {1} the levels before it "41-80".
+            { StringKey.PackAfterPrevious, "{0} · after {1}" },
             // {0} store price "$2.99".
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
+            { StringKey.GetLevels, "Get levels {0}" },
+            // The notification on a release day; {0} "41-80".
+            { StringKey.LevelsAreOut, "Levels {0} are out!" },
+            { StringKey.Notifications, "Notifications" },
+            { StringKey.NotificationChannel, "New levels" },
+            { StringKey.NotificationChannelAbout, "Tells you the day new levels come out" },
             // On a button that plays the ad for ten levels; {0} "21-30" (BlockAd).
-            { StringKey.WatchAdToOpen, "Watch ad to open {0}" },
-            { StringKey.AdNotFinished, "Watch the ad to the end to open them" },
+            { StringKey.WatchAdToOpen, "Watch to open {0}" },
+            { StringKey.AdNotFinished, "Watch to the end to open them" },
             { StringKey.StoreUnavailable, "Store not available. Try again soon" },
             { StringKey.PurchasePending, "Payment pending. The pack opens when it clears" },
             { StringKey.PurchaseFailed, "Purchase did not go through" },

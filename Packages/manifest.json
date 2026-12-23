@@ -2,6 +2,7 @@
   "dependencies": {
     "com.google.ads.mobile": "https://github.com/googleads/googleads-mobile-unity.git?path=packages/com.google.ads.mobile#v11.7.0",
     "com.unity.inputsystem": "1.20.0",
+    "com.unity.mobile.notifications": "2.4.3",
     "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.imageconversion": "1.0.0",

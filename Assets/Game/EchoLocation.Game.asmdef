@@ -5,7 +5,10 @@
         "EchoLocation.Core",
         "UnityEngine.UI",
         "Unity.InputSystem",
-        "Unity.Purchasing"
+        "Unity.Purchasing",
+        "Unity.Notifications.Android",
+        "Unity.Notifications.iOS",
+        "Unity.Notifications.Unified"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
