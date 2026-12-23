@@ -132,8 +132,8 @@ Dark abstract palette (cyan outlines on black), no characters, no mascots, no re
   and opened by Settings → PRIVACY in the game when no consent form applies
   (`AdSettings.PrivacyPolicyUrl`)
 - **Source:** `docs/publishing/privacy/index.html` + `style.css`
-- **Host:** GitHub Pages, published by the public repository's `publish`
-  workflow, run by hand after a merged edit (`docs/REPOSITORIES.md`). Same site as the level packs, free.
+- **Host:** GitHub Pages, published by `publish.yml` when an edit is
+  merged (`docs/REPOSITORIES.md`). Same site as the level packs, free.
 - The old Cloudflare page (`echolocation-privacy.gor-beglaryan-rw.workers.dev`)
   still shows the Nov 2026 text ("no ads"). Nothing links to it any more;
   delete it in the Cloudflare dashboard or leave it.

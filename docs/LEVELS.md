@@ -289,9 +289,9 @@ Levels after the shipped forty reach installed games without a store update
 (Gor, 18 Dec). They live in `cloud/levels/` in this repo: `index.json` lists
 the packs in order, and each level is a world file in the same format as
 above. The game reads a public copy of them from the
-`Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). After a merge
-to main, run its `publish` workflow to update the copy (`REPOSITORIES.md`); no
-build is needed.
+`Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). Merging
+to main updates the copy (`publish.yml`, `REPOSITORIES.md`); no build is
+needed.
 
 How a player gets them:
 

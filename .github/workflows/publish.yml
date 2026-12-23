@@ -1,0 +1,70 @@
+name: publish
+
+# Copies what must be public into Gor903/Echolocation (docs/REPOSITORIES.md): the downloadable
+# levels, the privacy page and the store art, and moves its `game` submodule to this commit.
+# That repository's own `pages` workflow then puts them on gor903.github.io/Echolocation/.
+# PUBLIC_DEPLOY_KEY is a deploy key that can write to that one repository.
+on:
+  push:
+    branches: [main]
+    paths: ['cloud/**', 'docs/publishing/privacy/**', 'docs/publishing/art/**', '.github/workflows/publish.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Gor903/Echolocation
+          ref: main
+          ssh-key: ${{ secrets.PUBLIC_DEPLOY_KEY }}
+          path: .public
+
+      - name: Copy the public files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s cloud/levels/packs.json && test -s cloud/levels/index.json
+          test -s docs/publishing/privacy/index.html
+          python3 - <<'PY'
+          import glob, json, re
+          for f in glob.glob("cloud/levels/*.json"):
+              json.loads(re.sub(r"^\s*//.*$", "", open(f, encoding="utf-8").read(), flags=re.M))
+          PY
+          rm -rf .public/cloud/levels
+          mkdir -p .public/cloud .public/privacy .public/store-art
+          cp -r cloud/levels .public/cloud/levels
+          cp docs/publishing/privacy/index.html docs/publishing/privacy/style.css .public/privacy/
+          pip install --quiet pillow
+          ECHOLOCATION_ARTIFACTS="$RUNNER_TEMP/art" python3 docs/publishing/art/make-store-art.py >/dev/null
+          cp "$RUNNER_TEMP"/art/store-art/*.png .public/store-art/
+          # Screenshots from the newest StoreShots run; without one the published ones stay.
+          tag=$(gh release list --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("shots-"))][0].tagName // empty')
+          if [ -n "$tag" ]; then
+            gh release download "$tag" -p screenshots.zip -D "$RUNNER_TEMP"
+            rm -rf .public/store-art/screenshots
+            unzip -q "$RUNNER_TEMP/screenshots.zip" -d .public/store-art/
+          fi
+
+      - name: Push to the public repository
+        working-directory: .public
+        run: |
+          set -euo pipefail
+          git add cloud privacy store-art
+          git update-index --add --cacheinfo "160000,$GITHUB_SHA,game"
+          git diff --cached --quiet && { echo "nothing changed"; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Publish from game ${GITHUB_SHA::7}"
+          git push -q origin HEAD:main

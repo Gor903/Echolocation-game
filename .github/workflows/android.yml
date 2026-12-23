@@ -16,7 +16,7 @@ env:
 jobs:
   aab:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 60
     concurrency:
       group: unity-licence
       cancel-in-progress: false
@@ -47,11 +47,6 @@ jobs:
               || { echo "::error::ECHOLOCATION_KEY_PASS differs from ECHOLOCATION_KEYSTORE_PASS; a PKCS12 key is locked by the keystore password"; exit 1; }
           fi
           echo "upload key opens with the secrets"
-
-      - name: Free disk for the editor image
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
 
       - uses: actions/cache@v6
         with:

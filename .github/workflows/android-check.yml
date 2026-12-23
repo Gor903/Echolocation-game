@@ -14,17 +14,12 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 60
     concurrency:
       group: unity-licence
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-
-      - name: Free disk for the editor image
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
 
       - uses: actions/cache@v6
         with:

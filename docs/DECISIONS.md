@@ -96,7 +96,7 @@ its download, not the phone's clock. Purchases go through Unity IAP 5
 (Google Play, App Store); ads through AdMob 11.7 + UMP consent, copied from
 2048 (IDs from `ECHOLOCATION_ADMOB_*` secrets at build time, Google's test
 IDs otherwise; a release build without live Android IDs fails its
-preflight). Packs are served by GitHub Pages (the public repository's `publish.yml`, see REPOSITORIES.md) with
+preflight). Packs are served by GitHub Pages (`publish.yml`, see REPOSITORIES.md) with
 raw.githubusercontent.com as the fallback. Builds from before this read
 `index.json`, which stays as it was. The store listing, privacy policy and
 Data safety answers still say "no ads, no purchases" and must change before

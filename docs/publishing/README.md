@@ -162,7 +162,7 @@ privacy policy were all moved together; answers in
 
 ### Everything else in the console
 
-- Privacy policy hosting — GitHub Pages, https://gor903.github.io/Echolocation/privacy/, published from `docs/publishing/privacy/` by the public repository's `publish` workflow (../REPOSITORIES.md)
+- Privacy policy hosting — GitHub Pages, https://gor903.github.io/Echolocation/privacy/, published from `docs/publishing/privacy/` on every merge (`publish.yml`, ../REPOSITORIES.md)
 - Content rating, data safety, target audience — answers in
   `play-console-answers.md`
 - Testing track requirements — read the current rule in the console

@@ -135,7 +135,7 @@ screenshots of a title screen sell nothing.
 Captured from the real game by `Assets/Tests/PlayMode/ScreenshotCapture.cs`
 (category `StoreShots`), which `tools/ci_unity.sh shots` runs in GitHub
 Actions under Xvfb with software OpenGL. The `store screenshots` workflow
-(public repository, run by hand, `docs/REPOSITORIES.md`) publishes the PNGs
+(run by hand) publishes the PNGs
 as a pre-release asset named `shots-<commit>`. Levels, positions and
 timings are at the top of `ScreenshotCapture.Gameplay`: edit there, not
 in the images. The touch controls are not drawn in editor captures.
