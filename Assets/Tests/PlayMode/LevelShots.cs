@@ -259,6 +259,23 @@ namespace EchoLocation.Tests
                 yield return OnCamera();
                 Save(Camera.main, "iphone_5_level_complete");
 
+                // Level 10 short of stars.
+                SavedProgress.Pass(8, 1);
+                LevelSession.CurrentIndex = 8;
+                TestScenes.LoadGame();
+                yield return OnCamera();
+                boot = Object.FindFirstObjectByType<GameBootstrap>();
+                DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
+                yield return OnCamera();
+                Save(Camera.main, "stars_1_next_level");
+                GameObject.Find("LevelCompletePanel").GetComponentsInChildren<UnityEngine.UI.Button>(true)[0].onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "stars_2_popup");
+                GameBootstrap.ShowLevels();
+                yield return OnCamera();
+                yield return OnCamera();
+                Save(Camera.main, "stars_3_level_select");
+
                 // Half way through a download.
                 CloudLevels.ClearForTests();
                 CloudLevels.TestMode = true;

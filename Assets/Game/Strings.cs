@@ -39,6 +39,9 @@ namespace EchoLocation.Game
         LevelTileNumber,
         MoreLevels,
         LoadingLevels,
+        StarsForLevel,
+        GetMoreStars,
+        GetOneMoreStar,
         DownloadingLevels,
         NoNewLevels,
         NoConnection,
@@ -143,6 +146,11 @@ namespace EchoLocation.Game
             // Downloading the next level pack (CloudLevels).
             { StringKey.MoreLevels, "More levels" },
             { StringKey.LoadingLevels, "Loading..." },
+            // A tenth level short of stars: {0} won of {1} for level {2};
+            // then {0} still to win in levels {1}.
+            { StringKey.StarsForLevel, "{0} of {1} stars for level {2}" },
+            { StringKey.GetMoreStars, "Get {0} more stars in levels {1}" },
+            { StringKey.GetOneMoreStar, "Get 1 more star in levels {0}" },
             // {0} levels here of {1}.
             { StringKey.DownloadingLevels, "Downloading {0} of {1}" },
             { StringKey.NoNewLevels, "No new levels yet" },

@@ -32,13 +32,14 @@ namespace EchoLocation.Tests
             LevelSession.CurrentIndex = _index;
         }
 
-        // The first `levels` levels passed with one star, the rest not.
-        public static void Pass(int levels)
+        // The first `levels` levels passed, the rest not. Two stars each are
+        // just enough for every tenth level (StarGate).
+        public static void Pass(int levels, int stars = 2)
         {
             for (int i = 0; i < LevelSession.Count; i++)
             {
                 LevelSession.ClearStars(LevelSession.Order[i]);
-                if (i < levels) LevelSession.RecordStars(LevelSession.Order[i], 1);
+                if (i < levels) LevelSession.RecordStars(LevelSession.Order[i], stars);
             }
         }
     }

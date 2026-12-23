@@ -11,6 +11,8 @@ namespace EchoLocation.Game
     //  - the next level to play: cyan frame, no stars yet;
     //  - ten levels that need an ad, once the levels before are passed: the
     //    whole row under a light blur; tapping it plays the ad (BlockAd);
+    //  - a tenth level short of stars (Core.StarGate): how many of the 18
+    //    there are; tapping it says how to get the rest (StarPopup);
     //  - locked levels: dim frame, dim number and a padlock; not tappable.
     // Every tenth level (Core.Boss: harder, limited waves) has a red tile
     // in all three states: light red fill once passed, strong red fill when
@@ -184,6 +186,12 @@ namespace EchoLocation.Game
                 case LevelState.Passed:
                     SonarStyle.Stars(rect, new Vector2(0f, -31f), LevelSession.BestStars(LevelSession.Order[index]), 26f, 31f);
                     break;
+                case LevelState.StarLocked:
+                    SonarStyle.MakeImage(rect, "Star", ProceduralSprites.Star4(), SonarStyle.Gold, new Vector2(20f, 20f), new Vector2(-40f, -31f));
+                    var count = SonarStyle.MakeText(rect, "StarCount", new Vector2(0.5f, 0.5f), new Vector2(12f, -31f), new Vector2(90f, 30f));
+                    SonarStyle.Label(count, 21, SonarStyle.Gold, 0f);
+                    count.text = $"{LevelSession.StarsBefore(index)}/{StarGate.Needed}";
+                    break;
                 case LevelState.Locked:
                     var line = red ? SonarStyle.Red : SonarStyle.Ink;
                     if (img != null) img.color = new Color(line.r, line.g, line.b, red ? 0.4f : 0.12f);
@@ -202,6 +210,7 @@ namespace EchoLocation.Game
                 button.onClick.AddListener(() =>
                 {
                     if (covers.TryGetValue(LevelBlocks.Of(i), out var cover)) cover.onClick.Invoke();
+                    else if (state == LevelState.StarLocked) StarPopup.Show(transform as RectTransform, _template, i, null);
                     else Play(i);
                 });
             }

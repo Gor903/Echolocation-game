@@ -48,14 +48,23 @@ namespace EchoLocation.Game
         {
             var rect = button.GetComponent<RectTransform>();
             var at = rect.anchoredPosition;
-            var label = button.GetComponentInChildren<Text>(true);
-            if (label != null) ShiftX(label.rectTransform, 32f);
-            SonarStyle.MakeImage(parent, "AdIcon", ProceduralSprites.AdIcon(), SonarStyle.Gold, new Vector2(IconSize, IconSize), at + new Vector2(-150f, 0f));
-            var line = SonarStyle.MakeText(parent, "AdLine", new Vector2(0.5f, 0.5f), at + new Vector2(0f, -82f), new Vector2(rect.sizeDelta.x, 40f));
-            SonarStyle.Label(line, 22, SonarStyle.Gold, 0.12f);
+            var line = Sign(button, parent, "AdIcon", ProceduralSprites.AdIcon(), IconSize);
             var ad = Attach(line, parent, button, block, onOpened);
             ad.OfferRestore(parent, at + new Vector2(0f, -150f), rect.sizeDelta.x);
             return ad;
+        }
+
+        // The gold sign beside a button's label, and the empty line under it.
+        public static Text Sign(Button button, RectTransform parent, string name, Sprite icon, float iconSize)
+        {
+            var rect = button.GetComponent<RectTransform>();
+            var at = rect.anchoredPosition;
+            var label = button.GetComponentInChildren<Text>(true);
+            if (label != null) ShiftX(label.rectTransform, 32f);
+            SonarStyle.MakeImage(parent, name, icon, SonarStyle.Gold, new Vector2(iconSize, iconSize), at + new Vector2(-150f, 0f));
+            var line = SonarStyle.MakeText(parent, name + "Line", new Vector2(0.5f, 0.5f), at + new Vector2(0f, -82f), new Vector2(rect.sizeDelta.x, 40f));
+            SonarStyle.Label(line, 22, SonarStyle.Gold, 0.12f);
+            return line;
         }
 
         public Button restoreButton;

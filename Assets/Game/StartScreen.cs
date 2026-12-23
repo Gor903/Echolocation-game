@@ -125,6 +125,17 @@ namespace EchoLocation.Game
             int next = LevelSession.FirstUnpassed();
             if (parent != null && !LevelUnlocks.IsLevelOpen(next))
                 startAd = BlockAd.Mark(startButton, parent, LevelBlocks.Of(next), () => Play(next));
+            else if (parent != null && LevelSession.NeedsStars(next)) StarPopup.Mark(startButton, parent, next);
+        }
+
+        // Opens the level select once the menu is up (GameBootstrap.ShowLevels).
+        public static bool OpenLevels;
+
+        private void Start()
+        {
+            if (!OpenLevels) return;
+            OpenLevels = false;
+            if (levelButton != null) levelButton.ShowSelect();
         }
 
         public Button quitButton;
@@ -181,7 +192,8 @@ namespace EchoLocation.Game
         private void OnStartClicked()
         {
             int next = LevelSession.FirstUnpassed();
-            if (startAd != null && !LevelUnlocks.IsLevelOpen(next)) startAd.Watch();
+            if (LevelSession.NeedsStars(next)) StarPopup.Show(transform.parent as RectTransform, startButton, next, levelButton.ShowSelect);
+            else if (startAd != null && !LevelUnlocks.IsLevelOpen(next)) startAd.Watch();
             else Play(next);
         }
 

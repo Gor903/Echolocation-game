@@ -16,6 +16,7 @@ namespace EchoLocation.EditorTools
     {
         private const string NewPlayer = "EchoLocation/Start as a new player";
         private const string Skip10 = "EchoLocation/Skip to level 10";
+        private const string FewStars = "EchoLocation/Skip to level 10 with too few stars";
         private const string Skip20 = "EchoLocation/Skip to level 20";
         private const string Skip40 = "EchoLocation/Skip to level 40";
         private const string NoInternet = "EchoLocation/No internet";
@@ -59,21 +60,25 @@ namespace EchoLocation.EditorTools
         [MenuItem(Skip10, false, 21)]
         private static void OnSkip10() => Skip(10);
 
-        [MenuItem(Skip20, false, 22)]
+        [MenuItem(FewStars, false, 22)]
+        private static void OnFewStars() => Skip(10, 1);
+
+        [MenuItem(Skip20, false, 23)]
         private static void OnSkip20() => Skip(20);
 
-        [MenuItem(Skip40, false, 23)]
+        [MenuItem(Skip40, false, 24)]
         private static void OnSkip40() => Skip(40);
 
-        private static void Skip(int level)
+        private static void Skip(int level, int stars = 2)
         {
-            SkipTo(level);
+            SkipTo(level, stars);
             OpenStartMenu();
         }
 
         // START plays this level next: the ones before it are passed, it and
-        // the ones after are not, and the next ten were never opened.
-        public static void SkipTo(int level)
+        // the ones after are not, and the next ten were never opened. Two
+        // stars in each are enough for every tenth level (StarGate).
+        public static void SkipTo(int level, int stars = 2)
         {
             LevelSession.Refresh();
             PackOwnership.ClearForTests();
@@ -81,8 +86,8 @@ namespace EchoLocation.EditorTools
             var order = LevelSession.Order;
             for (int i = 0; i < order.Count; i++)
             {
-                if (i < level - 1) LevelSession.RecordStars(order[i], 1);
-                else LevelSession.ClearStars(order[i]);
+                LevelSession.ClearStars(order[i]);
+                if (i < level - 1) LevelSession.RecordStars(order[i], stars);
             }
             for (int block = LevelBlocks.FreeBlocks; block <= LevelBlocks.Of(level - 1); block++) LevelUnlocks.Open(block);
             LevelSession.CurrentIndex = level - 1;

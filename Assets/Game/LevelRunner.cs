@@ -759,7 +759,11 @@ namespace EchoLocation.Game
                 else if (LevelSession.IsLast) ShowMoreLevels(next, rect);
                 else PlayNext(next, rect);
             });
-            if (!last && LevelSession.ForcedLevelId == null) MarkIfAd(next, rect);
+            if (!last && LevelSession.ForcedLevelId == null)
+            {
+                if (LevelSession.NeedsStars(LevelSession.CurrentIndex + 1)) StarPopup.Mark(next, rect, LevelSession.CurrentIndex + 1);
+                else MarkIfAd(next, rect);
+            }
             var retry = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(retry, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Retry), 300f, new Vector2(128f, y));
             retry.onClick.AddListener(Reload);
@@ -772,6 +776,11 @@ namespace EchoLocation.Game
         // The next level, or first its ad when it starts ten levels that need one.
         private void PlayNext(Button button, RectTransform panel)
         {
+            if (LevelSession.NeedsStars(LevelSession.CurrentIndex + 1))
+            {
+                StarPopup.Show(panel, button, LevelSession.CurrentIndex + 1, GameBootstrap.ShowLevels);
+                return;
+            }
             if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1))
             {
                 PlayNow(button, panel);

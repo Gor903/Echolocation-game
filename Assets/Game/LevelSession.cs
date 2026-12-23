@@ -136,13 +136,23 @@ namespace EchoLocation.Game
 
         public static bool IsPassed(int index) => index >= 0 && index < Count && BestStars(Order[index]) > 0;
 
+        // Stars won in the nine levels before a tenth level (Core.StarGate).
+        public static int StarsBefore(int index) => StarGate.Have(index, StarsAt);
+
+        // Next in line, but short of stars.
+        public static bool NeedsStars(int index) => StateOf(index) == LevelState.StarLocked;
+
+        private static int StarsAt(int index) => index >= 0 && index < Count ? BestStars(Order[index]) : 0;
+
+        private static bool HasStars(int index) => StarGate.IsOpen(index, StarsAt);
+
         // Test mode (start screen title tapped 7x) lets a fresh install try any
         // level (Gor, 20 Dec); ten levels that need an ad still ask for it, so
         // the ad can be tested there too.
         public static LevelState StateOf(int index)
         {
-            LevelState state = LevelProgress.StateOf(index, IsPassed, LevelUnlocks.IsOpen);
-            if (state != LevelState.Locked || !CloudLevels.TestMode || index < 0 || index >= Count) return state;
+            LevelState state = LevelProgress.StateOf(index, IsPassed, LevelUnlocks.IsOpen, HasStars);
+            if ((state != LevelState.Locked && state != LevelState.StarLocked) || !CloudLevels.TestMode || index < 0 || index >= Count) return state;
             return LevelUnlocks.IsLevelOpen(index) ? LevelState.Open : LevelState.AdLocked;
         }
 

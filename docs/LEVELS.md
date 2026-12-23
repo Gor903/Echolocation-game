@@ -344,6 +344,11 @@ Ten levels play without internet, the next ten need it (Gor, 23 Dec;
 OfflinePlay): 11, 21, 31... ask for a connection the first time, then those ten
 play offline too. Opened offline, the game only says so once (OfflineReminder).
 
+Every tenth level needs 18 stars from the nine levels before it (Gor, 23 Dec;
+Core/StarGate, StarPopup): 1-9 for level 10, 11-19 for level 20, in downloaded
+packs too. One that was already passed stays open. Test mode ignores it. To see
+it in Unity: EchoLocation > "Skip to level 10 with too few stars".
+
 ## Test packs (Gor's phone only)
 
 `cloud/levels/packs-test.json` is a second pack list for trying a pack on a

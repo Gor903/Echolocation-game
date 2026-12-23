@@ -19,6 +19,9 @@ namespace EchoLocation.Game
         private const float RowPitch = 58f;
         private const float RowSpacing = 0.18f;
         private const float ButtonsY = -170f;
+        private const float HeadlineY = 160f;
+        private const float StarSize = 44f;
+        private const float StarGap = 26f;
         private const float BarWidth = 840f;
         private const float BarHeight = 10f;
         private const float BarY = 0f;
@@ -37,7 +40,8 @@ namespace EchoLocation.Game
         private Text _title;
         private OfflineWaves _waves;
         private RectTransform _barTrack;
-        private RectTransform _barFill;
+        private Image _barFill;
+        private Image _star;
         private Action _onMain;
         private Action _onSmall;
         private readonly List<Row> _rows = new List<Row>();
@@ -70,7 +74,7 @@ namespace EchoLocation.Game
             SonarStyle.Title(top, 48, SonarStyle.Ink);
             top.text = SonarStyle.Caps(Strings.Get(title));
             _title = top;
-            _headline = Line(rect, "Headline", 160f);
+            _headline = Line(rect, "Headline", HeadlineY);
             SonarStyle.Label(_headline, 44, SonarStyle.Ink);
             _info = Line(rect, "Info", 88f);
             SonarStyle.Label(_info, SonarStyle.LabelFontSize, SonarStyle.Muted);
@@ -114,6 +118,8 @@ namespace EchoLocation.Game
         public void Say(string headline, string info, Color? infoColor = null)
         {
             _headline.text = SonarStyle.Caps(headline);
+            _headline.rectTransform.anchoredPosition = new Vector2(0f, HeadlineY);
+            if (_star != null) _star.gameObject.SetActive(false);
             SayInfo(info, infoColor ?? SonarStyle.Muted);
             for (int i = 0; i < MaxRows; i++) SetRow(i, null, null, SonarStyle.Muted);
             SetMain(null, null);
@@ -122,20 +128,36 @@ namespace EchoLocation.Game
             if (_barTrack != null) _barTrack.gameObject.SetActive(false);
         }
 
+        public void SetTitle(string title) => _title.text = SonarStyle.Caps(title);
+
+        // Say with a gold star before the headline.
+        public void SayStars(string headline, string info)
+        {
+            Say(headline, info);
+            if (_star == null) _star = SonarStyle.MakeImage(transform as RectTransform, "Star", ProceduralSprites.Star4(), SonarStyle.Gold, new Vector2(StarSize, StarSize), Vector2.zero);
+            _star.gameObject.SetActive(true);
+            // The star and the words together sit in the middle.
+            float width = _headline.preferredWidth + SonarStyle.LabelSpacing * _headline.fontSize * _headline.text.Replace(" ", "").Length;
+            _headline.rectTransform.anchoredPosition = new Vector2((StarSize + StarGap) * 0.5f, HeadlineY);
+            _star.rectTransform.anchoredPosition = new Vector2(-(width + StarGap) * 0.5f, HeadlineY);
+        }
+
         // After Say: a bar in the place of the rows, filled from 0 to 1.
-        public void SetProgress(float done)
+        public void SetProgress(float done, Color? color = null)
         {
             if (_barTrack == null)
             {
                 var ink = SonarStyle.Ink;
                 _barTrack = SonarStyle.MakeImage(transform as RectTransform, "BarTrack", ProceduralSprites.White(),
                     new Color(ink.r, ink.g, ink.b, 0.15f), new Vector2(BarWidth, BarHeight), new Vector2(0f, BarY)).rectTransform;
-                _barFill = SonarStyle.MakeImage(_barTrack, "BarFill", ProceduralSprites.White(), SonarStyle.Echo, Vector2.zero, Vector2.zero).rectTransform;
-                _barFill.pivot = _barFill.anchorMin = _barFill.anchorMax = new Vector2(0f, 0.5f);
-                _barFill.anchoredPosition = Vector2.zero;
+                _barFill = SonarStyle.MakeImage(_barTrack, "BarFill", ProceduralSprites.White(), SonarStyle.Echo, Vector2.zero, Vector2.zero);
+                var fill = _barFill.rectTransform;
+                fill.pivot = fill.anchorMin = fill.anchorMax = new Vector2(0f, 0.5f);
+                fill.anchoredPosition = Vector2.zero;
             }
             _barTrack.gameObject.SetActive(true);
-            _barFill.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(done), BarHeight);
+            _barFill.color = color ?? SonarStyle.Echo;
+            _barFill.rectTransform.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(done), BarHeight);
         }
 
         // No internet: the same places, with waves behind the words.

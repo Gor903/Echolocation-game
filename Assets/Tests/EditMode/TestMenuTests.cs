@@ -23,7 +23,11 @@ namespace EchoLocation.Tests
                 Assert.AreEqual(level - 1, LevelSession.FirstUnpassed());
                 Assert.IsTrue(LevelUnlocks.IsLevelOpen(level - 1));
             }
+            Assert.IsFalse(LevelSession.NeedsStars(19));
             Assert.IsFalse(LevelUnlocks.IsLevelOpen(20), "21-30 still need their ad");
+
+            TestMenu.SkipTo(10, 1);
+            Assert.IsTrue(LevelSession.NeedsStars(9));
 
             TestMenu.ClearEverything();
             Assert.AreEqual(0, LevelSession.FirstUnpassed());
