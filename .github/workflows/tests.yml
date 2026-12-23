@@ -3,8 +3,6 @@ name: tests
 # By hand only: this repository is private and has about 2,000 free minutes a month, and a
 # full run takes most of 15. One run per change, when it is ready to merge (docs/REPOSITORIES.md).
 on:
-  push:
-    branches: [claude/project-thread-osh0gf] # TEMPORARY, to try this file
   workflow_dispatch:
     inputs:
       platforms:
