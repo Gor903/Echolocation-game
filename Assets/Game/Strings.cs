@@ -66,6 +66,9 @@ namespace EchoLocation.Game
         PackEarlyAccess,
         PackEarlyAccessLastDay,
         PackFreeWithAd,
+        PackFreeAfterLevel,
+        PassLevelToStart,
+        PassedOf,
         WaveCounterLimit,
         DoorCountdown,
         OutOfWaves,
@@ -188,6 +191,10 @@ namespace EchoLocation.Game
             { StringKey.PackEarlyAccess, "{0} · free with [ad] in {1} days" },
             { StringKey.PackEarlyAccessLastDay, "{0} · free with [ad] tomorrow" },
             { StringKey.PackFreeWithAd, "{0} · one [ad] per ten levels" },
+            // The last level before the pack isn't passed yet; {1} its number.
+            { StringKey.PackFreeAfterLevel, "{0} · free with [ad] after level {1}" },
+            { StringKey.PassLevelToStart, "Pass level {0} to start this pack" },
+            { StringKey.PassedOf, "{0} of {1}" },
             { StringKey.PackFree, "Free" },
             // {0} "Out since 2 Feb", {1} the levels before it "41-80".
             { StringKey.PackAfterPrevious, "{0} · after {1}" },

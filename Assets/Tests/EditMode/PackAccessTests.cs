@@ -34,16 +34,16 @@ namespace EchoLocation.Tests
         }
 
         // Gor, 23 Dec: installs the game 4 weeks after release -> buys 41-80 or
-        // waits a week, and the same again for each pack until they catch up.
+        // waits two weeks (one for 1-40, one paid), and the same again for each pack until they catch up.
         [Test]
         public void PaidWeek_CountsFromInstallingTheLevelsBefore_ForALatePlayer()
         {
             var pack = Paid("41-a");
             var installed = Release.AddDays(14);
             Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed, false, installed));
-            Assert.AreEqual(5, PackAccess.DaysUntil(PackAccess.AdUnlockFrom(pack, installed), installed.AddDays(2)));
-            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed.AddDays(7).AddSeconds(-1), false, installed));
-            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, installed.AddDays(7), false, installed));
+            Assert.AreEqual(12, PackAccess.DaysUntil(PackAccess.AdUnlockFrom(pack, installed), installed.AddDays(2)));
+            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed.AddDays(14).AddSeconds(-1), false, installed));
+            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, installed.AddDays(14), false, installed));
         }
 
         [Test]

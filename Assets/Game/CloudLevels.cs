@@ -204,7 +204,8 @@ namespace EchoLocation.Game
 
         // Checks the server and downloads newer versions of packs the player
         // owns and, with `fetchNew`, every pack they don't have yet. One that
-        // opens with ads downloads only from its own button (`fromOffer`).
+        // opens with ads downloads only from its own button (`fromOffer`), and
+        // only once every level before it is passed.
         // `done` runs on the main thread with the outcome and the number of
         // levels added to the end of the list.
         public static void Fetch(bool fetchNew, Action<Outcome, int> done, bool fromOffer = false)
@@ -251,7 +252,7 @@ namespace EchoLocation.Game
         }
 
         private static bool MayInstall(PackState state, bool fromOffer) =>
-            PackAccess.MayInstall(state) && (fromOffer || state != PackState.AdUnlock);
+            PackAccess.MayInstall(state) && (state != PackState.AdUnlock || (fromOffer && LevelSession.ReadyForNextPack));
 
         // Every time the game opens (Gor, 23 Dec): asks for the pack list and
         // its release days and keeps the new copy. No answer: the old copy stays.

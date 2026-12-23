@@ -13,7 +13,11 @@ namespace EchoLocation.Game
     //  - not out yet: its release day;
     //  - in the player's paid week: BUY $2.99 and how many days are left;
     //  - after it: GET LEVELS 41-80 downloads it free, and each ten levels
-    //    open with an ad (BlockAd).
+    //    open with an ad (BlockAd). Until the last level before the pack is
+    //    passed, it stays BUY: money loads a pack at any time, the free way
+    //    waits (Gor, 23 Dec).
+    // Until then a row also says "Pass level 40 to start this pack": bought
+    // levels open in order too.
     // RESTORE PURCHASES is under the button. A row each for the pack after it
     // if that is out, and for the next release day. A free or bought pack
     // downloads at once, with a progress bar; OK closes the popup and the
@@ -169,13 +173,25 @@ namespace EchoLocation.Game
             _state = CloudLevels.StateOf(_next);
             bool upcoming = _state == PackState.Upcoming;
             string range = RangeOf(_next);
-            _popup.Say(Strings.Format(StringKey.PackLevels, range), StatusText(_next, _state), upcoming ? SonarStyle.Echo : SonarStyle.Muted);
+            bool ready = LevelSession.ReadyForNextPack;
+            bool freeLater = _state == PackState.AdUnlock && !ready;
+            _popup.Say(Strings.Format(StringKey.PackLevels, range),
+                freeLater ? Strings.Format(StringKey.PackFreeAfterLevel, OutText(_next), LevelSession.Count) : StatusText(_next, _state),
+                upcoming ? SonarStyle.Echo : SonarStyle.Muted);
 
             var later = PackAccess.ListedAfter(packs, CloudLevels.ServerNowUtc);
-            for (int i = 0; i < later.Count && i < InfoPopup.MaxRows; i++)
+            int row = 0;
+            if (!upcoming && !ready)
+            {
+                _popup.SetRow(row++, Strings.Format(StringKey.PassLevelToStart, LevelSession.Count),
+                    Strings.Format(StringKey.PassedOf, LevelSession.PassedInARow(), LevelSession.Count), SonarStyle.Gold);
+                // Room for one more: the next release day.
+                if (later.Count > 1) later.RemoveAt(0);
+            }
+            for (int i = 0; i < later.Count && row < InfoPopup.MaxRows; i++)
             {
                 bool coming = CloudLevels.StateOf(later[i]) == PackState.Upcoming;
-                _popup.SetRow(i, Strings.Format(StringKey.PackLevels, RangeOf(later[i])),
+                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, RangeOf(later[i])),
                     coming ? ComingText(later[i])
                         : later[i].Release.HasValue ? Strings.Format(StringKey.PackAfterPrevious, OutText(later[i]), range)
                         : Strings.Get(StringKey.PackFree),
@@ -183,7 +199,7 @@ namespace EchoLocation.Game
             }
 
             if (upcoming) return;
-            if (_state == PackState.EarlyAccess)
+            if (_state == PackState.EarlyAccess || freeLater)
             {
                 string price = Monetization.Purchases.PriceOf(_next.Product);
                 _popup.SetMain(price != null ? Strings.Format(StringKey.BuyPack, price) : Strings.Get(StringKey.BuyPackNoPrice), Buy);

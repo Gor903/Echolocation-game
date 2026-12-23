@@ -18,10 +18,12 @@ namespace EchoLocation.Core
     // download it and one rewarded ad opens each ten of its levels. "Now" is the server's clock (the Date header
     // of the index download), so changing the phone's clock skips nothing.
     //
-    // The paid week is each player's own (Gor, 23 Dec): it starts the day they
-    // installed the levels before the pack (the game itself for 41-80), or on
-    // the release day if that is later. A player who comes weeks late still
-    // buys or waits a week for each pack; one who keeps up follows the release days.
+    // The paid week is each player's own (Gor, 23 Dec): the levels before the
+    // pack (the game itself for 41-80) get a week of their own first, so it
+    // starts a week after those were installed, or on the release day if that
+    // is later. A player who comes late gets each pack free two weeks after
+    // the one before; one who keeps up follows the release days. Buying is
+    // possible from the release day on, whatever the week.
     public static class PackAccess
     {
         public const int DefaultEarlyAccessDays = 7;
@@ -37,7 +39,11 @@ namespace EchoLocation.Core
         public static DateTime AdUnlockFrom(CloudPack pack, DateTime? previousInstalledUtc = null)
         {
             DateTime from = pack.Release.Value;
-            if (previousInstalledUtc.HasValue && previousInstalledUtc.Value > from) from = previousInstalledUtc.Value;
+            if (previousInstalledUtc.HasValue)
+            {
+                var weekOver = previousInstalledUtc.Value.AddDays(pack.EarlyAccessDays);
+                if (weekOver > from) from = weekOver;
+            }
             return from.AddDays(pack.EarlyAccessDays);
         }
 
