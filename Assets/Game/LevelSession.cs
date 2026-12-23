@@ -136,6 +136,19 @@ namespace EchoLocation.Game
 
         public static bool IsPassed(int index) => index >= 0 && index < Count && BestStars(Order[index]) > 0;
 
+        // How many levels are passed from the first one on, with none skipped.
+        public static int PassedInARow()
+        {
+            int n = 0;
+            while (IsPassed(n)) n++;
+            return n;
+        }
+
+        // A new pack starts after the last level on the phone (Gor, 23 Dec):
+        // until that is passed, only money loads the pack. Test mode on a
+        // phone skips this, as it opens every level.
+        public static bool ReadyForNextPack => (CloudLevels.TestMode && TestModeOpensLevels) || PassedInARow() >= Count;
+
         // Stars won in the nine levels before a tenth level (Core.StarGate).
         public static int StarsBefore(int index) => StarGate.Have(index, StarsAt);
 
