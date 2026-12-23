@@ -10,10 +10,12 @@ namespace EchoLocation.Game
     [RequireComponent(typeof(Graphic))]
     public class UiBlur : BaseMeshEffect
     {
-        // Rings of copies around the centre one, in canvas units.
-        private static readonly (float radius, int copies)[] Rings = { (4f, 6), (8.5f, 10) };
+        private const int Copies = 28;
+        // How far the copies spread, in canvas units.
+        private const float Spread = 4f;
         // Copies draw over each other, so a solid colour can't be reached.
-        private const float MaxAlpha = 0.95f;
+        // Higher makes faint fills too bright.
+        private const float MaxAlpha = 0.85f;
 
         private static Vector2[] _offsets;
         private readonly List<UIVertex> _source = new List<UIVertex>();
@@ -50,17 +52,19 @@ namespace EchoLocation.Game
             vh.AddUIVertexTriangleStream(_result);
         }
 
+        // A sunflower spiral, denser in the middle (a Gaussian). Even rings
+        // of copies showed as doubled lines.
         private static Vector2[] Offsets()
         {
             if (_offsets != null) return _offsets;
-            var list = new List<Vector2> { Vector2.zero };
-            foreach (var (radius, copies) in Rings)
-                for (int i = 0; i < copies; i++)
-                {
-                    float a = 2f * Mathf.PI * (i + 0.25f) / copies;
-                    list.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius);
-                }
-            return _offsets = list.ToArray();
+            _offsets = new Vector2[Copies];
+            for (int i = 0; i < Copies; i++)
+            {
+                float radius = Spread * Mathf.Sqrt(-2f * Mathf.Log(1f - (i + 0.5f) / Copies));
+                float angle = i * 2.39996f; // the golden angle
+                _offsets[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            }
+            return _offsets;
         }
     }
 }
