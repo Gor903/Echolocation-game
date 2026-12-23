@@ -247,7 +247,9 @@ namespace EchoLocation.Tests
                 boot.pauseOverlay.Resume();
                 // Into the second red block of level 24.
                 DebugSeams.ForcePlayerAt(boot.player, new Vector2(-1.85f, -1f));
-                yield return new WaitForSecondsRealtime(3f);
+                yield return new WaitForSecondsRealtime(1f);
+                Save(Camera.main, "iphone_6_what_killed_you");
+                yield return new WaitForSecondsRealtime(2f);
                 Save(Camera.main, "iphone_6_game_over");
 
                 PackOwnership.ClearForTests();
