@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using EchoLocation.Core;
@@ -8,8 +9,8 @@ namespace EchoLocation.Game
     // All levels in a grid, ten to a row (one row per pack):
     //  - passed levels: white frame, the number and the best stars in gold;
     //  - the next level to play: cyan frame, no stars yet;
-    //  - the first of ten levels that need an ad: white frame and "AD" in
-    //    gold; tapping it offers the ad (BlockOfferPanel);
+    //  - ten levels that need an ad, once the levels before are passed: the
+    //    whole row under a light blur; tapping it plays the ad (BlockAd);
     //  - locked levels: dim frame, dim number and a padlock; not tappable.
     // Every tenth level (Core.Boss: harder, limited waves) has a red tile
     // in all three states: light red fill once passed, strong red fill when
@@ -31,12 +32,19 @@ namespace EchoLocation.Game
         private const float PitchX = 170f;
         private const float PitchY = 165f;
         private const float TopRowY = 210f;
+        private const float CoverWidth = 1690f;
+        private const float CoverHeight = 150f;
+        private const float CoverIcon = 52f;
+        private static readonly Color CoverHaze = new Color(0.56f, 0.75f, 0.78f, 0.07f);
+        private static readonly Color CoverPressed = new Color(0.56f, 0.75f, 0.78f, 0.2f);
         private const float RedFill = 0.2f;
         private const float RedFillNext = 0.55f;
         private const float RedFillPressed = 0.75f;
 
         public Button backButton;
         public Button[] tiles;
+        // Over each row that needs an ad, by block number.
+        public readonly Dictionary<int, Button> covers = new Dictionary<int, Button>();
         public Button prevButton;
         public Button nextButton;
         public Button moreButton;
@@ -87,6 +95,9 @@ namespace EchoLocation.Game
                 tiles[i] = MakeTile(rect, template, i, LevelSession.StateOf(i), position);
             }
 
+            for (int i = 0; i < count; i += LevelBlocks.Size)
+                if (LevelSession.StateOf(i) == LevelState.AdLocked) CoverRow(rect, template, LevelBlocks.Of(i));
+
             float arrowY = TopRowY - 1.5f * PitchY;
             prevButton = Clone(template, rect, "PrevPage");
             SonarStyle.StyleButton(prevButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.PagePrev), 90f, new Vector2(-ArrowX, arrowY));
@@ -104,6 +115,7 @@ namespace EchoLocation.Game
         {
             Page = Mathf.Clamp(page, 0, PageCount - 1);
             for (int i = 0; i < tiles.Length; i++) tiles[i].gameObject.SetActive(i / PageSize == Page);
+            foreach (var cover in covers) cover.Value.gameObject.SetActive(LevelBlocks.FirstLevel(cover.Key) / PageSize == Page);
             prevButton.gameObject.SetActive(Page > 0);
             nextButton.gameObject.SetActive(Page < PageCount - 1);
             if (_title != null)
@@ -183,7 +195,9 @@ namespace EchoLocation.Game
         private Button MakeTile(RectTransform parent, Button template, int index, LevelState state, Vector2 position)
         {
             var button = Clone(template, parent, $"Level{index + 1:00}");
-            var kind = state == LevelState.Open ? SonarStyle.Kind.Primary : SonarStyle.Kind.Secondary;
+            // Under the blur a level looks as it will once the ad was watched.
+            bool next = state == LevelState.Open || state == LevelState.AdLocked;
+            var kind = next ? SonarStyle.Kind.Primary : SonarStyle.Kind.Secondary;
             SonarStyle.StyleButton(button, kind, Strings.Format(StringKey.LevelTileNumber, index + 1), TileSize, position);
             var rect = button.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(TileSize, TileSize);
@@ -203,7 +217,7 @@ namespace EchoLocation.Game
             {
                 if (img != null)
                 {
-                    img.sprite = ProceduralSprites.Frame(state == LevelState.Open ? RedFillNext : RedFill);
+                    img.sprite = ProceduralSprites.Frame(next ? RedFillNext : RedFill);
                     img.color = SonarStyle.Red;
                 }
                 button.spriteState = new SpriteState { pressedSprite = ProceduralSprites.Frame(RedFillPressed) };
@@ -214,11 +228,6 @@ namespace EchoLocation.Game
             {
                 case LevelState.Passed:
                     SonarStyle.Stars(rect, new Vector2(0f, -36f), LevelSession.BestStars(LevelSession.Order[index]), 30f, 36f);
-                    break;
-                case LevelState.AdLocked:
-                    var ad = SonarStyle.MakeText(rect, "Ad", new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(TileSize, 40f));
-                    SonarStyle.Label(ad, SonarStyle.LabelFontSize, SonarStyle.Gold);
-                    ad.text = SonarStyle.Caps(Strings.Get(StringKey.AdTile));
                     break;
                 case LevelState.Locked:
                     var line = red ? SonarStyle.Red : SonarStyle.Ink;
@@ -235,9 +244,54 @@ namespace EchoLocation.Game
             if (state != LevelState.Locked)
             {
                 int i = index;
-                button.onClick.AddListener(() => LevelUnlocks.PlayOrOffer(i, transform as RectTransform, _template, () => Play(i)));
+                button.onClick.AddListener(() =>
+                {
+                    if (covers.TryGetValue(LevelBlocks.Of(i), out var cover)) cover.onClick.Invoke();
+                    else Play(i);
+                });
             }
             return button;
+        }
+
+        // Ten levels that need an ad (Gor, 23 Dec): their tiles blurred, and
+        // over them one wide button that plays it. Watched: the screen opens
+        // again without the blur.
+        private void CoverRow(RectTransform parent, Button template, int block)
+        {
+            int first = LevelBlocks.FirstLevel(block);
+            for (int i = first; i < first + LevelBlocks.Size && i < tiles.Length; i++) UiBlur.AddTo(tiles[i].gameObject);
+
+            float y = TopRowY - first % PageSize / Columns * PitchY;
+            var cover = Clone(template, parent, $"AdCover{first + 1}");
+            SonarStyle.StyleButton(cover, SonarStyle.Kind.Plain, "", CoverWidth, new Vector2(0f, y));
+            var rect = cover.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(CoverWidth, CoverHeight);
+            var colors = cover.colors;
+            colors.normalColor = colors.highlightedColor = colors.selectedColor = CoverHaze;
+            colors.pressedColor = CoverPressed;
+            cover.colors = colors;
+
+            // Darker in the middle, so the line reads over the numbers.
+            var shade = SonarStyle.MakeImage(rect, "Shade", ProceduralSprites.SoftDot(),
+                new Color(SonarStyle.Ground.r, SonarStyle.Ground.g, SonarStyle.Ground.b, 0.6f), new Vector2(900f, 130f), Vector2.zero);
+            shade.transform.SetAsFirstSibling();
+            var frame = SonarStyle.MakeImage(rect, "Frame", ProceduralSprites.Frame(0f),
+                new Color(SonarStyle.Gold.r, SonarStyle.Gold.g, SonarStyle.Gold.b, 0.3f), rect.sizeDelta, Vector2.zero);
+            frame.type = Image.Type.Sliced;
+
+            var icon = SonarStyle.MakeImage(rect, "AdIcon", ProceduralSprites.AdIcon(), SonarStyle.Gold, new Vector2(CoverIcon, CoverIcon), Vector2.zero);
+            var line = cover.GetComponentInChildren<Text>(true);
+            line.color = SonarStyle.Gold;
+            var ad = BlockAd.Attach(line, transform as RectTransform, _template, block, () => Reopen(first), () =>
+            {
+                // The sign and the line together sit in the middle.
+                float width = line.preferredWidth + SonarStyle.ButtonSpacing * line.fontSize * (line.text.Length - 1);
+                float half = (width + CoverIcon * 1.5f) * 0.5f;
+                icon.rectTransform.anchoredPosition = new Vector2(CoverIcon * 0.5f - half, 0f);
+                BlockAd.ShiftX(line.rectTransform, half - width * 0.5f);
+            });
+            cover.onClick.AddListener(ad.Watch);
+            covers[block] = cover;
         }
 
         private static Button Clone(Button template, RectTransform parent, string name)

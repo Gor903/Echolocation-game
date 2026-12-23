@@ -10,7 +10,7 @@ namespace EchoLocation.EditorTools
     public static class CloudLevelsTestMenu
     {
         // The ad step (Gor, 22 Dec): levels 1-20 passed and nothing after them,
-        // so START, tile 21 and NEXT LEVEL after level 20 offer the ad.
+        // so START, row 21-30 and NEXT LEVEL after level 20 play the ad.
         [MenuItem("EchoLocation/Ad unlock/Ready for the 21-30 ad (levels 1-20 passed)")]
         public static void ReadyFor21() => PassFirst(20);
 

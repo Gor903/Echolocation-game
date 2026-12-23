@@ -71,10 +71,8 @@ namespace EchoLocation.Game
         PackAfterPrevious,
         BuyPack,
         BuyPackNoPrice,
-        WatchAd,
-        BlockOffer,
+        WatchAdToOpen,
         AdNotFinished,
-        AdTile,
         StoreUnavailable,
         PurchasePending,
         PurchaseFailed,
@@ -170,12 +168,9 @@ namespace EchoLocation.Game
             // {0} store price "$2.99".
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
-            { StringKey.WatchAd, "Watch ad" },
-            // Box offering an ad for the next ten levels (BlockOfferPanel).
-            { StringKey.BlockOffer, "Watch one ad to open these levels for good" },
+            // On a button that plays the ad for ten levels; {0} "21-30" (BlockAd).
+            { StringKey.WatchAdToOpen, "Watch ad to open {0}" },
             { StringKey.AdNotFinished, "Watch the ad to the end to open them" },
-            // Level select tile that opens that box.
-            { StringKey.AdTile, "Ad" },
             { StringKey.StoreUnavailable, "Store not available. Try again soon" },
             { StringKey.PurchasePending, "Payment pending. The pack opens when it clears" },
             { StringKey.PurchaseFailed, "Purchase did not go through" },

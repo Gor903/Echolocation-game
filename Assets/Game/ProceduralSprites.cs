@@ -234,6 +234,21 @@ namespace EchoLocation.Game
             return sprite;
         }
 
+        // Ad sign: a small screen with a play mark, square corners.
+        public static Sprite AdIcon()
+        {
+            if (_ui.TryGetValue("ad", out var cached) && cached != null) return cached;
+            var play = new[] { new Vector2(-0.25f, 0.355f), new Vector2(0.375f, 0f), new Vector2(-0.25f, -0.355f) };
+            var sprite = MakeAlphaSprite(128, (u, v) =>
+            {
+                float x = Mathf.Abs(u), y = Mathf.Abs(v);
+                bool screen = y <= 0.75f && (x >= 0.875f || y >= 0.625f);
+                return screen || InPolygon(play, new Vector2(u, v)) ? 1f : 0f;
+            });
+            _ui["ad"] = sprite;
+            return sprite;
+        }
+
         // alphaAt(u, v): alpha at u, v in -1..1 (centre 0). 2x2
         // supersampled for smooth edges.
         private static Sprite MakeAlphaSprite(int size, System.Func<float, float, float> alphaAt)

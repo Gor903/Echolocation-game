@@ -752,6 +752,7 @@ namespace EchoLocation.Game
                 else if (LevelSession.IsLast) LoadMoreLevels(next, rect);
                 else PlayNext(next, rect);
             });
+            if (!last && LevelSession.ForcedLevelId == null) MarkIfAd(next, rect);
             var retry = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(retry, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Retry), 300f, new Vector2(128f, y));
             retry.onClick.AddListener(Reload);
@@ -760,15 +761,41 @@ namespace EchoLocation.Game
             menu.onClick.AddListener(ToMenu);
         }
 
-        // The next level, or the ad offer when it starts ten levels that need one.
-        private static void PlayNext(Button button, RectTransform panel)
+        // The next level, or first its ad when it starts ten levels that need one.
+        private void PlayNext(Button button, RectTransform panel)
+        {
+            if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1))
+            {
+                PlayNow();
+                return;
+            }
+            MarkIfAd(button, panel);
+            _nextAd.Watch();
+        }
+
+        private BlockAd _nextAd;
+
+        // NEXT LEVEL says it plays an ad before the player taps it.
+        private void MarkIfAd(Button button, RectTransform panel)
         {
             int index = LevelSession.CurrentIndex + 1;
-            LevelUnlocks.PlayOrOffer(index, panel, button, () =>
-            {
-                LevelSession.CurrentIndex = index;
-                Reload();
-            });
+            if (_nextAd == null && !LevelUnlocks.IsLevelOpen(index))
+                _nextAd = BlockAd.Mark(button, panel, LevelBlocks.Of(index), PlayNow);
+        }
+
+        private static void PlayNow()
+        {
+            LevelSession.CurrentIndex++;
+            Reload();
+        }
+
+        // New levels were just downloaded: play on, or show that the next tap plays an ad.
+        private void PlayOrMark(Button button, RectTransform panel)
+        {
+            var label = button.GetComponentInChildren<Text>(true);
+            if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.NextLevel));
+            if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1)) PlayNow();
+            else MarkIfAd(button, panel);
         }
 
         private void LoadMoreLevels(Button button, RectTransform panel)
@@ -788,8 +815,7 @@ namespace EchoLocation.Game
                 if (button == null) return;
                 if (outcome == CloudLevels.Outcome.Added)
                 {
-                    if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.NextLevel));
-                    PlayNext(button, panel);
+                    PlayOrMark(button, panel);
                     return;
                 }
                 if (outcome == CloudLevels.Outcome.Offline)
@@ -801,7 +827,7 @@ namespace EchoLocation.Game
                 if (outcome == CloudLevels.Outcome.Locked)
                 {
                     if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.MoreLevels));
-                    PackOfferPanel.Show(panel, button, _ => PlayNext(button, panel));
+                    PackOfferPanel.Show(panel, button, _ => PlayOrMark(button, panel));
                     return;
                 }
                 // Tapping again tries again.

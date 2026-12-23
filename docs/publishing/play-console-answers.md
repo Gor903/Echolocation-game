@@ -17,7 +17,7 @@ before each upload.
 | Fact | Where |
 | --- | --- |
 | `INTERNET` and `ACCESS_NETWORK_STATE` are requested | `Assets/Plugins/Android/AndroidManifest.xml`: level packs download from GitHub Pages (`CloudLevels.DefaultBaseUrls`), `ConnectionPrompt` reads reachability |
-| Google Mobile Ads SDK (AdMob) + UMP consent | `Packages/manifest.json` `com.google.ads.mobile` 11.7.0; `Assets/Game/Shop/AdMobAdService.cs`. One rewarded unit, shown only when the player taps WATCH AD. No banners, no interstitials |
+| Google Mobile Ads SDK (AdMob) + UMP consent | `Packages/manifest.json` `com.google.ads.mobile` 11.7.0; `Assets/Game/Shop/AdMobAdService.cs`. One rewarded unit, shown only when the player taps a button marked WATCH AD TO OPEN. No banners, no interstitials |
 | `com.google.android.gms.permission.AD_ID` | merged in by the ads SDK (play-services-ads-identifier) |
 | Google Play Billing through Unity IAP 5.3.1 | `Assets/Game/Shop/UnityIapPurchaseService.cs`; one-time product per pack (e.g. `pack_41_80`, $2.99) |
 | No analytics, no crash reporting of our own | Unity Analytics, Cloud Diagnostics and Performance Reporting are off in `ProjectSettings/UnityConnectSettings.asset`; no Firebase |
@@ -46,7 +46,7 @@ SOON.
 ## Ads
 
 **Yes, the app contains ads.** Google AdMob rewarded video, shown only
-after the player taps WATCH AD to open the next ten levels.
+after the player taps a button marked WATCH AD TO OPEN (the next ten levels).
 
 **Advertising ID:** **Yes**, used. Purpose: **Advertising or marketing**
 (and Analytics, Fraud prevention, as the ads SDK does).

@@ -96,7 +96,7 @@ namespace EchoLocation.Game
             {
                 // Ad consent (where the law asks for it) and restoring bought packs start with the menu.
                 Monetization.Init();
-                LevelUnlocks.KeepEarlier();
+                LevelUnlocks.AskAgainOnce();
                 var parent = touchUi != null ? touchUi.transform.parent as RectTransform : null;
                 StartScreen.Build(parent, pauseOverlay != null ? pauseOverlay.resumeButton : null);
                 return;

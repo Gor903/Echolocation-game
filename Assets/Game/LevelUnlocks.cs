@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using EchoLocation.Core;
 
@@ -9,7 +8,7 @@ namespace EchoLocation.Game
     // a player who bought it.
     public static class LevelUnlocks
     {
-        private const string KeptEarlierKey = "blocks.keptEarlier";
+        private const string AdsForAllKey = "blocks.adsForAll";
 
         public static bool IsOpen(int block)
         {
@@ -22,28 +21,19 @@ namespace EchoLocation.Game
 
         public static void Open(int block) => PackOwnership.GrantBlock(block);
 
-        // Once, on the first start of a version with ad-opened blocks: packs
-        // already on the phone stay whole, and blocks the player has passed a
-        // level in stay open.
-        public static void KeepEarlier()
+        // Once, on the first start of this version: test versions up to 1.0
+        // (12) left ten levels open without an ad where one had been passed
+        // before. Every ten asks for its ad now (Gor, 23 Dec). Stars and
+        // bought packs stay.
+        public static void AskAgainOnce()
         {
-            if (PlayerPrefs.GetInt(KeptEarlierKey, 0) == 1) return;
-            foreach (var pack in CloudLevels.Installed) PackOwnership.GrantPack(pack.Id);
-            for (int i = 0; i < LevelSession.Count; i++)
-                if (LevelSession.IsPassed(i) && !IsLevelOpen(i)) Open(LevelBlocks.Of(i));
-            PlayerPrefs.SetInt(KeptEarlierKey, 1);
+            if (PlayerPrefs.GetInt(AdsForAllKey, 0) == 1) return;
+            PackOwnership.ForgetBlocks();
+            PlayerPrefs.SetInt(AdsForAllKey, 1);
             PlayerPrefs.Save();
         }
 
-        public static void ForgetKeptForTests() => PlayerPrefs.DeleteKey(KeptEarlierKey);
-
-        // Runs `play` if the level's block is open; otherwise offers the ad
-        // over `parent` and runs it once the block opens.
-        public static void PlayOrOffer(int index, RectTransform parent, UnityEngine.UI.Button template, Action play)
-        {
-            if (IsLevelOpen(index)) play();
-            else BlockOfferPanel.Show(parent, template, LevelBlocks.Of(index), play);
-        }
+        public static void ForgetAskedForTests() => PlayerPrefs.DeleteKey(AdsForAllKey);
 
         // The downloaded pack a level belongs to, or null for a shipped level.
         private static CloudPack PackAt(int index)

@@ -11,7 +11,7 @@ namespace EchoLocation.Game
     // one line per pack still to come ("LEVELS 41-80 · EARLY ACCESS · FREE
     // WITH AN AD IN 5 DAYS"), and for the next pack its button: BUY $2.99 in
     // early access. After it the pack downloads free and each ten levels open
-    // with an ad (BlockOfferPanel). Unlocking downloads the pack at once
+    // with an ad (BlockAd). Unlocking downloads the pack at once
     // and hands its first level index to `onInstalled`.
     public class PackOfferPanel : MonoBehaviour
     {
