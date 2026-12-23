@@ -42,6 +42,10 @@ namespace EchoLocation.Game
 
         private readonly List<SliderGlow> _sliderGlows = new List<SliderGlow>();
         private bool _sliderMeshEmpty = true;
+        // What killed the player: drawn fully lit, in the same mesh, until
+        // the level reloads.
+        private readonly List<int> _killer = new List<int>();
+        public IReadOnlyList<int> Killer => _killer;
 
         public TuningAsset tuning;
         public RoomBuilder room;
@@ -168,6 +172,7 @@ namespace EchoLocation.Game
             _ledger = new RevealLedger(room.Segments.All.Count);
             LastPressSlot = -1;
             _sliderGlows.Clear();
+            _killer.Clear();
             for (int i = 0; i < NearPressCount; i++) _nearPresses[i] = new Vector4(1e6f, 1e6f, -1e6f, 0f);
             _nearPressNext = 0;
 
@@ -266,12 +271,20 @@ namespace EchoLocation.Game
             }
         }
 
-        // Only while a sliding wall is lit: its few strips are rewritten each
-        // frame at the wall's present place, with the brightness worked out
-        // here and carried in the vertex alpha.
+        // Lights these edges and keeps them lit (Gor, 23 Dec: show why the
+        // player died before the game-over screen).
+        public void ShowKiller(IEnumerable<int> segmentIds)
+        {
+            _killer.Clear();
+            _killer.AddRange(segmentIds);
+        }
+
+        // Only while a sliding wall (or the killer) is lit: its few strips
+        // are rewritten each frame at the wall's present place, with the
+        // brightness worked out here and carried in the vertex alpha.
         private void DrawSliders()
         {
-            if (_sliderGlows.Count == 0 && _sliderMeshEmpty) return;
+            if (_sliderGlows.Count == 0 && _killer.Count == 0 && _sliderMeshEmpty) return;
             _verts.Clear();
             _colors.Clear();
             _uv0.Clear();
@@ -293,25 +306,36 @@ namespace EchoLocation.Game
                     _sliderGlows.RemoveAt(i);
                     continue;
                 }
-                var segment = room.Segments.All[glow.SegmentId];
-                bool red = !RevealGate.PassesReflectivity(segment.Reflectivity);
-                var color = red ? tuning.noEchoWallColor : segment.MaterialId == 0 ? SlidingWallColor : ColorFor(segment.MaterialId);
-                color.a = brightness;
-                float reflectivity = red ? 1f : segment.Reflectivity;
-                var outward = (-segment.Normal).ToUnity();
-                var a = segment.PointAt(glow.T0).ToUnity();
-                var b = segment.PointAt(glow.T1).ToUnity();
-                AppendChunkVertices(a, b, outward, color, (a + b) * 0.5f, litSince, reflectivity);
-                if (glow.T0 <= 1e-4f && IsConvexCorner(segment, atEnd: false, out var otherOutA))
-                    AppendCornerGlow(a, outward, otherOutA, color, a, litSince, reflectivity, glowRadius);
-                if (glow.T1 >= 1f - 1e-4f && IsConvexCorner(segment, atEnd: true, out var otherOutB))
-                    AppendCornerGlow(b, outward, otherOutB, color, b, litSince, reflectivity, glowRadius);
+                AppendLit(glow.SegmentId, glow.T0, glow.T1, brightness);
+            }
+            foreach (int id in _killer)
+            {
+                // In short pieces: the shader dims what is far from a piece's middle.
+                int pieces = ChunkCount(room.Segments.All[id], 0f, 1f);
+                for (int i = 0; i < pieces; i++) AppendLit(id, i / (float)pieces, (i + 1) / (float)pieces, 1f);
             }
             FillMesh(_meshes[SliderSlot]);
             _sliderMeshEmpty = _verts.Count == 0;
             var bounds = _meshes[SliderSlot].bounds;
             bounds.Expand(2f);
             _meshes[SliderSlot].bounds = bounds;
+
+            void AppendLit(int segmentId, float t0, float t1, float brightness)
+            {
+                var segment = room.Segments.All[segmentId];
+                bool red = !RevealGate.PassesReflectivity(segment.Reflectivity);
+                var color = red ? tuning.noEchoWallColor : segment.MaterialId == 0 ? SlidingWallColor : ColorFor(segment.MaterialId);
+                color.a = brightness;
+                float reflectivity = red ? 1f : segment.Reflectivity;
+                var outward = (-segment.Normal).ToUnity();
+                var a = segment.PointAt(t0).ToUnity();
+                var b = segment.PointAt(t1).ToUnity();
+                AppendChunkVertices(a, b, outward, color, (a + b) * 0.5f, litSince, reflectivity);
+                if (t0 <= 1e-4f && IsConvexCorner(segment, atEnd: false, out var otherOutA))
+                    AppendCornerGlow(a, outward, otherOutA, color, a, litSince, reflectivity, glowRadius);
+                if (t1 >= 1f - 1e-4f && IsConvexCorner(segment, atEnd: true, out var otherOutB))
+                    AppendCornerGlow(b, outward, otherOutB, color, b, litSince, reflectivity, glowRadius);
+            }
         }
 
 

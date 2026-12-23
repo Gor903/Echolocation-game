@@ -87,6 +87,31 @@ namespace EchoLocation.Tests
             Assert.IsFalse(_player.enabled);
         }
 
+        // Gor, 23 Dec: show what killed the player before the game-over screen.
+        [UnityTest]
+        public IEnumerator RedThatKilled_IsLit_BeforeTheGameOverScreen()
+        {
+            yield return Load("24-slalom");
+            var memory = _boot.surfaceMemoryGpu;
+            Assert.AreEqual(0, memory.Killer.Count);
+            // Into the second red block, without a single wave sent.
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-1.85f, -1f));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(_boot.Level.Dead);
+            Assert.AreEqual(4, memory.Killer.Count, "the whole block, and only it");
+            var mesh = memory.SlotMesh(SurfaceMemoryGpu.SliderSlotIndex);
+            Assert.Greater(mesh.vertexCount, 0);
+            Assert.Greater(mesh.colors[0].r, 0.9f, "red");
+            Assert.AreEqual(1f, mesh.colors[0].a, 1e-3f, "fully lit");
+
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.IsFalse(_boot.Level.GameOverShown, "time to see it");
+            Assert.Greater(mesh.vertexCount, 0, "still lit");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.IsTrue(_boot.Level.GameOverShown);
+        }
+
         [UnityTest]
         public IEnumerator RedWalls_Kill_FromTheFirstRedLevel()
         {

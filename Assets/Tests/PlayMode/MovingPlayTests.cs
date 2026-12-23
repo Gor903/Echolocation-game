@@ -245,6 +245,9 @@ namespace EchoLocation.Tests
             float until = Time.time + 4f;
             while (Time.time < until && !_boot.Level.Dead) yield return null;
             Assert.AreEqual(LevelRunner.LossReason.Caught, _boot.Level.Loss);
+            var killer = _boot.surfaceMemoryGpu.Killer;
+            Assert.AreEqual(_boot.Level.Level.Hunters[0].Shape.Length, killer.Count, "the whole hunter shows");
+            foreach (int id in killer) Assert.IsTrue(_room.IsMoving(id));
         }
 
         [UnityTest]

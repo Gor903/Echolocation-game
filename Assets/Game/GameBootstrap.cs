@@ -152,7 +152,8 @@ namespace EchoLocation.Game
         public void Update()
         {
             if (MenuShown) return;
-            if (player.InputSource.PausePressedThisFrame)
+            // Dying takes a moment before the game-over screen: no pause menu in between.
+            if (player.InputSource.PausePressedThisFrame && !(Level != null && Level.Dead))
             {
                 pauseOverlay.Toggle();
             }
@@ -161,9 +162,9 @@ namespace EchoLocation.Game
         public void OnApplicationPause(bool paused)
         {
             // Per CONTRACT.md §5: backgrounding pauses and stays paused on return.
-            // A finished level has nothing to pause, and its ad for the next levels also
+            // A finished or lost level has nothing to pause, and its ad for the next levels also
             // sends the game to the background.
-            if (Level != null && Level.Completed) return;
+            if (Level != null && (Level.Completed || Level.Dead)) return;
             if (paused && !MenuShown && pauseOverlay != null && !pauseOverlay.IsPaused)
             {
                 pauseOverlay.Pause();
