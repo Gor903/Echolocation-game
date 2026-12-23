@@ -1,7 +1,7 @@
 // Level packs the game downloads after install (Assets/Game/CloudLevels.cs).
 // The game ships levels 1-40; MORE LEVELS lists the packs below and
 // downloads the next one once it is free or unlocked. Served by GitHub
-// Pages (.github/workflows/pages.yml), raw.githubusercontent.com as fallback.
+// Pages (docs/REPOSITORIES.md), raw.githubusercontent.com as fallback.
 //
 // Paid early access (Gor, 19 and 23 Dec): a pack with a "release" day (UTC)
 // can only be bought ("product", a one-time product in Play Console and App

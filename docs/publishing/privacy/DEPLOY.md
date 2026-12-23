@@ -1,12 +1,12 @@
 # Hosting the privacy policy
 
 Served by GitHub Pages at **https://gor903.github.io/Echolocation/privacy/**,
-next to the level packs. `.github/workflows/pages.yml` copies `index.html`
-and `style.css` here into the site on every push to main that touches this
-folder, so merging an edit is the deploy. Nothing to log in to.
+next to the level packs. The public repository's `publish` workflow copies
+`index.html` and `style.css` from here; run it after merging an edit
+(`docs/REPOSITORIES.md`). Nothing to log in to.
 
 The URL must outlive publication: a 404 on the privacy policy is grounds
-for removal. It lives as long as the repo stays public with Pages on
+for removal. It lives as long as `Gor903/Echolocation` stays public with Pages on
 (Settings > Pages > Source: GitHub Actions).
 
 Check after a change:

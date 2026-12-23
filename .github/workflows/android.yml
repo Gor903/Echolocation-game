@@ -92,5 +92,5 @@ jobs:
             .artifacts/Build/Echolocation-*.aab
             .artifacts/Build/Echolocation-*.symbols.zip
             !.artifacts/Build/*-FAILED-CHECK.aab
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: warn

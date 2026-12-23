@@ -288,11 +288,10 @@ next door): it can shut behind the player.
 Levels after the shipped forty reach installed games without a store update
 (Gor, 18 Dec). They live in `cloud/levels/` in this repo: `index.json` lists
 the packs in order, and each level is a world file in the same format as
-above. Because the repo is public, the game reads them straight from
-`https://raw.githubusercontent.com/Gor903/Echolocation/main/cloud/levels/`
-(`CloudLevels.DefaultBaseUrl`). Merging to main publishes them; no build is
-needed. If the repo ever goes private, move the folder to another https host
-(GitHub Pages works) and change that one address.
+above. The game reads a public copy of them from the
+`Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). After a merge
+to main, run its `publish` workflow to update the copy (`REPOSITORIES.md`); no
+build is needed.
 
 How a player gets them:
 
