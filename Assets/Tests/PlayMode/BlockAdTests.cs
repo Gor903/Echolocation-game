@@ -29,7 +29,7 @@ namespace EchoLocation.Tests
         }
 
         // A store that remembers one bought product.
-        private sealed class FakeStore : IPurchaseService
+        internal sealed class FakeStore : IPurchaseService
         {
             public string Bought;
             public void Init() { }

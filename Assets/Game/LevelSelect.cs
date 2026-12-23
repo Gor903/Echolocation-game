@@ -37,6 +37,7 @@ namespace EchoLocation.Game
         private const float CoverWidth = 1456f;
         private const float CoverHeight = 138f;
         private const float MoreWidth = 360f;
+        private const float MoreInset = 14f;     // off the screen's corner on phones with no cutout
         private const float CoverIcon = 52f;
         private static readonly Color CoverHaze = new Color(0.56f, 0.75f, 0.78f, 0.07f);
         private static readonly Color CoverPressed = new Color(0.56f, 0.75f, 0.78f, 0.2f);
@@ -112,7 +113,7 @@ namespace EchoLocation.Game
             SonarStyle.StyleButton(moreButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.MoreLevels), MoreWidth, Vector2.zero);
             var more = moreButton.GetComponent<RectTransform>();
             more.anchorMin = more.anchorMax = new Vector2(1f, 1f);
-            more.anchoredPosition = new Vector2(-MoreWidth * 0.5f, SonarStyle.HeaderY - 3f);
+            more.anchoredPosition = new Vector2(-MoreWidth * 0.5f - MoreInset, SonarStyle.HeaderY - 3f - MoreInset);
             moreButton.onClick.AddListener(LoadMore);
         }
 

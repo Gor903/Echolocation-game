@@ -167,6 +167,8 @@ namespace EchoLocation.Tests
                 _rt.Release();
                 _rt = new RenderTexture(2622, 1206, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                 SafeAreaFitter.Simulated = BackArrowTests.IPhone;
+                // A store, so the shop page shows RESTORE PURCHASES.
+                Monetization.Override(null, new BlockAdTests.FakeStore());
                 PackOwnership.ClearForTests();
                 SavedProgress.Pass(20);
 
@@ -222,6 +224,7 @@ namespace EchoLocation.Tests
             finally
             {
                 CloudLevels.Dir = null;
+                Monetization.Override(null, null);
                 LevelSession.Refresh();
                 saved.Restore();
             }

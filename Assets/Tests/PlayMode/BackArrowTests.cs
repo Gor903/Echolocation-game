@@ -112,6 +112,22 @@ namespace EchoLocation.Tests
             Assert.IsNotNull(Object.FindFirstObjectByType<StartScreen>());
         }
 
+        [UnityTest]
+        public IEnumerator Pause_DarkensTheStripsBesideTheCutoutToo()
+        {
+            SafeAreaFitter.Simulated = IPhone;
+            yield return Level();
+            var pause = Object.FindFirstObjectByType<GameBootstrap>().pauseOverlay;
+            pause.Pause();
+            yield return null;
+            var screen = new Vector3[4];
+            var tint = new Vector3[4];
+            pause.panel.GetComponentInParent<Canvas>().rootCanvas.GetComponent<RectTransform>().GetWorldCorners(screen);
+            pause.panel.transform.Find("Tint").GetComponent<RectTransform>().GetWorldCorners(tint);
+            for (int i = 0; i < 4; i += 2)
+                Assert.Less(Vector2.Distance(screen[i], tint[i]), 0.01f, $"corner {i}: {tint[i]} for {screen[i]}");
+        }
+
         // Batch mode's screen is not an iPhone's shape, so only the width is checked.
         [UnityTest]
         public IEnumerator LevelSelect_FitsBesideAnIPhonesCutout()
