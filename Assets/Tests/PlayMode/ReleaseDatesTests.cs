@@ -294,7 +294,26 @@ namespace EchoLocation.Tests
             Assert.AreEqual(40, firstNew, "the levels still arrive");
             Assert.IsFalse(stillOpen);
             Assert.AreEqual(80, LevelSession.Count);
+
+            // Without the purchase, Unity's test packs play by the real rules
+            // (Gor, 23 Dec): the ad opens ten levels to play in order, and the
+            // next ten offer theirs only once the last of these is passed.
+            PackOwnership.ClearForTests();
+            for (int block = LevelBlocks.FreeBlocks; block < 4; block++) PackOwnership.GrantBlock(block);
+            SavedProgress.Pass(40);
+            AssertStates(LevelState.AdLocked, LevelState.Locked, LevelState.Locked, LevelState.Locked);
+            PackOwnership.GrantBlock(4);
+            AssertStates(LevelState.Open, LevelState.Locked, LevelState.Locked, LevelState.Locked);
+            SavedProgress.Pass(49);
+            AssertStates(LevelState.Passed, LevelState.Passed, LevelState.Locked, LevelState.Locked);
+            SavedProgress.Pass(50);
+            AssertStates(LevelState.Passed, LevelState.Passed, LevelState.AdLocked, LevelState.Locked);
+            SavedProgress.Pass(0); // SavedProgress doesn't know the downloaded levels
         }
+
+        // Levels 41, 42, 51 and 61.
+        private static void AssertStates(params LevelState[] expected) => CollectionAssert.AreEqual(expected,
+            new[] { LevelSession.StateOf(40), LevelSession.StateOf(41), LevelSession.StateOf(50), LevelSession.StateOf(60) });
 
         // Its week begins only when the levels before it are installed.
         [Test]

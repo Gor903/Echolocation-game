@@ -19,6 +19,7 @@ namespace EchoLocation.EditorTools
         private const string FewStars = "EchoLocation/Skip to level 10 with too few stars";
         private const string Skip20 = "EchoLocation/Skip to level 20";
         private const string Skip40 = "EchoLocation/Skip to level 40";
+        private const string Skip50 = "EchoLocation/Skip to level 50 (after getting 41-80)";
         private const string NoInternet = "EchoLocation/No internet";
         private const string TestPacks = "EchoLocation/Levels 41-80 are out";
         private const string WeekLater = "EchoLocation/One week later";
@@ -28,7 +29,13 @@ namespace EchoLocation.EditorTools
         private const string ScenePath = "Assets/Scenes/Game.unity";
 
         // Pressing Play reloads scripts, which would forget the check marks.
-        static TestMenu() => Apply();
+        static TestMenu()
+        {
+            // Unlike on a phone: Gor plays the test packs in order, with
+            // their padlocks, signs and stars (23 Dec).
+            LevelSession.TestModeOpensLevels = false;
+            Apply();
+        }
 
         private static void Apply()
         {
@@ -69,6 +76,12 @@ namespace EchoLocation.EditorTools
         [MenuItem(Skip40, false, 24)]
         private static void OnSkip40() => Skip(40);
 
+        [MenuItem(Skip50, false, 25)]
+        private static void OnSkip50() => Skip(50);
+
+        [MenuItem(Skip50, true)]
+        private static bool CanSkip50() => LevelSession.Count >= 50;
+
         private static void Skip(int level, int stars = 2)
         {
             SkipTo(level, stars);
@@ -104,7 +117,8 @@ namespace EchoLocation.EditorTools
         [MenuItem(NoInternet, true)]
         private static bool CheckNoInternet() => Check(NoInternet, SessionState.GetBool(NoInternetKey, false));
 
-        // The test packs, as seven taps on the title do: 41-80 are out and 81-120 have a day.
+        // The test packs: 41-80 are out and 81-120 have a day. Seven taps on a
+        // phone's title do the same and also open every level.
         [MenuItem(TestPacks, false, 42)]
         private static void OnTestPacks()
         {
