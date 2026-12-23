@@ -183,18 +183,21 @@ namespace EchoLocation.Tests
                 yield return OnCamera();
                 Save(Camera.main, "iphone_8_buy_levels");
 
-                // MORE LEVELS on other days: {game installed, pack release days}, from today.
-                foreach (var (name, installed, days) in new[]
+                // MORE LEVELS on other days: {game installed, pack release days}, from today, and the levels passed.
+                foreach (var (name, installed, days, passed) in new[]
                 {
-                    ("release_1_waiting", 0, new[] { 14, 28 }),
-                    ("release_2_first_week", -14, new[] { 0, 14 }),
-                    ("release_3_after_the_week", -21, new[] { -7, 7 }),
-                    ("release_4_late_player", -2, new[] { -16, -2, 12 }),
+                    ("release_1_waiting", 0, new[] { 14, 28 }, 40),
+                    ("release_2_first_week", -14, new[] { 0, 14 }, 40),
+                    ("release_3_after_the_week", -21, new[] { -7, 7 }, 40),
+                    ("release_4_late_player", -2, new[] { -16, -2, 12 }, 40),
+                    ("pass_1_first_week", -2, new[] { -3, 11 }, 23),
+                    ("pass_2_after_the_week", -21, new[] { -14, 7 }, 23),
                 })
                 {
                     Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
                     InstallDates.Set(InstallDates.Game, System.DateTime.UtcNow.AddDays(installed));
                     ReleaseDatesTests.SaveList(dir, days);
+                    SavedProgress.Pass(passed);
                     PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: false);
                     yield return OnCamera();
                     Save(Camera.main, name);
