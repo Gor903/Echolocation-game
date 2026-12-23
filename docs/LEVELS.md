@@ -338,8 +338,9 @@ To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
 then Play and START. The "Pretend" items choose how the editor's ad ends.
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
-With no internet, MORE LEVELS opens a small box (ConnectionPrompt: turn on
-Wi-Fi or mobile data, TRY AGAIN / OK).
+The game needs internet to be opened (Gor, 23 Dec): without it a popup covers
+the menu (OnlineGate). A level being played can be finished; NEXT LEVEL asks
+for the connection again.
 
 ## Test packs (Gor's phone only)
 

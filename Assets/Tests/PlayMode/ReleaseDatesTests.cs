@@ -207,6 +207,57 @@ namespace EchoLocation.Tests
             Assert.IsNull(Panel, "OK closes it");
         }
 
+        // Gor, 23 Dec: the game needs internet to be opened.
+        [UnityTest]
+        public IEnumerator Offline_TheMenuIsCovered_UntilTheConnectionIsBack()
+        {
+            ConnectionPrompt.DebugOffline = true;
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            var gate = Object.FindFirstObjectByType<OnlineGate>();
+            Assert.IsTrue(gate.Closed);
+            var popup = Object.FindFirstObjectByType<InfoPopup>();
+            BackKey.Press();
+            popup.mainButton.onClick.Invoke();
+            yield return null;
+            Assert.IsTrue(gate.Closed, "neither back nor TRY AGAIN gets past it offline");
+
+            ConnectionPrompt.DebugOffline = false;
+            popup.mainButton.onClick.Invoke();
+            yield return null;
+            Assert.IsFalse(gate.Closed);
+            Assert.IsNull(Object.FindFirstObjectByType<InfoPopup>());
+        }
+
+        [UnityTest]
+        public IEnumerator Offline_ALevelCanBeFinished_ButTheNextNeedsInternet()
+        {
+            SavedProgress.Pass(0);
+            LevelSession.CurrentIndex = 0;
+            TestScenes.LoadGame();
+            yield return null;
+            yield return null;
+            ConnectionPrompt.DebugOffline = true;
+            var runner = Object.FindFirstObjectByType<LevelRunner>();
+            DebugSeams.ForcePlayerAt(Object.FindFirstObjectByType<PlayerController>(), runner.Level.Exit.Center.ToUnity());
+            yield return null;
+            yield return null;
+            Assert.IsTrue(runner.Completed);
+
+            GameObject.Find("LevelCompletePanel").GetComponentsInChildren<Button>(true)[0].onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(0, LevelSession.CurrentIndex);
+            var prompt = Object.FindFirstObjectByType<ConnectionPrompt>();
+            Assert.IsNotNull(prompt);
+
+            ConnectionPrompt.DebugOffline = false;
+            prompt.retryButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, LevelSession.CurrentIndex, "level 2 plays");
+        }
+
         // Its week begins only when the levels before it are installed.
         [Test]
         public void PackAfterAMissingOne_IsNotOpenWithAdsYet()

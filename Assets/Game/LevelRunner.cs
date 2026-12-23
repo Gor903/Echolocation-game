@@ -772,6 +772,12 @@ namespace EchoLocation.Game
         // The next level, or first its ad when it starts ten levels that need one.
         private void PlayNext(Button button, RectTransform panel)
         {
+            // The level just played could be finished without internet; the next needs it (Gor, 23 Dec).
+            if (ConnectionPrompt.BlocksPlay)
+            {
+                ConnectionPrompt.Show(panel, button, () => PlayNext(button, panel), StringKey.ConnectToPlay);
+                return;
+            }
             if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1))
             {
                 PlayNow();

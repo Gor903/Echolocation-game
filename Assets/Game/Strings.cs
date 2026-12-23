@@ -47,6 +47,7 @@ namespace EchoLocation.Game
         PageNext,
         ConnectToDownload,
         ConnectToOpen,
+        ConnectToPlay,
         Ok,
         Settings,
         ExitTwinkleLabel,
@@ -152,6 +153,8 @@ namespace EchoLocation.Game
             { StringKey.ConnectToDownload, "Turn on Wi-Fi or mobile data to download new levels" },
             // The same box when ten levels need an ad.
             { StringKey.ConnectToOpen, "Turn on Wi-Fi or mobile data to open these levels" },
+            // Over the menu, and at NEXT LEVEL, while there is no internet.
+            { StringKey.ConnectToPlay, "Turn on Wi-Fi or mobile data to play" },
             { StringKey.Ok, "OK" },
             // Settings screen (start menu and pause menu).
             { StringKey.Settings, "Settings" },

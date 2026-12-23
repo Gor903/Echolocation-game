@@ -52,6 +52,7 @@ namespace EchoLocation.Game
                 screen.startButton.onClick.RemoveAllListeners();
             }
             screen.Layout();
+            if (screen.startButton != null) OnlineGate.On(go, canvas, screen.startButton);
             return screen;
         }
 
