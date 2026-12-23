@@ -95,7 +95,7 @@ No account, no sign-in, no banners and no surprise ads. Levels 1-20 are free wit
 > well-known game's name through a listing is what triggers impersonation
 > takedowns, and `KEYWORD_CAPS` in `check-listing.py` counts it.
 
-## Release notes — en-US, 1.0 (12)
+## Release notes — en-US, 1.0 (13)
 
 The console presents this field already wrapped in `<en-US>` tags. Paste
 the text between them and leave the tags alone; they are how the console
@@ -107,7 +107,7 @@ app.
 ### Release notes
 
 ```
-All 40 levels are new: doors and keys, red walls, walls that move, and something that walks in the dark. Timed doors show a countdown. Levels 1-20 are free with no ads; after that, one ad you choose to watch opens each next ten levels for good. Headphones recommended.
+New look for every screen. The first ten levels play offline. Levels 10, 20, 30 and 40 now open with 18 stars from the nine levels before them. When you lose, you see what caught you. More levels: one clear page, with a progress bar while they load and a notification when new ones come out.
 ```
 
 No version number in the text. The console shows it beside the notes
