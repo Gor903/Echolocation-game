@@ -112,6 +112,21 @@ namespace EchoLocation.Tests
             Assert.IsTrue(_boot.Level.GameOverShown);
         }
 
+        // Gor, 23 Dec: the exit could still be heard on the game-over screen.
+        [UnityTest]
+        public IEnumerator Exit_StopsTwinkling_WhenThePlayerDies()
+        {
+            yield return Load("24-slalom");
+            var exit = _boot.Level.Exit;
+            float until = Time.time + 1.5f;
+            while (Time.time < until && exit.BeaconPings == 0) yield return null;
+            Assert.AreEqual(1, exit.BeaconPings);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-1.85f, -1f));
+            yield return new WaitForSeconds(FloorMarker.BeaconSeconds + 0.5f);
+            Assert.IsTrue(_boot.Level.GameOverShown);
+            Assert.AreEqual(1, exit.BeaconPings, "silent once the player is dead");
+        }
+
         [UnityTest]
         public IEnumerator RedWalls_Kill_FromTheFirstRedLevel()
         {

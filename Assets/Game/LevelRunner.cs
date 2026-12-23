@@ -627,6 +627,8 @@ namespace EchoLocation.Game
         {
             Loss = reason;
             _diedAt = Time.unscaledTime;
+            // Quiet like the pause menu (Gor, 23 Dec): no exit twinkle over the game-over screen.
+            _exit.BeaconOn = false;
             if (_player != null) _player.enabled = false;
             if (_deathFlash != null) SonarStyle.FillScreen(_deathFlash.rectTransform);
             Play(Sfx.Death);
