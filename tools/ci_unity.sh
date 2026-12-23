@@ -2,6 +2,7 @@
 # GitHub Actions only, inside the unityci/editor container: activate the licence, run one job, hand the licence back.
 #
 #   tools/ci_unity.sh tests      EditMode then PlayMode, categories in CI_EXCLUDE left out
+#                               CI_PLATFORMS="PlayMode" runs one half; CI_FILTER="Name1;Name2" (or a regex) only those tests
 #   tools/ci_unity.sh release    signed .aab through EchoLocation.EditorTools.ReleaseTool.CIBuildRelease
 #   tools/ci_unity.sh apk        one debug-signed APK, to check the Android build (ads, store) compiles and links
 #   tools/ci_unity.sh shots      store screenshots (PlayMode StoreShots) under Xvfb, into .artifacts/store-art/screenshots
@@ -88,7 +89,8 @@ tests() {
   local status=0 platform lower filter=()
   [ -n "$CI_EXCLUDE" ] && filter=(-testCategory "$CI_EXCLUDE")
   say "excluded categories: ${CI_EXCLUDE:-none}"
-  for platform in EditMode PlayMode; do
+  [ -n "${CI_FILTER:-}" ] && { filter+=(-testFilter "$CI_FILTER"); say "only: $CI_FILTER"; }
+  for platform in ${CI_PLATFORMS:-EditMode PlayMode}; do
     lower=$(echo "$platform" | tr '[:upper:]' '[:lower:]')
     rm -f "$RESULTS_DIR/$lower.xml"
     unity "tests-$lower" -runTests -testPlatform "$platform" "${filter[@]}" -testResults "$RESULTS_DIR/$lower.xml"

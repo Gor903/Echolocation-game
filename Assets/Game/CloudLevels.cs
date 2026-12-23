@@ -20,8 +20,8 @@ namespace EchoLocation.Game
     // pack is skipped whole and the game carries on as before.
     public static class CloudLevels
     {
-        // GitHub Pages serves the repo's cloud folder (pages.yml deploys it on
-        // every merge that touches cloud/): free, on a CDN, made for this.
+        // GitHub Pages serves a public copy of cloud/levels (its `publish`
+        // workflow, docs/REPOSITORIES.md): free, on a CDN, made for this.
         // raw.githubusercontent.com is the fallback while Pages is off or down.
         // Each address must hold packs.json and <level>.json side by side.
         public static readonly string[] DefaultBaseUrls =

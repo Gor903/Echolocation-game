@@ -5,9 +5,6 @@ name: store screenshots
 # category LevelShots (Assets/Tests/PlayMode/LevelShots.cs): pictures of levels to check by eye,
 # published as levelshots-* so the store art on Pages (newest shots-*) is left alone.
 on:
-  push:
-    branches-ignore: [main]
-    paths: ['Assets/Tests/PlayMode/ScreenshotCapture.cs', '.github/workflows/store-shots.yml']
   workflow_dispatch:
     inputs:
       category:
@@ -18,22 +15,17 @@ permissions:
   contents: write
 
 env:
-  UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-android-4.0.0
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-base-4.0.0
 
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     concurrency:
       group: unity-licence
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-
-      - name: Free disk for the editor image
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
 
       # No Library cache here: on 20 Dec, both runs that restored a cached
       # Library had the editor killed two seconds after start, while the run

@@ -19,6 +19,7 @@ override with the `ECHOLOCATION_ARTIFACTS` env var):
 | `DECISIONS.md` | the five irreversible choices, and the research behind them |
 | `ECHO-AUDIO.md` | how echo audio is triggered, mixed, and spatialized |
 | `ECHO-WAVE-LIFECYCLE.md` | the wave/echo rules (partly describes the old ray fan, see REFACTOR-STATE) |
+| `REPOSITORIES.md` | **start here for CI and publishing**: what is private, what is public, how to run tests |
 | `LEVELS.md` | **world files**: how levels are written, and the shipped levels |
 | `REFACTOR-STATE.md` | **start here for the code**: the visibility-polygon refactor and what changed |
 | `publishing/` | the submission pack: store text, privacy site, build notes |

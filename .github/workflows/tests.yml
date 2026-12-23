@@ -1,11 +1,18 @@
 name: tests
 
+# By hand only: this repository is private and has about 2,000 free minutes a month, and a
+# full run takes most of 15. One run per change, when it is ready to merge (docs/REPOSITORIES.md).
 on:
-  push:
-    branches-ignore: [main]
-    paths-ignore: ['docs/**', '**/*.md', '.github/workflows/android.yml', '.github/workflows/android-check.yml', '.github/workflows/pages.yml']
   workflow_dispatch:
     inputs:
+      platforms:
+        description: Which tests
+        type: choice
+        options: ['EditMode PlayMode', EditMode, PlayMode]
+        default: 'EditMode PlayMode'
+      filter:
+        description: Only these tests or classes, separated by ; (empty = all)
+        default: ''
       endurance:
         description: Include the endurance tests
         type: boolean
@@ -19,22 +26,17 @@ permissions:
   contents: read
 
 env:
-  UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-android-4.0.0
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-base-4.0.0
 
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 60
     concurrency:
       group: unity-licence
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-
-      - name: Free disk for the editor image
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
 
       - uses: actions/cache@v6
         with:
@@ -49,12 +51,14 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           ENDURANCE: ${{ inputs.endurance }}
+          CI_PLATFORMS: ${{ inputs.platforms }}
+          CI_FILTER: ${{ inputs.filter }}
         run: |
           exclude='!Endurance;!Device;!StoreShots'
           [ "$ENDURANCE" = "true" ] && exclude='!Device;!StoreShots'
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
-            -e CI_EXCLUDE="$exclude" \
+            -e CI_EXCLUDE="$exclude" -e CI_PLATFORMS -e CI_FILTER \
             "$UNITY_IMAGE" tools/ci_unity.sh tests
 
       - name: Keep the results
@@ -63,5 +67,5 @@ jobs:
         with:
           name: test-results
           path: .artifacts/tests/*.xml
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore
