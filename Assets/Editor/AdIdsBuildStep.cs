@@ -16,6 +16,9 @@ namespace EchoLocation.EditorTools
         const string PluginSettingsType = "GoogleMobileAds.Editor.GoogleMobileAdsSettings, GoogleMobileAds.Editor";
         const string PluginAndroidAppIdField = "adMobAndroidAppId";
         const string PluginIosAppIdField = "adMobIOSAppId";
+        const string PluginTrackingTextField = "userTrackingUsageDescription";
+        // The middle line of Apple's tracking question.
+        const string TrackingText = "This lets us show ads that fit you better.";
 
         // Before the plugin's manifest/plist step (order 0), which reads the app IDs written here.
         public int callbackOrder => -10;
@@ -49,6 +52,7 @@ namespace EchoLocation.EditorTools
             var serialized = new SerializedObject(settings);
             Field(serialized, PluginAndroidAppIdField).stringValue = androidAppId;
             Field(serialized, PluginIosAppIdField).stringValue = iosAppId;
+            Field(serialized, PluginTrackingTextField).stringValue = TrackingText;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
         }

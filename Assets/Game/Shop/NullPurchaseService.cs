@@ -19,7 +19,7 @@ namespace EchoLocation.Game
             done?.Invoke(PurchaseOutcome.Unavailable);
         }
 
-        public bool NeedsRestoreButton => false;
+        public bool CanRestore => false;
 
         public void Restore(Action<bool> done) => done?.Invoke(false);
 

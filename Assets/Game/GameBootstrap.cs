@@ -117,8 +117,7 @@ namespace EchoLocation.Game
             // IInputSource is an interface, so Unity can't serialize it: wire
             // it here every time the scene loads. PlayerController.Awake has
             // already made a keyboard/gamepad source; keep it alongside the
-            // touch controls so keys, a gamepad and Android Back (Escape)
-            // work too.
+            // touch controls so keys and a gamepad work too.
             player.InputSource = new CombinedInputSource(touchUi, player.InputSource ?? new InputSystemSource());
             player.VoiceBlockedUntil = () => waveSystem.VoiceBlockedUntil;
             player.Walls = () => room.Segments;

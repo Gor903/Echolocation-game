@@ -115,6 +115,20 @@ and how to try it: `LEVELS.md`, "One ad opens each ten levels".
 START) with no box in between, the next ten are blurred in the level select
 until it is watched, and progress from older test versions no longer skips it.
 
+## 23 Dec 2026 — One layout for Android and iPhone
+
+Gor approved pictures of every screen on an iPhone, for both platforms. A
+plain back arrow replaces BACK and CLOSE on every screen but the start menu,
+and Android's back gesture does the same thing (`BackKey`). Everything a
+finger needs fits the iPhone's safe area; backdrops cover the whole screen.
+RESTORE PURCHASES is only where packs are sold: under BUY, and beside the ad
+of a pack the store sells, because the BUY page is gone after the pack's
+first week. QUIT stays on Android. iOS asks its tracking question between the
+consent form and the first ad (`TrackingPrompt`); no iOS build has been made
+yet, so that part has never been compiled or run. The iOS target is iPhone
+only. The shared rules are in `unity/_shared/CROSS-PLATFORM.md` on Gor's
+computer.
+
 ## Corrections
 
 - 2026-11-30: the first release build omitted `EditorUserBuildSettings.androidCreateSymbols`, so no symbols archive was produced for Play Console's native-crash deobfuscation. Added `AndroidCreateSymbols.Public` to `ReleaseTool.ApplyRelease()` plus a `VerifyRelease()` preflight check, rebuilt. `Build/Echolocation-1.0-1-1.0-v1-IL2CPP.symbols.zip` now exists alongside the AAB; cert owner and permission list re-verified unchanged after the rebuild.

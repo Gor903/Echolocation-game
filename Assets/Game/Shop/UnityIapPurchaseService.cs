@@ -15,10 +15,11 @@ namespace EchoLocation.Game
         private readonly HashSet<string> _wanted = new HashSet<string>();
         private readonly HashSet<string> _fetched = new HashSet<string>();
         private Action<PurchaseOutcome> _buyDone;
+        private Action<bool> _restoreDone;
 
         public event Action Changed;
 
-        public bool NeedsRestoreButton => Application.platform == RuntimePlatform.IPhonePlayer;
+        public bool CanRestore => true;
 
         public async void Init()
         {
@@ -38,7 +39,11 @@ namespace EchoLocation.Game
             };
             _store.OnProductsFetchFailed += failure => Debug.LogWarning($"Purchases: products not fetched: {failure.FailureReason}");
             _store.OnPurchasesFetched += OnPurchasesFetched;
-            _store.OnPurchasesFetchFailed += failure => Debug.LogWarning($"Purchases: owned products not fetched: {failure.FailureReason}");
+            _store.OnPurchasesFetchFailed += failure =>
+            {
+                Debug.LogWarning($"Purchases: owned products not fetched: {failure.FailureReason}");
+                FinishRestore(false);
+            };
             _store.OnPurchasePending += OnPurchasePending;
             _store.OnPurchaseConfirmed += OnPurchaseConfirmed;
             _store.OnPurchaseFailed += OnPurchaseFailed;
@@ -116,14 +121,21 @@ namespace EchoLocation.Game
         {
             if (!_connected)
             {
+                if (_store != null) Reconnect();
                 done?.Invoke(false);
                 return;
             }
+            _restoreDone += done;
             _store.RestoreTransactions((ok, error) =>
             {
-                if (!ok) Debug.LogWarning($"Purchases: restore failed: {error}");
+                if (!ok)
+                {
+                    Debug.LogWarning($"Purchases: restore failed: {error}");
+                    FinishRestore(false);
+                    return;
+                }
+                // Answered by OnPurchasesFetched, after what is owned was granted.
                 _store.FetchPurchases();
-                done?.Invoke(ok);
             });
         }
 
@@ -159,6 +171,14 @@ namespace EchoLocation.Game
         private void OnPurchasesFetched(Orders orders)
         {
             foreach (var order in orders.ConfirmedOrders) Grant(order);
+            FinishRestore(true);
+        }
+
+        private void FinishRestore(bool ok)
+        {
+            var done = _restoreDone;
+            _restoreDone = null;
+            done?.Invoke(ok);
         }
 
         private void Grant(Order order)

@@ -14,6 +14,7 @@ namespace EchoLocation.Game
     public class BlockAd : MonoBehaviour
     {
         private const float IconSize = 48f;
+        private const int RestoreFontSize = 22;
 
         private int _block;
         private Action _onOpened;
@@ -52,7 +53,37 @@ namespace EchoLocation.Game
             SonarStyle.MakeImage(parent, "AdIcon", ProceduralSprites.AdIcon(), SonarStyle.Gold, new Vector2(IconSize, IconSize), at + new Vector2(-150f, 0f));
             var line = SonarStyle.MakeText(parent, "AdLine", new Vector2(0.5f, 0.5f), at + new Vector2(0f, -82f), new Vector2(rect.sizeDelta.x, 40f));
             SonarStyle.Label(line, 22, SonarStyle.Gold, 0.12f);
-            return Attach(line, parent, button, block, onOpened);
+            var ad = Attach(line, parent, button, block, onOpened);
+            ad.OfferRestore(parent, at + new Vector2(0f, -150f), rect.sizeDelta.x);
+            return ad;
+        }
+
+        public Button restoreButton;
+
+        // RESTORE PURCHASES beside the ad of a pack that is also sold: after
+        // its first week there is no BUY page left to restore it from.
+        public void OfferRestore(RectTransform parent, Vector2 position, float width)
+        {
+            if (!LevelUnlocks.IsSold(_block) || !Monetization.Purchases.CanRestore) return;
+            restoreButton = SettingsScreen.Clone(_template, parent, "Restore");
+            SonarStyle.StyleButton(restoreButton, SonarStyle.Kind.Plain, Strings.Get(StringKey.RestorePurchases), width, position);
+            var label = restoreButton.GetComponentInChildren<Text>(true);
+            if (label != null) label.fontSize = RestoreFontSize;
+            restoreButton.onClick.AddListener(Restore);
+        }
+
+        private void Restore()
+        {
+            if (_busy) return;
+            _busy = true;
+            Say(StringKey.LoadingLevels);
+            Monetization.Purchases.Restore(ok =>
+            {
+                if (this == null) return;
+                _busy = false;
+                if (LevelUnlocks.IsOpen(_block)) _onOpened?.Invoke();
+                else Say(ok ? StringKey.NothingToRestore : StringKey.StoreUnavailable);
+            });
         }
 
         // Moves a label that fills its button sideways.

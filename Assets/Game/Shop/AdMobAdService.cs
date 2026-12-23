@@ -68,11 +68,12 @@ namespace EchoLocation.Game
         {
             if (started || !ConsentInformation.CanRequestAds()) return;
             started = true;
-            MobileAds.Initialize(_ => OnMain(() =>
+            // Between the consent form and the first ad request, as Apple asks.
+            TrackingPrompt.Ask(() => OnMain(() => MobileAds.Initialize(_ => OnMain(() =>
             {
                 foreach (RewardedPlacement placement in Enum.GetValues(typeof(RewardedPlacement)))
                     Load(UnitFor(placement));
-            }));
+            }))));
         }
 
         void Load(string unit)

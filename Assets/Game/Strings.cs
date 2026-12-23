@@ -36,7 +36,6 @@ namespace EchoLocation.Game
         ThreeStarsAt,
         StarTotal,
         ChooseLevel,
-        Back,
         LevelTileNumber,
         MoreLevels,
         LoadingLevels,
@@ -78,7 +77,7 @@ namespace EchoLocation.Game
         PurchaseFailed,
         RestorePurchases,
         PurchasesRestored,
-        Close,
+        NothingToRestore,
         Privacy,
     }
 
@@ -127,9 +126,8 @@ namespace EchoLocation.Game
             { StringKey.ThreeStarsAt, "3 stars at {0:00}" },
             // {0} stars earned, {1} stars possible.
             { StringKey.StarTotal, "{0} / {1}" },
-            // Level select screen title and its back button.
+            // Level select screen title.
             { StringKey.ChooseLevel, "Choose level" },
-            { StringKey.Back, "Back" },
             // Level select tile: {0} level number.
             { StringKey.LevelTileNumber, "{0:00}" },
             // Downloading the next level pack (CloudLevels).
@@ -176,7 +174,7 @@ namespace EchoLocation.Game
             { StringKey.PurchaseFailed, "Purchase did not go through" },
             { StringKey.RestorePurchases, "Restore purchases" },
             { StringKey.PurchasesRestored, "Purchases restored" },
-            { StringKey.Close, "Close" },
+            { StringKey.NothingToRestore, "No purchases found" },
             { StringKey.Privacy, "Privacy" },
             // Wave counter with a limit: {0} used, {1} allowed.
             { StringKey.WaveCounterLimit, "Waves {0:00} / {1:00}" },

@@ -26,9 +26,11 @@ namespace EchoLocation.Game
 
         void Buy(string productId, Action<PurchaseOutcome> done);
 
-        // The App Store needs a visible "restore purchases"; Google Play restores by itself.
-        bool NeedsRestoreButton { get; }
+        // Whether to show RESTORE PURCHASES. Apple requires the button; on
+        // Android it asks Google Play again, which the launch already did.
+        bool CanRestore { get; }
 
+        // done(true) once the store has answered and what is owned was granted.
         void Restore(Action<bool> done);
 
         // Prices arrived or a product became owned.

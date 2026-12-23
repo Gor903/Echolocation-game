@@ -29,6 +29,9 @@ namespace EchoLocation.Game
             var rect = SonarStyle.MakePanel(parent, "ConnectionPrompt", SonarStyle.Overlay);
             var prompt = rect.gameObject.AddComponent<ConnectionPrompt>();
 
+            SonarStyle.Bleed(rect);
+            BackKey.On(rect.gameObject, () => Destroy(prompt.gameObject));
+
             // The box itself: a framed square in the middle.
             var box = SonarStyle.MakeImage(rect, "Box", ProceduralSprites.Frame(0.08f), SonarStyle.Line, new Vector2(1000f, 460f), new Vector2(0f, 0f));
             box.type = Image.Type.Sliced;
