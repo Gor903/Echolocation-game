@@ -39,6 +39,7 @@ namespace EchoLocation.Game
         LevelTileNumber,
         MoreLevels,
         LoadingLevels,
+        DownloadingLevels,
         NoNewLevels,
         NoConnection,
         NeedsGameUpdate,
@@ -142,6 +143,8 @@ namespace EchoLocation.Game
             // Downloading the next level pack (CloudLevels).
             { StringKey.MoreLevels, "More levels" },
             { StringKey.LoadingLevels, "Loading..." },
+            // {0} levels here of {1}.
+            { StringKey.DownloadingLevels, "Downloading {0} of {1}" },
             { StringKey.NoNewLevels, "No new levels yet" },
             { StringKey.NoConnection, "No connection" },
             { StringKey.NeedsGameUpdate, "Update the game" },

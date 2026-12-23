@@ -258,9 +258,23 @@ namespace EchoLocation.Tests
                 DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
                 yield return OnCamera();
                 Save(Camera.main, "iphone_5_level_complete");
+
+                // Half way through a download.
+                CloudLevels.ClearForTests();
+                CloudLevels.TestMode = true;
+                PackOwnership.GrantProduct("pack_41_80");
+                TestScenes.LoadMenu();
+                yield return OnCamera();
+                start = Object.FindFirstObjectByType<StartScreen>();
+                PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+                for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.DownloadedLevels < 22 && Time.realtimeSinceStartup < until;) yield return null;
+                yield return null;
+                Save(Camera.main, "download_progress");
+                while (CloudLevels.Busy) yield return null;
             }
             finally
             {
+                CloudLevels.TestMode = false;
                 ConnectionPrompt.DebugOffline = false;
                 CloudLevels.Dir = null;
                 Monetization.Override(null, null);

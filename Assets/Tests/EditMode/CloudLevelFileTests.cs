@@ -65,6 +65,21 @@ namespace EchoLocation.Tests
             Assert.IsEmpty(all, string.Join("\n", all));
         }
 
+        // The game checks a pack in one frame: 26 seconds of it froze the
+        // game (Gor, 23 Dec). Takes some 50 ms without the walk.
+        [Test]
+        public void InstallChecksInTheGame_AreQuick()
+        {
+            foreach (var pack in Packs("packs-test.json"))
+            {
+                var files = new Dictionary<string, string>();
+                foreach (var id in pack.Levels) files[id] = File.ReadAllText(Path.Combine(CloudDir, id + ".json"));
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                Assert.IsEmpty(CloudPlan.Problems(pack, files, new HashSet<string>(), PlayerRadius, findWalk: false));
+                Assert.Less(watch.ElapsedMilliseconds, 2000, pack.Id);
+            }
+        }
+
         [Test]
         public void EveryFileInTheFolder_IsListed()
         {

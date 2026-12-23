@@ -7,9 +7,11 @@ namespace EchoLocation.Core
     // player (a circle of playerRadius) can walk from the spawn onto the
     // exit. Used by the level tests so a broken world file fails in CI
     // instead of in a playtest.
+    // Finding the walk is slow (up to seconds for one big level), so the
+    // game leaves it out (`findWalk` false) when it installs a pack.
     public static class LevelCheck
     {
-        public static List<string> Problems(LevelData level, float playerRadius)
+        public static List<string> Problems(LevelData level, float playerRadius, bool findWalk = true)
         {
             var problems = new List<string>();
             var room = new Polygon(level.Room);
@@ -57,6 +59,8 @@ namespace EchoLocation.Core
 
             if (ClearanceAt(level, level.Spawn) < playerRadius)
                 problems.Add($"spawn is closer than {playerRadius} m to a wall or object");
+
+            if (!findWalk) return problems;
 
             if (problems.Count == 0 && !ExitReachable(level, playerRadius))
                 problems.Add("the player can't walk from the spawn to the exit");

@@ -19,6 +19,9 @@ namespace EchoLocation.Game
         private const float RowPitch = 58f;
         private const float RowSpacing = 0.18f;
         private const float ButtonsY = -170f;
+        private const float BarWidth = 840f;
+        private const float BarHeight = 10f;
+        private const float BarY = 0f;
         private const float MainWidth = 540f;
         private const float OkWidth = 340f;
         private const float ButtonGap = 30f;
@@ -33,6 +36,8 @@ namespace EchoLocation.Game
         private AdSign _infoSign;
         private Text _title;
         private OfflineWaves _waves;
+        private RectTransform _barTrack;
+        private RectTransform _barFill;
         private Action _onMain;
         private Action _onSmall;
         private readonly List<Row> _rows = new List<Row>();
@@ -114,6 +119,23 @@ namespace EchoLocation.Game
             SetMain(null, null);
             SetSmall(null, null);
             if (_waves != null) _waves.gameObject.SetActive(false);
+            if (_barTrack != null) _barTrack.gameObject.SetActive(false);
+        }
+
+        // After Say: a bar in the place of the rows, filled from 0 to 1.
+        public void SetProgress(float done)
+        {
+            if (_barTrack == null)
+            {
+                var ink = SonarStyle.Ink;
+                _barTrack = SonarStyle.MakeImage(transform as RectTransform, "BarTrack", ProceduralSprites.White(),
+                    new Color(ink.r, ink.g, ink.b, 0.15f), new Vector2(BarWidth, BarHeight), new Vector2(0f, BarY)).rectTransform;
+                _barFill = SonarStyle.MakeImage(_barTrack, "BarFill", ProceduralSprites.White(), SonarStyle.Echo, Vector2.zero, Vector2.zero).rectTransform;
+                _barFill.pivot = _barFill.anchorMin = _barFill.anchorMax = new Vector2(0f, 0.5f);
+                _barFill.anchoredPosition = Vector2.zero;
+            }
+            _barTrack.gameObject.SetActive(true);
+            _barFill.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(done), BarHeight);
         }
 
         // No internet: the same places, with waves behind the words.

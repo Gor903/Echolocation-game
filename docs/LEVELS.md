@@ -306,7 +306,8 @@ How a player gets them:
 3. The files are kept on the phone (`persistentDataPath/cloud-levels`), so
    they play offline and keep their stars. Locking works as before.
 
-The game checks every downloaded file (parse + `LevelCheck`) and skips the
+The game checks every downloaded file (parse + `LevelCheck`, without the slow
+walk to the exit, which only the tests look for) and skips the
 whole pack if any is broken, so a bad upload can't break the game. Packs can
 only use what the installed build knows; a pack whose `"format"` is newer
 than the game's shows "Update the game". A pack already on a phone is fetched

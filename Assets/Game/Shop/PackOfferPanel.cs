@@ -16,7 +16,8 @@ namespace EchoLocation.Game
     //    open with an ad (BlockAd).
     // RESTORE PURCHASES is under the button. A row each for the pack after it
     // if that is out, and for the next release day. A free or bought pack
-    // downloads at once. No internet and other news use the same popup.
+    // downloads at once, with a progress bar; OK closes the popup and the
+    // download goes on. No internet and other news use the same popup.
     // The first time a release day shows here, the phone asks whether the game
     // may send notifications (ReleaseNotifications).
     public class PackOfferPanel : MonoBehaviour
@@ -73,7 +74,7 @@ namespace EchoLocation.Game
         private void Load(bool fromOffer)
         {
             _busy = true;
-            if (!ConnectionPrompt.HasInternet)
+            if (OfflinePlay.IsOffline)
             {
                 SayOffline(fromOffer);
                 return;
@@ -116,6 +117,24 @@ namespace EchoLocation.Game
                         break;
                 }
             }, fromOffer);
+        }
+
+        private int _shownLevels = -1;
+
+        // The bar while levels download (Gor, 23 Dec).
+        private void Update()
+        {
+            var pack = CloudLevels.Downloading;
+            if (!_busy || pack == null)
+            {
+                _shownLevels = -1;
+                return;
+            }
+            if (_shownLevels == CloudLevels.DownloadedLevels) return;
+            _shownLevels = CloudLevels.DownloadedLevels;
+            _popup.Say(Strings.Format(StringKey.PackLevels, RangeOf(pack)),
+                Strings.Format(StringKey.DownloadingLevels, _shownLevels, pack.Levels.Count));
+            _popup.SetProgress(_shownLevels / (float)pack.Levels.Count);
         }
 
         private IEnumerator LoadLater(bool fromOffer)

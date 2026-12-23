@@ -221,6 +221,7 @@ namespace EchoLocation.Tests
               ""objects"": [ { ""kind"": ""wall"", ""at"": [3, 1.5], ""size"": [0.2, 2.9] } ] }";
             var problems = LevelCheck.Problems(LevelParser.Parse(json, "split"), 0.3f);
             CollectionAssert.Contains(problems, "the player can't walk from the spawn to the exit");
+            Assert.IsEmpty(LevelCheck.Problems(LevelParser.Parse(json, "split"), 0.3f, findWalk: false), "the game itself leaves this out");
         }
     }
 }

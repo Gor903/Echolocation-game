@@ -266,6 +266,34 @@ namespace EchoLocation.Tests
             Assert.IsFalse(OfflinePlay.CanStart(20));
         }
 
+        // Gor, 23 Dec: the screen froze while levels loaded, and OK did nothing.
+        [UnityTest]
+        public IEnumerator Download_ShowsItsProgress_AndOkClosesIt()
+        {
+            CloudLevels.TestMode = true;
+            PackOwnership.GrantProduct("pack_41_80");
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            var start = Object.FindFirstObjectByType<StartScreen>();
+            int firstNew = -1;
+            bool stillOpen = true;
+            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, (first, open) => (firstNew, stillOpen) = (first, open));
+            for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.DownloadedLevels < 5 && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsNotNull(CloudLevels.Downloading);
+            yield return null;
+            StringAssert.Contains("OF 40", Panel.transform.Find("Info").GetComponent<Text>().text);
+            Assert.Greater(((RectTransform)Panel.transform.Find("BarTrack/BarFill")).sizeDelta.x, 0f);
+
+            Panel.okButton.onClick.Invoke();
+            yield return null;
+            Assert.IsNull(Panel);
+            for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.Busy && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.AreEqual(40, firstNew, "the levels still arrive");
+            Assert.IsFalse(stillOpen);
+            Assert.AreEqual(80, LevelSession.Count);
+        }
+
         // Its week begins only when the levels before it are installed.
         [Test]
         public void PackAfterAMissingOne_IsNotOpenWithAdsYet()
