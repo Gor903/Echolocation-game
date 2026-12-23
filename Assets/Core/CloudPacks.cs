@@ -210,10 +210,10 @@ namespace EchoLocation.Core
         }
 
         // Every problem with a downloaded pack: a level missing, a level
-        // that doesn't parse or can't be finished, or a level name that is
+        // that doesn't parse or (with `findWalk`) can't be finished, or a level name that is
         // already taken by a shipped level or another pack. Any problem
         // means the whole pack is skipped (so level numbers never shift).
-        public static List<string> Problems(CloudPack pack, IDictionary<string, string> files, ICollection<string> takenIds, float playerRadius)
+        public static List<string> Problems(CloudPack pack, IDictionary<string, string> files, ICollection<string> takenIds, float playerRadius, bool findWalk = true)
         {
             var problems = new List<string>();
             foreach (var id in pack.Levels)
@@ -231,7 +231,7 @@ namespace EchoLocation.Core
                 try
                 {
                     var level = LevelParser.Parse(json, id);
-                    foreach (var p in LevelCheck.Problems(level, playerRadius)) problems.Add($"{id}: {p}");
+                    foreach (var p in LevelCheck.Problems(level, playerRadius, findWalk)) problems.Add($"{id}: {p}");
                 }
                 catch (LevelFormatException e)
                 {

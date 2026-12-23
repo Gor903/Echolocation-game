@@ -70,6 +70,7 @@ namespace EchoLocation.Tests
         [TearDown]
         public void TearDown()
         {
+            ConnectionPrompt.DebugOffline = false;
             CloudLevels.BaseUrlOverride = null;
             CloudLevels.TestMode = _savedTestMode;
             CloudLevels.Dir = null;
@@ -112,7 +113,7 @@ namespace EchoLocation.Tests
             yield return null;
             yield return null;
             var start = Object.FindFirstObjectByType<StartScreen>();
-            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null, check: false);
             yield return null;
         }
 
@@ -169,6 +170,150 @@ namespace EchoLocation.Tests
             StringAssert.Contains($"LEVELS 81-120|OUT SINCE {Day(-2)} · AFTER 41-80", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
         }
+
+        // Gor, 23 Dec: every kind of news in the same popup, before and after a
+        // download: the box, the texts and OK keep their places.
+        [UnityTest]
+        public IEnumerator EveryState_IsTheSamePopup()
+        {
+            InstallDates.Set(InstallDates.Game, Today.AddDays(-21));
+            string first = null;
+            foreach (var days in new[] { new[] { 14 }, new[] { 0, 14 }, new[] { -7, 7 }, null })
+            {
+                if (days != null) yield return Open(days);
+                else
+                {
+                    ConnectionPrompt.DebugOffline = true;
+                    Object.DestroyImmediate(Panel.gameObject);
+                    var start = Object.FindFirstObjectByType<StartScreen>();
+                    PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+                    yield return null;
+                    StringAssert.Contains("NO CONNECTION", Shown);
+                    StringAssert.Contains("|TRY AGAIN|", Shown);
+                }
+                var places = new List<string>();
+                foreach (var name in new[] { "Box", "Title", "Headline", "Info" })
+                {
+                    var r = Panel.transform.Find(name).GetComponent<RectTransform>();
+                    places.Add($"{name} {r.anchoredPosition} {r.sizeDelta}");
+                }
+                Assert.IsTrue(Panel.okButton.gameObject.activeSelf);
+                string now = string.Join(", ", places) + Panel.okButton.GetComponent<RectTransform>().anchoredPosition.y;
+                Assert.AreEqual(first ?? now, now);
+                first = now;
+            }
+            Panel.okButton.onClick.Invoke();
+            yield return null;
+            Assert.IsNull(Panel, "OK closes it");
+        }
+
+        // Gor, 23 Dec: only a reminder, once each time the game is opened.
+        [UnityTest]
+        public IEnumerator OpenedOffline_RemindsOnce_AndTheFirstTenPlay()
+        {
+            SavedProgress.Pass(3);
+            PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+            OfflineReminder.ForgetForTests();
+            ConnectionPrompt.DebugOffline = true;
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            var popup = Object.FindFirstObjectByType<InfoPopup>();
+            StringAssert.Contains("CONNECT SOON", popup.transform.Find("Info").GetComponent<Text>().text);
+            var waves = popup.GetComponentInChildren<OfflineWaves>().GetComponent<CanvasRenderer>();
+            Assert.IsTrue(waves != null && waves.materialCount > 0, "the waves are drawn");
+            popup.okButton.onClick.Invoke();
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            Assert.IsNull(Object.FindFirstObjectByType<InfoPopup>(), "said once");
+
+            Object.FindFirstObjectByType<StartScreen>().startButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(Object.FindFirstObjectByType<LevelRunner>());
+            Assert.AreEqual(3, LevelSession.CurrentIndex, "level 4 plays offline");
+        }
+
+        [UnityTest]
+        public IEnumerator Offline_AfterLevelTen_TheNextTenNeedInternetOnce()
+        {
+            SavedProgress.Pass(9);
+            PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+            LevelSession.CurrentIndex = 9;
+            TestScenes.LoadGame();
+            yield return null;
+            yield return null;
+            ConnectionPrompt.DebugOffline = true;
+            var runner = Object.FindFirstObjectByType<LevelRunner>();
+            DebugSeams.ForcePlayerAt(Object.FindFirstObjectByType<PlayerController>(), runner.Level.Exit.Center.ToUnity());
+            yield return null;
+            yield return null;
+            Assert.IsTrue(runner.Completed);
+
+            GameObject.Find("LevelCompletePanel").GetComponentsInChildren<Button>(true)[0].onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(9, LevelSession.CurrentIndex);
+            var prompt = Object.FindFirstObjectByType<ConnectionPrompt>();
+            Assert.IsNotNull(prompt);
+
+            ConnectionPrompt.DebugOffline = false;
+            prompt.retryButton.onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(10, LevelSession.CurrentIndex, "level 11 plays");
+
+            ConnectionPrompt.DebugOffline = true;
+            Assert.IsTrue(OfflinePlay.CanStart(19), "11-20 play offline from now on");
+            Assert.IsFalse(OfflinePlay.CanStart(20));
+        }
+
+        // Gor, 23 Dec: the screen froze while levels loaded, and OK did nothing.
+        [UnityTest]
+        public IEnumerator Download_ShowsItsProgress_AndOkClosesIt()
+        {
+            CloudLevels.TestMode = true;
+            PackOwnership.GrantProduct("pack_41_80");
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            var start = Object.FindFirstObjectByType<StartScreen>();
+            int firstNew = -1;
+            bool stillOpen = true;
+            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, (first, open) => (firstNew, stillOpen) = (first, open));
+            for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.DownloadedLevels < 5 && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsNotNull(CloudLevels.Downloading);
+            yield return null;
+            StringAssert.Contains("OF 40", Panel.transform.Find("Info").GetComponent<Text>().text);
+            Assert.Greater(((RectTransform)Panel.transform.Find("BarTrack/BarFill")).sizeDelta.x, 0f);
+
+            Panel.okButton.onClick.Invoke();
+            yield return null;
+            Assert.IsNull(Panel);
+            for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.Busy && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.AreEqual(40, firstNew, "the levels still arrive");
+            Assert.IsFalse(stillOpen);
+            Assert.AreEqual(80, LevelSession.Count);
+
+            // Without the purchase, Unity's test packs play by the real rules
+            // (Gor, 23 Dec): the ad opens ten levels to play in order, and the
+            // next ten offer theirs only once the last of these is passed.
+            PackOwnership.ClearForTests();
+            for (int block = LevelBlocks.FreeBlocks; block < 4; block++) PackOwnership.GrantBlock(block);
+            SavedProgress.Pass(40);
+            AssertStates(LevelState.AdLocked, LevelState.Locked, LevelState.Locked, LevelState.Locked);
+            PackOwnership.GrantBlock(4);
+            AssertStates(LevelState.Open, LevelState.Locked, LevelState.Locked, LevelState.Locked);
+            SavedProgress.Pass(49);
+            AssertStates(LevelState.Passed, LevelState.Passed, LevelState.Locked, LevelState.Locked);
+            SavedProgress.Pass(50);
+            AssertStates(LevelState.Passed, LevelState.Passed, LevelState.AdLocked, LevelState.Locked);
+            SavedProgress.Pass(0); // SavedProgress doesn't know the downloaded levels
+        }
+
+        // Levels 41, 42, 51 and 61.
+        private static void AssertStates(params LevelState[] expected) => CollectionAssert.AreEqual(expected,
+            new[] { LevelSession.StateOf(40), LevelSession.StateOf(41), LevelSession.StateOf(50), LevelSession.StateOf(60) });
 
         // Its week begins only when the levels before it are installed.
         [Test]

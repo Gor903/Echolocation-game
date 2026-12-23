@@ -39,6 +39,10 @@ namespace EchoLocation.Game
         LevelTileNumber,
         MoreLevels,
         LoadingLevels,
+        StarsForLevel,
+        GetMoreStars,
+        GetOneMoreStar,
+        DownloadingLevels,
         NoNewLevels,
         NoConnection,
         NeedsGameUpdate,
@@ -47,6 +51,8 @@ namespace EchoLocation.Game
         PageNext,
         ConnectToDownload,
         ConnectToOpen,
+        YouAreOffline,
+        ConnectSoon,
         Ok,
         Settings,
         ExitTwinkleLabel,
@@ -140,6 +146,13 @@ namespace EchoLocation.Game
             // Downloading the next level pack (CloudLevels).
             { StringKey.MoreLevels, "More levels" },
             { StringKey.LoadingLevels, "Loading..." },
+            // A tenth level short of stars: {0} won of {1} for level {2};
+            // then {0} still to win in levels {1}.
+            { StringKey.StarsForLevel, "{0} of {1} stars for level {2}" },
+            { StringKey.GetMoreStars, "Get {0} more stars in levels {1}" },
+            { StringKey.GetOneMoreStar, "Get 1 more star in levels {0}" },
+            // {0} levels here of {1}.
+            { StringKey.DownloadingLevels, "Downloading {0} of {1}" },
             { StringKey.NoNewLevels, "No new levels yet" },
             { StringKey.NoConnection, "No connection" },
             { StringKey.NeedsGameUpdate, "Update the game" },
@@ -152,6 +165,9 @@ namespace EchoLocation.Game
             { StringKey.ConnectToDownload, "Turn on Wi-Fi or mobile data to download new levels" },
             // The same box when ten levels need an ad.
             { StringKey.ConnectToOpen, "Turn on Wi-Fi or mobile data to open these levels" },
+            // Reminder when the game opens without internet (Gor's words).
+            { StringKey.YouAreOffline, "You're offline" },
+            { StringKey.ConnectSoon, "Connect soon to keep playing" },
             { StringKey.Ok, "OK" },
             // Settings screen (start menu and pause menu).
             { StringKey.Settings, "Settings" },

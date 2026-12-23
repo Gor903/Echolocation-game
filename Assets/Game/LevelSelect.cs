@@ -11,15 +11,16 @@ namespace EchoLocation.Game
     //  - the next level to play: cyan frame, no stars yet;
     //  - ten levels that need an ad, once the levels before are passed: the
     //    whole row under a light blur; tapping it plays the ad (BlockAd);
+    //  - a tenth level short of stars (Core.StarGate): how many of the 18
+    //    there are; tapping it says how to get the rest (StarPopup);
     //  - locked levels: dim frame, dim number and a padlock; not tappable.
     // Every tenth level (Core.Boss: harder, limited waves) has a red tile
     // in all three states: light red fill once passed, strong red fill when
     // it is next, dim red when locked. No tag or name says so (Gor, 22 Dec).
     // Tapping a passed or open level plays it at once.
     // Forty levels to a page; < and > at the sides turn pages once packs
-    // were downloaded. MORE LEVELS (top right, always there) downloads any
-    // new packs (CloudLevels), or shows the packs to come and how to unlock
-    // the next one (PackOfferPanel).
+    // were downloaded. MORE LEVELS (top right, always there) opens the popup
+    // with the packs to come and how to get the next one (PackOfferPanel).
     //
     // Built at runtime over the start menu (no scene of its own); the
     // back arrow closes it again. Sized to fit beside an iPhone's camera
@@ -114,7 +115,7 @@ namespace EchoLocation.Game
             var more = moreButton.GetComponent<RectTransform>();
             more.anchorMin = more.anchorMax = new Vector2(1f, 1f);
             more.anchoredPosition = new Vector2(-MoreWidth * 0.5f - MoreInset, SonarStyle.HeaderY - 3f - MoreInset);
-            moreButton.onClick.AddListener(LoadMore);
+            moreButton.onClick.AddListener(ShowMore);
         }
 
         public void ShowPage(int page)
@@ -133,41 +134,8 @@ namespace EchoLocation.Game
             }
         }
 
-        // MORE LEVELS: download the next pack, then reopen on its first page.
-        private void LoadMore()
-        {
-            if (CloudLevels.Busy) return;
-            if (!ConnectionPrompt.HasInternet)
-            {
-                SetMoreLabel(StringKey.MoreLevels);
-                ConnectionPrompt.Show(transform as RectTransform, _template, LoadMore);
-                return;
-            }
-            SetMoreLabel(StringKey.LoadingLevels);
-            int firstNew = LevelSession.Count;
-            CloudLevels.Fetch(true, (outcome, added) =>
-            {
-                if (this == null) return; // closed while loading
-                if (outcome == CloudLevels.Outcome.Added)
-                {
-                    Reopen(firstNew);
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Offline)
-                {
-                    SetMoreLabel(StringKey.MoreLevels);
-                    ConnectionPrompt.Show(transform as RectTransform, _template, LoadMore);
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Locked)
-                {
-                    SetMoreLabel(StringKey.MoreLevels);
-                    PackOfferPanel.Show(transform as RectTransform, _template, Reopen);
-                    return;
-                }
-                SetMoreLabel(MessageFor(outcome));
-            });
-        }
+        // MORE LEVELS: the popup; after a download, reopen on its first page.
+        private void ShowMore() => PackOfferPanel.Show(transform as RectTransform, _template, (firstNew, _) => Reopen(firstNew));
 
         // Rebuilt with the new levels, on the page of the first new one.
         private void Reopen(int firstNew)
@@ -179,23 +147,6 @@ namespace EchoLocation.Game
             _onClose = null;
             Destroy(gameObject);
             Open(canvas, template, onClose, firstNew / PageSize);
-        }
-
-        public static StringKey MessageFor(CloudLevels.Outcome outcome)
-        {
-            switch (outcome)
-            {
-                case CloudLevels.Outcome.Offline: return StringKey.NoConnection;
-                case CloudLevels.Outcome.NeedsUpdate: return StringKey.NeedsGameUpdate;
-                case CloudLevels.Outcome.Added: return StringKey.MoreLevels;
-                default: return StringKey.NoNewLevels;
-            }
-        }
-
-        private void SetMoreLabel(StringKey key)
-        {
-            var label = moreButton != null ? moreButton.GetComponentInChildren<Text>(true) : null;
-            if (label != null) label.text = SonarStyle.Caps(Strings.Get(key));
         }
 
         private Button MakeTile(RectTransform parent, Button template, int index, LevelState state, Vector2 position)
@@ -235,6 +186,12 @@ namespace EchoLocation.Game
                 case LevelState.Passed:
                     SonarStyle.Stars(rect, new Vector2(0f, -31f), LevelSession.BestStars(LevelSession.Order[index]), 26f, 31f);
                     break;
+                case LevelState.StarLocked:
+                    SonarStyle.MakeImage(rect, "Star", ProceduralSprites.Star4(), SonarStyle.Gold, new Vector2(20f, 20f), new Vector2(-40f, -31f));
+                    var count = SonarStyle.MakeText(rect, "StarCount", new Vector2(0.5f, 0.5f), new Vector2(12f, -31f), new Vector2(90f, 30f));
+                    SonarStyle.Label(count, 21, SonarStyle.Gold, 0f);
+                    count.text = $"{LevelSession.StarsBefore(index)}/{StarGate.Needed}";
+                    break;
                 case LevelState.Locked:
                     var line = red ? SonarStyle.Red : SonarStyle.Ink;
                     if (img != null) img.color = new Color(line.r, line.g, line.b, red ? 0.4f : 0.12f);
@@ -253,6 +210,7 @@ namespace EchoLocation.Game
                 button.onClick.AddListener(() =>
                 {
                     if (covers.TryGetValue(LevelBlocks.Of(i), out var cover)) cover.onClick.Invoke();
+                    else if (state == LevelState.StarLocked) StarPopup.Show(transform as RectTransform, _template, i, null);
                     else Play(i);
                 });
             }
@@ -314,11 +272,11 @@ namespace EchoLocation.Game
             return button;
         }
 
-        private static void Play(int index)
+        private void Play(int index) => OfflinePlay.Start(index, transform as RectTransform, _template, () =>
         {
             LevelSession.CurrentIndex = index;
             GameBootstrap.Play();
-        }
+        });
 
         public void Close()
         {

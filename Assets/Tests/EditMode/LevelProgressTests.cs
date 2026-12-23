@@ -44,6 +44,35 @@ namespace EchoLocation.Tests
             Assert.AreEqual(LevelState.Open, LevelProgress.StateOf(7, caughtUp, AllOpen));
         }
 
+        // Gor, 23 Dec: every tenth level needs 18 stars from the nine before it.
+        [Test]
+        public void TenthLevel_NeedsEighteenStarsFromTheNineBefore()
+        {
+            var stars = new int[40];
+            System.Func<int, bool> passed = i => stars[i] > 0;
+            LevelState State(int i) => LevelProgress.StateOf(i, passed, AllOpen, l => StarGate.IsOpen(l, s => stars[s]));
+            for (int i = 0; i < 9; i++) stars[i] = 2;
+            Assert.AreEqual(LevelState.Open, State(9), "18 stars");
+            stars[4] = 1;
+            Assert.AreEqual(LevelState.StarLocked, State(9), "17 stars");
+            Assert.AreEqual(9, LevelProgress.FirstUnpassed(40, passed, AllOpen), "START leads to it");
+            Assert.AreEqual(17, StarGate.Have(9, s => stars[s]));
+            Assert.AreEqual("1-9", StarGate.RangeLabel(9));
+
+            stars[9] = 1;
+            Assert.AreEqual(LevelState.Passed, State(9), "passed before the rule: stays open");
+            Assert.AreEqual(LevelState.Open, State(10));
+
+            // Extra stars of the first ten don't count for level 20.
+            for (int i = 0; i < 9; i++) stars[i] = 3;
+            for (int i = 10; i < 19; i++) stars[i] = 1;
+            Assert.AreEqual(LevelState.StarLocked, State(19));
+            Assert.AreEqual("11-19", StarGate.RangeLabel(19));
+            stars[10] = stars[11] = stars[12] = 3;
+            stars[13] = stars[14] = stars[15] = 2;
+            Assert.AreEqual(LevelState.Open, State(19), "any mix of 18");
+        }
+
         [Test]
         public void AllPassed_FirstUnpassedIsLevelOne()
         {

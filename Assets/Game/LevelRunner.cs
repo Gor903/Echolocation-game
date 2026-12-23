@@ -767,8 +767,8 @@ namespace EchoLocation.Game
             if (_pause == null || _pause.resumeButton == null) return;
             const float y = -190f;
             var next = CloneButton(_pause.resumeButton, rect);
-            // After the last level the player has: MORE LEVELS downloads the
-            // next pack (CloudLevels) and plays its first level.
+            // After the last level the player has: MORE LEVELS opens the
+            // popup (PackOfferPanel); a downloaded pack plays from its first level.
             bool offerMore = last && LevelSession.ForcedLevelId == null;
             SonarStyle.StyleButton(next, SonarStyle.Kind.Primary, Strings.Get(offerMore ? StringKey.MoreLevels : StringKey.NextLevel), 455f, new Vector2(-282f, y));
             next.onClick.AddListener(() =>
@@ -779,10 +779,14 @@ namespace EchoLocation.Game
                     Reload();
                 }
                 // Asked again on every tap: MORE LEVELS may have added levels.
-                else if (LevelSession.IsLast) LoadMoreLevels(next, rect);
+                else if (LevelSession.IsLast) ShowMoreLevels(next, rect);
                 else PlayNext(next, rect);
             });
-            if (!last && LevelSession.ForcedLevelId == null) MarkIfAd(next, rect);
+            if (!last && LevelSession.ForcedLevelId == null)
+            {
+                if (LevelSession.NeedsStars(LevelSession.CurrentIndex + 1)) StarPopup.Mark(next, rect, LevelSession.CurrentIndex + 1);
+                else MarkIfAd(next, rect);
+            }
             var retry = CloneButton(_pause.resumeButton, rect);
             SonarStyle.StyleButton(retry, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Retry), 300f, new Vector2(128f, y));
             retry.onClick.AddListener(Reload);
@@ -795,9 +799,14 @@ namespace EchoLocation.Game
         // The next level, or first its ad when it starts ten levels that need one.
         private void PlayNext(Button button, RectTransform panel)
         {
+            if (LevelSession.NeedsStars(LevelSession.CurrentIndex + 1))
+            {
+                StarPopup.Show(panel, button, LevelSession.CurrentIndex + 1, GameBootstrap.ShowLevels);
+                return;
+            }
             if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1))
             {
-                PlayNow();
+                PlayNow(button, panel);
                 return;
             }
             MarkIfAd(button, panel);
@@ -811,60 +820,31 @@ namespace EchoLocation.Game
         {
             int index = LevelSession.CurrentIndex + 1;
             if (_nextAd == null && !LevelUnlocks.IsLevelOpen(index))
-                _nextAd = BlockAd.Mark(button, panel, LevelBlocks.Of(index), PlayNow);
+                _nextAd = BlockAd.Mark(button, panel, LevelBlocks.Of(index), () => PlayNow(button, panel));
         }
 
-        private static void PlayNow()
+        private static void PlayNow(Button button, RectTransform panel) => OfflinePlay.Start(LevelSession.CurrentIndex + 1, panel, button, () =>
         {
             LevelSession.CurrentIndex++;
             Reload();
-        }
+        });
 
         // New levels were just downloaded: play on, or show that the next tap plays an ad.
-        private void PlayOrMark(Button button, RectTransform panel)
+        private void PlayOrMark(Button button, RectTransform panel, bool play)
         {
             var label = button.GetComponentInChildren<Text>(true);
             if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.NextLevel));
-            if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1)) PlayNow();
-            else MarkIfAd(button, panel);
+            if (!LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1)) MarkIfAd(button, panel);
+            else if (play) PlayNow(button, panel);
         }
 
-        private void LoadMoreLevels(Button button, RectTransform panel)
-        {
-            if (CloudLevels.Busy) return;
-            var label = button.GetComponentInChildren<Text>(true);
-            if (!ConnectionPrompt.HasInternet)
+        // The popup. If the player closed it while the levels were
+        // downloading, the button only changes to NEXT LEVEL.
+        private void ShowMoreLevels(Button button, RectTransform panel) =>
+            PackOfferPanel.Show(panel, button, (_, open) =>
             {
-                ConnectionPrompt.Show(panel, button, () => LoadMoreLevels(button, panel));
-                return;
-            }
-            if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.LoadingLevels));
-            CloudLevels.Fetch(true, (outcome, added) =>
-            {
-                // Left the panel while loading (MENU): the pack is still
-                // saved; just don't jump into it.
-                if (button == null) return;
-                if (outcome == CloudLevels.Outcome.Added)
-                {
-                    PlayOrMark(button, panel);
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Offline)
-                {
-                    if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.MoreLevels));
-                    ConnectionPrompt.Show(panel, button, () => LoadMoreLevels(button, panel));
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Locked)
-                {
-                    if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.MoreLevels));
-                    PackOfferPanel.Show(panel, button, _ => PlayOrMark(button, panel));
-                    return;
-                }
-                // Tapping again tries again.
-                if (label != null) label.text = SonarStyle.Caps(Strings.Get(LevelSelect.MessageFor(outcome)));
+                if (button != null) PlayOrMark(button, panel, open);
             });
-        }
 
         private static void ToMenu()
         {

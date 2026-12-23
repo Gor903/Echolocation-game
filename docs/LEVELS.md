@@ -306,7 +306,8 @@ How a player gets them:
 3. The files are kept on the phone (`persistentDataPath/cloud-levels`), so
    they play offline and keep their stars. Locking works as before.
 
-The game checks every downloaded file (parse + `LevelCheck`) and skips the
+The game checks every downloaded file (parse + `LevelCheck`, without the slow
+walk to the exit, which only the tests look for) and skips the
 whole pack if any is broken, so a bad upload can't break the game. Packs can
 only use what the installed build knows; a pack whose `"format"` is newer
 than the game's shows "Update the game". A pack already on a phone is fetched
@@ -334,12 +335,19 @@ open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
   first start of a newer version asks for every ad again
   (`LevelUnlocks.AskAgainOnce`). Stars and bought packs stay.
 
-To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
-then Play and START. The "Pretend" items choose how the editor's ad ends.
+To try it in Unity: menu EchoLocation > "Skip to level 20", then START; after
+level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
+new player", "No internet", "Levels 41-80 are out", "One week later".
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
-With no internet, MORE LEVELS opens a small box (ConnectionPrompt: turn on
-Wi-Fi or mobile data, TRY AGAIN / OK).
+Ten levels play without internet, the next ten need it (Gor, 23 Dec;
+OfflinePlay): 11, 21, 31... ask for a connection the first time, then those ten
+play offline too. Opened offline, the game only says so once (OfflineReminder).
+
+Every tenth level needs 18 stars from the nine levels before it (Gor, 23 Dec;
+Core/StarGate, StarPopup): 1-9 for level 10, 11-19 for level 20, in downloaded
+packs too. One that was already passed stays open. Test mode ignores it. To see
+it in Unity: EchoLocation > "Skip to level 10 with too few stars".
 
 ## Test packs (Gor's phone only)
 

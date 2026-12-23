@@ -152,6 +152,10 @@ namespace EchoLocation.Game
 
         public static bool Busy { get; private set; }
 
+        // The pack whose levels are downloading now, or null, and how many of them are here.
+        public static CloudPack Downloading { get; private set; }
+        public static int DownloadedLevels { get; private set; }
+
         private static string _dirOverride;
         // Tests use a temp folder instead of the real save folder.
         public static string Dir
@@ -214,6 +218,8 @@ namespace EchoLocation.Game
             Action<Outcome, int> finish = (o, n) =>
             {
                 Busy = false;
+                Downloading = null;
+                DownloadedLevels = 0;
                 if (o == Outcome.Added || o == Outcome.Updated) LevelSession.Refresh();
                 done?.Invoke(o, n);
             };
@@ -299,6 +305,7 @@ namespace EchoLocation.Game
             }
             var pack = queue[i];
             var files = new Dictionary<string, string>();
+            Downloading = pack;
             FetchLevels(pack, 0, files, ok =>
             {
                 if (!ok)
@@ -310,7 +317,10 @@ namespace EchoLocation.Game
                 foreach (var other in Installed)
                     if (other.Id != pack.Id)
                         foreach (var id in other.Levels) taken.Add(id);
-                var problems = CloudPlan.Problems(pack, files, taken, PlayerRadius);
+                // Not the walk to the exit: for 40 levels that froze the game for
+                // half a minute (Gor, 23 Dec). CloudLevelFileTests finds it for
+                // every published level before players can download it.
+                var problems = CloudPlan.Problems(pack, files, taken, PlayerRadius, findWalk: false);
                 if (problems.Count > 0)
                 {
                     Debug.LogWarning($"Cloud levels: pack {pack.Id} v{pack.Version} skipped:\n" + string.Join("\n", problems));
@@ -334,6 +344,7 @@ namespace EchoLocation.Game
 
         private static void FetchLevels(CloudPack pack, int i, Dictionary<string, string> files, Action<bool> done)
         {
+            DownloadedLevels = i;
             if (i >= pack.Levels.Count)
             {
                 done(true);

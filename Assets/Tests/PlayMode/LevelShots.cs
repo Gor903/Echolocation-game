@@ -179,7 +179,7 @@ namespace EchoLocation.Tests
                 start.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 yield return OnCamera();
                 Save(Camera.main, "iphone_2_levels");
-                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null);
+                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: false);
                 yield return OnCamera();
                 Save(Camera.main, "iphone_8_buy_levels");
 
@@ -195,10 +195,31 @@ namespace EchoLocation.Tests
                     Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
                     InstallDates.Set(InstallDates.Game, System.DateTime.UtcNow.AddDays(installed));
                     ReleaseDatesTests.SaveList(dir, days);
-                    PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null);
+                    PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: false);
                     yield return OnCamera();
                     Save(Camera.main, name);
                 }
+                Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
+                // The menu behind these is on level 21; the reminder is the one a new player sees.
+                SavedProgress.Pass(3);
+                OfflineReminder.ForgetForTests();
+                ConnectionPrompt.DebugOffline = true;
+                TestScenes.LoadMenu();
+                yield return new WaitForSecondsRealtime(1f);
+                yield return OnCamera();
+                Save(Camera.main, "offline_1_reminder");
+                // The waves move: the same popup a moment later.
+                yield return new WaitForSecondsRealtime(0.7f);
+                yield return OnCamera();
+                Save(Camera.main, "offline_1_reminder_later");
+                Object.DestroyImmediate(Object.FindFirstObjectByType<InfoPopup>().gameObject);
+                SavedProgress.Pass(10);
+                PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+                Object.FindFirstObjectByType<StartScreen>().startButton.onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "offline_2_next_ten");
+                ConnectionPrompt.DebugOffline = false;
+                SavedProgress.Pass(20);
 
                 PackOwnership.GrantBlock(2);
                 LevelSession.CurrentIndex = 23;
@@ -239,9 +260,41 @@ namespace EchoLocation.Tests
                 DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
                 yield return OnCamera();
                 Save(Camera.main, "iphone_5_level_complete");
+
+                // Level 10 short of stars.
+                SavedProgress.Pass(8, 1);
+                LevelSession.CurrentIndex = 8;
+                TestScenes.LoadGame();
+                yield return OnCamera();
+                boot = Object.FindFirstObjectByType<GameBootstrap>();
+                DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
+                yield return OnCamera();
+                Save(Camera.main, "stars_1_next_level");
+                GameObject.Find("LevelCompletePanel").GetComponentsInChildren<UnityEngine.UI.Button>(true)[0].onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "stars_2_popup");
+                GameBootstrap.ShowLevels();
+                yield return OnCamera();
+                yield return OnCamera();
+                Save(Camera.main, "stars_3_level_select");
+
+                // Half way through a download.
+                CloudLevels.ClearForTests();
+                CloudLevels.TestMode = true;
+                PackOwnership.GrantProduct("pack_41_80");
+                TestScenes.LoadMenu();
+                yield return OnCamera();
+                start = Object.FindFirstObjectByType<StartScreen>();
+                PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+                for (float until = Time.realtimeSinceStartup + 20f; CloudLevels.DownloadedLevels < 22 && Time.realtimeSinceStartup < until;) yield return null;
+                yield return null;
+                Save(Camera.main, "download_progress");
+                while (CloudLevels.Busy) yield return null;
             }
             finally
             {
+                CloudLevels.TestMode = false;
+                ConnectionPrompt.DebugOffline = false;
                 CloudLevels.Dir = null;
                 Monetization.Override(null, null);
                 LevelSession.Refresh();
