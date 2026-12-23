@@ -179,7 +179,7 @@ namespace EchoLocation.Tests
                 start.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 yield return OnCamera();
                 Save(Camera.main, "iphone_2_levels");
-                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null);
+                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: false);
                 yield return OnCamera();
                 Save(Camera.main, "iphone_8_buy_levels");
 
@@ -190,15 +190,18 @@ namespace EchoLocation.Tests
                     ("release_2_first_week", -14, new[] { 0, 14 }),
                     ("release_3_after_the_week", -21, new[] { -7, 7 }),
                     ("release_4_late_player", -2, new[] { -16, -2, 12 }),
+                    ("release_5_no_internet", 0, null),
                 })
                 {
                     Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
                     InstallDates.Set(InstallDates.Game, System.DateTime.UtcNow.AddDays(installed));
-                    ReleaseDatesTests.SaveList(dir, days);
-                    PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null);
+                    if (days != null) ReleaseDatesTests.SaveList(dir, days);
+                    ConnectionPrompt.DebugOffline = days == null;
+                    PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: days == null);
                     yield return OnCamera();
                     Save(Camera.main, name);
                 }
+                ConnectionPrompt.DebugOffline = false;
 
                 PackOwnership.GrantBlock(2);
                 LevelSession.CurrentIndex = 23;
@@ -240,6 +243,7 @@ namespace EchoLocation.Tests
             }
             finally
             {
+                ConnectionPrompt.DebugOffline = false;
                 CloudLevels.Dir = null;
                 Monetization.Override(null, null);
                 LevelSession.Refresh();

@@ -70,6 +70,7 @@ namespace EchoLocation.Tests
         [TearDown]
         public void TearDown()
         {
+            ConnectionPrompt.DebugOffline = false;
             CloudLevels.BaseUrlOverride = null;
             CloudLevels.TestMode = _savedTestMode;
             CloudLevels.Dir = null;
@@ -112,7 +113,7 @@ namespace EchoLocation.Tests
             yield return null;
             yield return null;
             var start = Object.FindFirstObjectByType<StartScreen>();
-            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+            PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null, check: false);
             yield return null;
         }
 
@@ -168,6 +169,42 @@ namespace EchoLocation.Tests
             StringAssert.Contains("|BUY|", Shown);
             StringAssert.Contains($"LEVELS 81-120|OUT SINCE {Day(-2)} · AFTER 41-80", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
+        }
+
+        // Gor, 23 Dec: every kind of news in the same popup, before and after a
+        // download: the box, the texts and OK keep their places.
+        [UnityTest]
+        public IEnumerator EveryState_IsTheSamePopup()
+        {
+            InstallDates.Set(InstallDates.Game, Today.AddDays(-21));
+            string first = null;
+            foreach (var days in new[] { new[] { 14 }, new[] { 0, 14 }, new[] { -7, 7 }, null })
+            {
+                if (days != null) yield return Open(days);
+                else
+                {
+                    ConnectionPrompt.DebugOffline = true;
+                    Object.DestroyImmediate(Panel.gameObject);
+                    var start = Object.FindFirstObjectByType<StartScreen>();
+                    PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null);
+                    yield return null;
+                    StringAssert.Contains("NO CONNECTION", Shown);
+                    StringAssert.Contains("|TRY AGAIN|", Shown);
+                }
+                var places = new List<string>();
+                foreach (var name in new[] { "Box", "Title", "Headline", "Info" })
+                {
+                    var r = Panel.transform.Find(name).GetComponent<RectTransform>();
+                    places.Add($"{name} {r.anchoredPosition} {r.sizeDelta}");
+                }
+                Assert.IsTrue(Panel.okButton.gameObject.activeSelf);
+                string now = string.Join(", ", places) + Panel.okButton.GetComponent<RectTransform>().anchoredPosition.y;
+                Assert.AreEqual(first ?? now, now);
+                first = now;
+            }
+            Panel.okButton.onClick.Invoke();
+            yield return null;
+            Assert.IsNull(Panel, "OK closes it");
         }
 
         // Its week begins only when the levels before it are installed.

@@ -17,9 +17,8 @@ namespace EchoLocation.Game
     // it is next, dim red when locked. No tag or name says so (Gor, 22 Dec).
     // Tapping a passed or open level plays it at once.
     // Forty levels to a page; < and > at the sides turn pages once packs
-    // were downloaded. MORE LEVELS (top right, always there) downloads any
-    // new packs (CloudLevels), or shows the packs to come and how to unlock
-    // the next one (PackOfferPanel).
+    // were downloaded. MORE LEVELS (top right, always there) opens the popup
+    // with the packs to come and how to get the next one (PackOfferPanel).
     //
     // Built at runtime over the start menu (no scene of its own); the
     // back arrow closes it again. Sized to fit beside an iPhone's camera
@@ -114,7 +113,7 @@ namespace EchoLocation.Game
             var more = moreButton.GetComponent<RectTransform>();
             more.anchorMin = more.anchorMax = new Vector2(1f, 1f);
             more.anchoredPosition = new Vector2(-MoreWidth * 0.5f - MoreInset, SonarStyle.HeaderY - 3f - MoreInset);
-            moreButton.onClick.AddListener(LoadMore);
+            moreButton.onClick.AddListener(ShowMore);
         }
 
         public void ShowPage(int page)
@@ -133,41 +132,8 @@ namespace EchoLocation.Game
             }
         }
 
-        // MORE LEVELS: download the next pack, then reopen on its first page.
-        private void LoadMore()
-        {
-            if (CloudLevels.Busy) return;
-            if (!ConnectionPrompt.HasInternet)
-            {
-                SetMoreLabel(StringKey.MoreLevels);
-                ConnectionPrompt.Show(transform as RectTransform, _template, LoadMore);
-                return;
-            }
-            SetMoreLabel(StringKey.LoadingLevels);
-            int firstNew = LevelSession.Count;
-            CloudLevels.Fetch(true, (outcome, added) =>
-            {
-                if (this == null) return; // closed while loading
-                if (outcome == CloudLevels.Outcome.Added)
-                {
-                    Reopen(firstNew);
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Offline)
-                {
-                    SetMoreLabel(StringKey.MoreLevels);
-                    ConnectionPrompt.Show(transform as RectTransform, _template, LoadMore);
-                    return;
-                }
-                if (outcome == CloudLevels.Outcome.Locked)
-                {
-                    SetMoreLabel(StringKey.MoreLevels);
-                    PackOfferPanel.Show(transform as RectTransform, _template, Reopen);
-                    return;
-                }
-                SetMoreLabel(MessageFor(outcome));
-            });
-        }
+        // MORE LEVELS: the popup; after a download, reopen on its first page.
+        private void ShowMore() => PackOfferPanel.Show(transform as RectTransform, _template, (firstNew, _) => Reopen(firstNew));
 
         // Rebuilt with the new levels, on the page of the first new one.
         private void Reopen(int firstNew)
@@ -179,23 +145,6 @@ namespace EchoLocation.Game
             _onClose = null;
             Destroy(gameObject);
             Open(canvas, template, onClose, firstNew / PageSize);
-        }
-
-        public static StringKey MessageFor(CloudLevels.Outcome outcome)
-        {
-            switch (outcome)
-            {
-                case CloudLevels.Outcome.Offline: return StringKey.NoConnection;
-                case CloudLevels.Outcome.NeedsUpdate: return StringKey.NeedsGameUpdate;
-                case CloudLevels.Outcome.Added: return StringKey.MoreLevels;
-                default: return StringKey.NoNewLevels;
-            }
-        }
-
-        private void SetMoreLabel(StringKey key)
-        {
-            var label = moreButton != null ? moreButton.GetComponentInChildren<Text>(true) : null;
-            if (label != null) label.text = SonarStyle.Caps(Strings.Get(key));
         }
 
         private Button MakeTile(RectTransform parent, Button template, int index, LevelState state, Vector2 position)

@@ -151,7 +151,7 @@ namespace EchoLocation.Game
             });
         }
 
-        private void AskToConnect() => ConnectionPrompt.Show(_parent, _template, Watch, StringKey.ConnectToOpen);
+        private void AskToConnect() => ConnectionPrompt.Show(_parent, _template, Watch);
 
         // Null: what the button does.
         private void Say(StringKey? key)
