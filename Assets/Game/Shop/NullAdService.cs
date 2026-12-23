@@ -3,13 +3,10 @@ using UnityEngine;
 
 namespace EchoLocation.Game
 {
-    // No SDK, no network. In the editor a rewarded "ad" ends at once with
-    // EditorOutcome (watched, unless the EchoLocation menu says otherwise),
-    // so the unlock flow can be tried by hand; elsewhere it fails like a no-fill.
+    // No SDK, no network. In the editor a rewarded "ad" counts as watched at
+    // once, so the unlock flow can be tried by hand; elsewhere it fails like a no-fill.
     public sealed class NullAdService : IAdService
     {
-        public static AdOutcome EditorOutcome = AdOutcome.Earned;
-
         private readonly bool _editor;
 
         public NullAdService(bool editor) => _editor = editor;
@@ -18,7 +15,7 @@ namespace EchoLocation.Game
 
         public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done)
         {
-            var outcome = _editor ? EditorOutcome : AdOutcome.Unavailable;
+            var outcome = _editor ? AdOutcome.Earned : AdOutcome.Unavailable;
             if (_editor) Debug.Log($"Ads: pretend rewarded ad for {placement}: {outcome} (editor)");
             done?.Invoke(outcome);
         }

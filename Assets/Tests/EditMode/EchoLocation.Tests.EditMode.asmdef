@@ -4,6 +4,7 @@
     "references": [
         "EchoLocation.Core",
         "EchoLocation.Editor",
+        "EchoLocation.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

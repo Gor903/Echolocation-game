@@ -1,0 +1,33 @@
+using NUnit.Framework;
+using EchoLocation.EditorTools;
+using EchoLocation.Game;
+
+namespace EchoLocation.Tests
+{
+    // The EchoLocation menu changes the saved game, so this runs only on
+    // GitHub, never over somebody's own progress.
+    public class TestMenuTests
+    {
+        [SetUp]
+        public void SetUp() => Assume.That(TestRun.Is);
+
+        [TearDown]
+        public void TearDown() => TestMenu.ClearEverything();
+
+        [Test]
+        public void SkipTo_MakesThatLevelNext_AndNewPlayerStartsAtOne()
+        {
+            foreach (int level in new[] { 40, 10, 20 })
+            {
+                TestMenu.SkipTo(level);
+                Assert.AreEqual(level - 1, LevelSession.FirstUnpassed());
+                Assert.IsTrue(LevelUnlocks.IsLevelOpen(level - 1));
+            }
+            Assert.IsFalse(LevelUnlocks.IsLevelOpen(20), "21-30 still need their ad");
+
+            TestMenu.ClearEverything();
+            Assert.AreEqual(0, LevelSession.FirstUnpassed());
+            Assert.AreEqual(0, LevelSession.CurrentIndex);
+        }
+    }
+}

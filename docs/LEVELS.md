@@ -334,8 +334,9 @@ open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
   first start of a newer version asks for every ad again
   (`LevelUnlocks.AskAgainOnce`). Stars and bought packs stay.
 
-To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
-then Play and START. The "Pretend" items choose how the editor's ad ends.
+To try it in Unity: menu EchoLocation > "Skip to level 20", then START; after
+level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
+new player", "No internet", "Levels 41-80 are out", "One week later".
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
 Ten levels play without internet, the next ten need it (Gor, 23 Dec;
