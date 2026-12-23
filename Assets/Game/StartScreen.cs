@@ -52,7 +52,7 @@ namespace EchoLocation.Game
                 screen.startButton.onClick.RemoveAllListeners();
             }
             screen.Layout();
-            if (screen.startButton != null) OnlineGate.On(go, canvas, screen.startButton);
+            if (screen.startButton != null) OfflineReminder.On(go, canvas, screen.startButton);
             return screen;
         }
 
@@ -185,10 +185,10 @@ namespace EchoLocation.Game
             else Play(next);
         }
 
-        private static void Play(int index)
+        private void Play(int index) => OfflinePlay.Start(index, transform.parent as RectTransform, startButton, () =>
         {
             LevelSession.CurrentIndex = index;
             GameBootstrap.Play();
-        }
+        });
     }
 }

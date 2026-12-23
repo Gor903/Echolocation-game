@@ -207,34 +207,38 @@ namespace EchoLocation.Tests
             Assert.IsNull(Panel, "OK closes it");
         }
 
-        // Gor, 23 Dec: the game needs internet to be opened.
+        // Gor, 23 Dec: only a reminder, once each time the game is opened.
         [UnityTest]
-        public IEnumerator Offline_TheMenuIsCovered_UntilTheConnectionIsBack()
+        public IEnumerator OpenedOffline_RemindsOnce_AndTheFirstTenPlay()
         {
+            SavedProgress.Pass(3);
+            PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+            OfflineReminder.ForgetForTests();
             ConnectionPrompt.DebugOffline = true;
             TestScenes.LoadMenu();
             yield return null;
             yield return null;
-            var gate = Object.FindFirstObjectByType<OnlineGate>();
-            Assert.IsTrue(gate.Closed);
             var popup = Object.FindFirstObjectByType<InfoPopup>();
-            BackKey.Press();
-            popup.mainButton.onClick.Invoke();
+            StringAssert.Contains("LEVEL 10 OFFLINE", popup.transform.Find("Info").GetComponent<Text>().text);
+            popup.okButton.onClick.Invoke();
+            TestScenes.LoadMenu();
             yield return null;
-            Assert.IsTrue(gate.Closed, "neither back nor TRY AGAIN gets past it offline");
+            yield return null;
+            Assert.IsNull(Object.FindFirstObjectByType<InfoPopup>(), "said once");
 
-            ConnectionPrompt.DebugOffline = false;
-            popup.mainButton.onClick.Invoke();
+            Object.FindFirstObjectByType<StartScreen>().startButton.onClick.Invoke();
             yield return null;
-            Assert.IsFalse(gate.Closed);
-            Assert.IsNull(Object.FindFirstObjectByType<InfoPopup>());
+            yield return null;
+            Assert.IsNotNull(Object.FindFirstObjectByType<LevelRunner>());
+            Assert.AreEqual(3, LevelSession.CurrentIndex, "level 4 plays offline");
         }
 
         [UnityTest]
-        public IEnumerator Offline_ALevelCanBeFinished_ButTheNextNeedsInternet()
+        public IEnumerator Offline_AfterLevelTen_TheNextTenNeedInternetOnce()
         {
-            SavedProgress.Pass(0);
-            LevelSession.CurrentIndex = 0;
+            SavedProgress.Pass(9);
+            PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+            LevelSession.CurrentIndex = 9;
             TestScenes.LoadGame();
             yield return null;
             yield return null;
@@ -247,7 +251,7 @@ namespace EchoLocation.Tests
 
             GameObject.Find("LevelCompletePanel").GetComponentsInChildren<Button>(true)[0].onClick.Invoke();
             yield return null;
-            Assert.AreEqual(0, LevelSession.CurrentIndex);
+            Assert.AreEqual(9, LevelSession.CurrentIndex);
             var prompt = Object.FindFirstObjectByType<ConnectionPrompt>();
             Assert.IsNotNull(prompt);
 
@@ -255,7 +259,11 @@ namespace EchoLocation.Tests
             prompt.retryButton.onClick.Invoke();
             yield return null;
             yield return null;
-            Assert.AreEqual(1, LevelSession.CurrentIndex, "level 2 plays");
+            Assert.AreEqual(10, LevelSession.CurrentIndex, "level 11 plays");
+
+            ConnectionPrompt.DebugOffline = true;
+            Assert.IsTrue(OfflinePlay.CanStart(19), "11-20 play offline from now on");
+            Assert.IsFalse(OfflinePlay.CanStart(20));
         }
 
         // Its week begins only when the levels before it are installed.

@@ -338,9 +338,9 @@ To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
 then Play and START. The "Pretend" items choose how the editor's ad ends.
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
-The game needs internet to be opened (Gor, 23 Dec): without it a popup covers
-the menu (OnlineGate). A level being played can be finished; NEXT LEVEL asks
-for the connection again.
+Ten levels play without internet, the next ten need it (Gor, 23 Dec;
+OfflinePlay): 11, 21, 31... ask for a connection the first time, then those ten
+play offline too. Opened offline, the game only says so once (OfflineReminder).
 
 ## Test packs (Gor's phone only)
 

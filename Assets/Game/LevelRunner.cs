@@ -772,15 +772,9 @@ namespace EchoLocation.Game
         // The next level, or first its ad when it starts ten levels that need one.
         private void PlayNext(Button button, RectTransform panel)
         {
-            // The level just played could be finished without internet; the next needs it (Gor, 23 Dec).
-            if (ConnectionPrompt.BlocksPlay)
-            {
-                ConnectionPrompt.Show(panel, button, () => PlayNext(button, panel), StringKey.ConnectToPlay);
-                return;
-            }
             if (LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1))
             {
-                PlayNow();
+                PlayNow(button, panel);
                 return;
             }
             MarkIfAd(button, panel);
@@ -794,14 +788,14 @@ namespace EchoLocation.Game
         {
             int index = LevelSession.CurrentIndex + 1;
             if (_nextAd == null && !LevelUnlocks.IsLevelOpen(index))
-                _nextAd = BlockAd.Mark(button, panel, LevelBlocks.Of(index), PlayNow);
+                _nextAd = BlockAd.Mark(button, panel, LevelBlocks.Of(index), () => PlayNow(button, panel));
         }
 
-        private static void PlayNow()
+        private static void PlayNow(Button button, RectTransform panel) => OfflinePlay.Start(LevelSession.CurrentIndex + 1, panel, button, () =>
         {
             LevelSession.CurrentIndex++;
             Reload();
-        }
+        });
 
         // New levels were just downloaded: play on, or show that the next tap plays an ad.
         private void PlayOrMark(Button button, RectTransform panel, bool play)
@@ -809,7 +803,7 @@ namespace EchoLocation.Game
             var label = button.GetComponentInChildren<Text>(true);
             if (label != null) label.text = SonarStyle.Caps(Strings.Get(StringKey.NextLevel));
             if (!LevelUnlocks.IsLevelOpen(LevelSession.CurrentIndex + 1)) MarkIfAd(button, panel);
-            else if (play) PlayNow();
+            else if (play) PlayNow(button, panel);
         }
 
         // The popup. If the player closed it while the levels were

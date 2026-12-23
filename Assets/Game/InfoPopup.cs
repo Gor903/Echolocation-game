@@ -32,7 +32,6 @@ namespace EchoLocation.Game
         private Text _info;
         private AdSign _infoSign;
         private Action _onMain;
-        private Action _onOk;
         private Action _onSmall;
         private readonly List<Row> _rows = new List<Row>();
 
@@ -43,20 +42,19 @@ namespace EchoLocation.Game
             public Text Right;
         }
 
-        // `template` is any menu button to copy. OK and Android's back close
-        // it; with `canClose` false neither does, and back does nothing.
-        public static InfoPopup Open(RectTransform parent, Button template, string name, StringKey title, bool canClose = true)
+        // `template` is any menu button to copy. OK and Android's back close it.
+        public static InfoPopup Open(RectTransform parent, Button template, string name, StringKey title)
         {
             var rect = SonarStyle.MakePanel(parent, name, SonarStyle.Overlay);
             var popup = rect.gameObject.AddComponent<InfoPopup>();
-            popup.Build(rect, template, title, canClose);
+            popup.Build(rect, template, title);
             return popup;
         }
 
-        private void Build(RectTransform rect, Button template, StringKey title, bool canClose)
+        private void Build(RectTransform rect, Button template, StringKey title)
         {
             SonarStyle.Bleed(rect);
-            BackKey.On(rect.gameObject, () => { if (canClose) Close(); });
+            BackKey.On(rect.gameObject, Close);
             var size = new Vector2(BoxWidth, BoxHeight);
             SonarStyle.MakeImage(rect, "Box", ProceduralSprites.White(), BoxColor, size, Vector2.zero);
             SonarStyle.MakeImage(rect, "BoxFrame", ProceduralSprites.Frame(0f), SonarStyle.Line, size, Vector2.zero).type = Image.Type.Sliced;
@@ -91,15 +89,13 @@ namespace EchoLocation.Game
             mainButton.onClick.AddListener(() => _onMain?.Invoke());
             okButton = SettingsScreen.Clone(template, rect, "Ok");
             SonarStyle.StyleButton(okButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Ok), OkWidth, new Vector2(0f, ButtonsY));
-            okButton.onClick.AddListener(() => _onOk?.Invoke());
+            okButton.onClick.AddListener(Close);
             smallButton = SettingsScreen.Clone(template, rect, "Small");
             SonarStyle.StyleButton(smallButton, SonarStyle.Kind.Plain, "", MainWidth, new Vector2(0f, -270f));
             smallButton.GetComponent<RectTransform>().sizeDelta = new Vector2(MainWidth, 84f);
             smallButton.onClick.AddListener(() => _onSmall?.Invoke());
 
             Say("", "");
-            if (canClose) SetOk(Strings.Get(StringKey.Ok), Close);
-            else SetOk(null, null);
         }
 
         private static Text Line(RectTransform rect, string name, float y) =>
@@ -135,26 +131,12 @@ namespace EchoLocation.Game
             row.Right.color = rightColor;
         }
 
-        // Null hides a button; one alone sits in the middle.
+        // Null hides the button; OK alone sits in the middle.
         public void SetMain(string label, Action onTap)
         {
             Set(mainButton, label);
             _onMain = onTap;
-            PlaceButtons();
-        }
-
-        public void SetOk(string label, Action onTap)
-        {
-            Set(okButton, label);
-            _onOk = onTap;
-            PlaceButtons();
-        }
-
-        private void PlaceButtons()
-        {
-            bool both = mainButton.gameObject.activeSelf && okButton.gameObject.activeSelf;
-            mainButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(both ? -(OkWidth + ButtonGap) * 0.5f : 0f, ButtonsY);
-            okButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(both ? (MainWidth + ButtonGap) * 0.5f : 0f, ButtonsY);
+            okButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(label != null ? (MainWidth + ButtonGap) * 0.5f : 0f, ButtonsY);
         }
 
         public void SetSmall(string label, Action onTap)

@@ -200,10 +200,22 @@ namespace EchoLocation.Tests
                     Save(Camera.main, name);
                 }
                 Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
+                // The menu behind these is on level 21; the reminder is the one a new player sees.
+                SavedProgress.Pass(3);
+                OfflineReminder.ForgetForTests();
                 ConnectionPrompt.DebugOffline = true;
+                TestScenes.LoadMenu();
                 yield return new WaitForSecondsRealtime(1f);
-                Save(Camera.main, "release_5_no_internet");
+                yield return OnCamera();
+                Save(Camera.main, "offline_1_reminder");
+                Object.DestroyImmediate(Object.FindFirstObjectByType<InfoPopup>().gameObject);
+                SavedProgress.Pass(10);
+                PlayerPrefs.DeleteKey(OfflinePlay.StartedKey);
+                Object.FindFirstObjectByType<StartScreen>().startButton.onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "offline_2_next_ten");
                 ConnectionPrompt.DebugOffline = false;
+                SavedProgress.Pass(20);
 
                 PackOwnership.GrantBlock(2);
                 LevelSession.CurrentIndex = 23;

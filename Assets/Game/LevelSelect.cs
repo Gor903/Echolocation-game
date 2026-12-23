@@ -263,11 +263,11 @@ namespace EchoLocation.Game
             return button;
         }
 
-        private static void Play(int index)
+        private void Play(int index) => OfflinePlay.Start(index, transform as RectTransform, _template, () =>
         {
             LevelSession.CurrentIndex = index;
             GameBootstrap.Play();
-        }
+        });
 
         public void Close()
         {
