@@ -106,6 +106,56 @@ namespace EchoLocation.Tests
             }
         }
 
+        // The ad after level 20 (Gor, 23 Dec): the menu, the level select with
+        // 21-30 blurred and then open, and NEXT LEVEL on the complete panel.
+        [UnityTest]
+        public IEnumerator AdScreens()
+        {
+            var saved = new SavedProgress();
+            try
+            {
+                LevelUnlocks.AskAgainOnce();
+                PackOwnership.ClearForTests();
+                SavedProgress.Pass(20);
+                TestScenes.LoadMenu();
+                yield return OnCamera();
+                Save(Camera.main, "k_start_ad");
+                var screen = Object.FindFirstObjectByType<StartScreen>();
+                screen.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "l_levels_before_ad");
+                Object.FindFirstObjectByType<LevelSelect>().Close();
+                LevelUnlocks.Open(2);
+                yield return null;
+                screen.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return OnCamera();
+                Save(Camera.main, "m_levels_after_ad");
+
+                PackOwnership.ClearForTests();
+                LevelSession.CurrentIndex = 19;
+                TestScenes.LoadGame();
+                yield return OnCamera();
+                var runner = Object.FindFirstObjectByType<LevelRunner>();
+                DebugSeams.ForcePlayerAt(Object.FindFirstObjectByType<PlayerController>(), runner.Level.Exit.Center.ToUnity());
+                yield return OnCamera();
+                yield return null;
+                Save(Camera.main, "n_next_level_ad");
+            }
+            finally
+            {
+                saved.Restore();
+            }
+        }
+
+        IEnumerator OnCamera()
+        {
+            yield return null;
+            yield return null;
+            Camera.main.targetTexture = _rt;
+            yield return null;
+            yield return null;
+        }
+
         IEnumerator Shot(string name, string level, bool zoomOut, params Vector2[] voices)
         {
             LevelSession.ForcedLevelId = level;

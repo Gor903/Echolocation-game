@@ -5,19 +5,16 @@ using EchoLocation.Core;
 namespace EchoLocation.Game
 {
     // What this player has unlocked, kept in PlayerPrefs so it plays offline:
-    // blocks of ten levels opened with an ad (by first level number),
+    // blocks of ten levels opened with an ad (by first level number), and
     // products bought in the store (by product id; the store also restores
-    // them), and whole packs from before blocks existed (by pack id).
+    // them).
     public static class PackOwnership
     {
-        private const string PacksKey = "packsUnlockedByAd";
         private const string ProductsKey = "productsBought";
         private const string BlocksKey = "blocksUnlockedByAd";
 
         public static bool Owns(CloudPack pack) =>
-            Read(PacksKey).Contains(pack.Id) || (pack.Product != null && Read(ProductsKey).Contains(pack.Product));
-
-        public static bool GrantPack(string packId) => Add(PacksKey, packId);
+            pack.Product != null && Read(ProductsKey).Contains(pack.Product);
 
         public static bool OwnsBlock(int block) => Read(BlocksKey).Contains(BlockId(block));
 
@@ -28,9 +25,10 @@ namespace EchoLocation.Game
 
         public static bool GrantProduct(string productId) => Add(ProductsKey, productId);
 
+        public static void ForgetBlocks() => PlayerPrefs.DeleteKey(BlocksKey);
+
         public static void ClearForTests()
         {
-            PlayerPrefs.DeleteKey(PacksKey);
             PlayerPrefs.DeleteKey(ProductsKey);
             PlayerPrefs.DeleteKey(BlocksKey);
             PlayerPrefs.Save();

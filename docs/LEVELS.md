@@ -319,17 +319,20 @@ every push (names carry their level number: `41-...`).
 
 Levels 1-20 are free. From there each ten levels (21-30, 31-40, 41-50...)
 open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
-`Game/LevelUnlocks`, the box is `Game/Shop/BlockOfferPanel`):
+`Game/LevelUnlocks`, `Game/Shop/BlockAd`):
 
-- The ad is offered once every level before is passed: on the level select's
-  tile marked AD, on START, and on NEXT LEVEL after levels 20, 30, 40...
+- Once every level before is passed, the button itself plays the ad, with no
+  box in between (Gor, 23 Dec): NEXT LEVEL after levels 20, 30, 40..., START,
+  and in the level select the whole row, which stays under a light blur until
+  the ad is watched. Each says WATCH AD TO OPEN 21-30.
 - No ad could be loaded but the game's server answers: the levels open free.
   Offline: the game asks the player to connect.
 - A pack's first week stays paid only. Buying it opens all of its levels with
   no ads. After that week MORE LEVELS downloads the pack free, and its levels
   open ten at a time with ads.
-- Players from before this keep packs they already had, and blocks they had
-  passed a level in (`LevelUnlocks.KeepEarlier`, once).
+- Progress from test versions up to 1.0 (12) opens nothing by itself: the
+  first start of a newer version asks for every ad again
+  (`LevelUnlocks.AskAgainOnce`). Stars and bought packs stay.
 
 To try it in Unity: menu EchoLocation > Ad unlock > "Ready for the 21-30 ad",
 then Play and START. The "Pretend" items choose how the editor's ad ends.

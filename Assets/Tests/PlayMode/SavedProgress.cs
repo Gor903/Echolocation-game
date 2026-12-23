@@ -8,7 +8,7 @@ namespace EchoLocation.Tests
     // test that changes them and put back after it: PlayerPrefs outlive a test.
     public sealed class SavedProgress
     {
-        private static readonly string[] OwnershipKeys = { "packsUnlockedByAd", "productsBought", "blocksUnlockedByAd" };
+        private static readonly string[] OwnershipKeys = { "productsBought", "blocksUnlockedByAd" };
 
         private readonly Dictionary<string, int> _stars = new Dictionary<string, int>();
         private readonly Dictionary<string, string> _keys = new Dictionary<string, string>();

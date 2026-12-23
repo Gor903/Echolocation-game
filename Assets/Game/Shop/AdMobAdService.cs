@@ -11,7 +11,7 @@ namespace EchoLocation.Game
     // AdMob behind the seam, as in Gor's 2048: one rewarded unit per placement (no banner: the game is played by ear), held until UMP allows ad requests.
     public sealed class AdMobAdService : IAdService
     {
-        // How long a player who tapped WATCH AD waits for one to load.
+        // How long a player who tapped an ad button waits for one to load.
         const int LoadTimeoutMs = 12000;
 
         readonly AdSettings settings = AdSettings.Load();

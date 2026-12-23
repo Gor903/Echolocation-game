@@ -105,7 +105,6 @@ namespace EchoLocation.Game
             SonarStyle.StyleButton(startButton, SonarStyle.Kind.Primary, Strings.Get(StringKey.StartButton), RowButtonWidth, new Vector2(-RowPitch, RowY));
             if (level != null) SonarStyle.StyleButton(level.GetComponent<Button>(), SonarStyle.Kind.Secondary, null, RowButtonWidth, new Vector2(0f, RowY));
             if (settings != null) SonarStyle.StyleButton(settings.GetComponent<Button>(), SonarStyle.Kind.Secondary, Strings.Get(StringKey.Settings), RowButtonWidth, new Vector2(RowPitch, RowY));
-            startButton.onClick.AddListener(OnStartClicked);
 
             // QUIT under the row (Gor, 20 Dec). Not on iOS: Apple doesn't
             // let apps close themselves; players leave with the home gesture.
@@ -119,9 +118,16 @@ namespace EchoLocation.Game
                 quit.onClick.AddListener(QuitGame);
                 quitButton = quit;
             }
+
+            // Marked last: the other buttons are copies of START.
+            startButton.onClick.AddListener(OnStartClicked);
+            int next = LevelSession.FirstUnpassed();
+            if (parent != null && !LevelUnlocks.IsLevelOpen(next))
+                startAd = BlockAd.Mark(startButton, parent, LevelBlocks.Of(next), () => Play(next));
         }
 
         public Button quitButton;
+        public BlockAd startAd;
 
         private Text _testLabel;
         private int _titleTaps;
@@ -169,15 +175,19 @@ namespace EchoLocation.Game
         }
 
         // START continues the run: the first level not yet passed (level 1
-        // in a new game), or the ad offer if its ten levels need one. Any other level is picked in the level select.
+        // in a new game), after the ad if its ten levels need one. Any other level
+        // is picked in the level select.
         private void OnStartClicked()
         {
             int next = LevelSession.FirstUnpassed();
-            LevelUnlocks.PlayOrOffer(next, transform.parent as RectTransform, startButton, () =>
-            {
-                LevelSession.CurrentIndex = next;
-                GameBootstrap.Play();
-            });
+            if (startAd != null && !LevelUnlocks.IsLevelOpen(next)) startAd.Watch();
+            else Play(next);
+        }
+
+        private static void Play(int index)
+        {
+            LevelSession.CurrentIndex = index;
+            GameBootstrap.Play();
         }
     }
 }
