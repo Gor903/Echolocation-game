@@ -395,13 +395,10 @@ the same way (Gor, 24 Dec).
 | 79 | `79-short-cuts` | Short cuts (one that guesses) |
 | 80 | `80-everything` | **Boss:** Everything (30 waves; everything) |
 
-`41-mirror-key`, `42-clock-and-red` and `43-drip-plate` stay only for old builds
-that read `index.json`.
-
 ## Downloaded level packs (41 and on)
 
 Levels after the shipped forty reach installed games without a store update
-(Gor, 18 Dec). They live in `cloud/levels/` in this repo: `index.json` lists
+(Gor, 18 Dec). They live in `cloud/levels/` in this repo: `packs.json` lists
 the packs in order, and each level is a world file in the same format as
 above. The game reads a public copy of them from the
 `Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). Merging
@@ -456,7 +453,7 @@ open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
 
 To try it in Unity: menu EchoLocation > "Skip to level 20", then START; after
 level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
-new player", "No internet", "Levels 41-80 are out", "One week later".
+new player", "No internet", "One week later".
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
 Ten levels play without internet, the next ten need it (Gor, 23 Dec;
@@ -468,24 +465,16 @@ Core/StarGate, StarPopup): 1-9 for level 10, 11-19 for level 20, in downloaded
 packs too. One that was already passed stays open. Test mode ignores it. To see
 it in Unity: EchoLocation > "Skip to level 10 with too few stars".
 
-## Test packs (Gor's phone only)
+## Test mode (Gor's phone)
 
-`cloud/levels/packs-test.json` is a second pack list for trying a pack on a
-phone before players get it (Gor, 20 Dec). Tapping the start screen's title
-7 times switches test mode on (TEST PACKS ON shows top left) or off
-(`CloudLevels.TestMode`); in test mode MORE LEVELS reads `packs-test.json`
-instead of `packs.json`, a fresh install can pick any level (each ten from 21
-on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
-the developer never sees a live ad. It holds the full 41-80 pack
-(format 3, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
-rooms for testing how a second pack is bought and loaded (Gor, 24 Dec). Both are
-in the paid week, so MORE LEVELS shows BUY; set "earlyAccessDays" to 0 to test
-the free way with ads instead. When the real 81-120 come, give their files other
-names, take the placeholders out and raise the pack's "version".
-Whether these packs are online is `TEST_PACKS_ONLINE` in
-`.github/workflows/publish.yml`. It is `no` since 24 Dec (Gor: no pack is out yet):
-the published `packs-test.json` is then a copy of `packs.json`, and test mode on a
-phone offers only 1-40. Unity still reads this folder, so the test packs work there.
-Set it to `yes` to test buying or loading on a phone.
-`CloudLevelFileTests` checks both lists. To release 41-80 to players, copy
-the pack into `packs.json` and give it its real release day.
+Tapping the start screen's title 7 times switches test mode on (TEST MODE ON
+shows top left) or off (`CloudLevels.TestMode`). Then any level can be picked
+without passing the ones before it or having the stars, and the rewarded ad is
+Google's test unit, so the developer never sees a live ad. Each ten levels from
+21 on still ask for their ad, so the ad can be tested.
+
+The packs are the same ones every player gets: there is no separate test list
+(Gor, 24 Dec). A pack marked `"online": false` in `packs.json` stays in this
+repository: Unity and the tests have it, but phones say "Coming soon"
+(`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
+line out and set its "release" day. 41-80 is offline since 24 Dec.

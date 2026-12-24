@@ -19,7 +19,7 @@
 //   Assets/Resources/Levels, docs/LEVELS.md), played in this order.
 // - Only add levels at the END of a pack, and only add packs at the end:
 //   players' progress is by position. Don't move a pack's release day
-//   once it is out. Before that it can move: phones ask for this list every
+//   once it is out for players. Before that it can move: phones ask for this list every
 //   time the game opens and correct their copy and their notification.
 // - Every release also gives the pack after it a "release" day (Gor, 23 Dec:
 //   a new pack every two weeks); MORE LEVELS shows it.
@@ -27,10 +27,11 @@
 //   "version" so their game fetches it again.
 // - "format" is the world file format the pack needs; older games leave it
 //   alone and say "Update the game".
-// index.json is the list builds from before paid packs read; leave it as it is
-// (41-43 stay in this folder for those builds only).
-// Gor (19 Dec): the game has 1-40 for now; 41-80 comes later, maybe after
-// release. Give it its levels and a "release" day when it is ready.
+// - "online": false keeps a pack off the server (tools/publish_levels.py):
+//   Unity and the tests have it, phones say "Coming soon". Gor (24 Dec)
+//   decides when a pack goes online; take the line out then, and set its
+//   "release" day. BEFORE THE PUBLIC RELEASE ask for the real days.
+// This is the only list, for test mode and Unity too (Gor, 24 Dec).
 // CloudLevelFileTests checks every file here like the shipped levels.
 {
   "format": 1,
@@ -38,11 +39,54 @@
   "packs": [
     {
       "id": "pack-41-80",
-      "version": 1,
-      "format": 1,
+      "online": false,
+      "version": 5,
+      "format": 5,
       "size": 40,
+      "release": "2026-12-24",
       "product": "pack_41_80",
-      "levels": []
+      "levels": [
+        "41-footsteps",
+        "42-side-pockets",
+        "43-two-of-them",
+        "44-the-guard",
+        "45-night-shift",
+        "46-city-blocks",
+        "47-take-the-key",
+        "48-behind-its-back",
+        "49-long-tunnels",
+        "50-it-hears-you",
+        "51-call-and-go",
+        "52-let-it-pass",
+        "53-walls-have-ears",
+        "54-both-sides",
+        "55-two-doorways",
+        "56-lure-it-out",
+        "57-no-time-to-hide",
+        "58-the-office",
+        "59-rings",
+        "60-it-guesses",
+        "61-point-it-wrong",
+        "62-change-sides",
+        "63-same-spot",
+        "64-zigzag",
+        "65-round-the-pillars",
+        "66-in-the-pen",
+        "67-two-minds",
+        "68-hurry",
+        "69-the-burrow",
+        "70-dont-stay",
+        "71-listen-then-run",
+        "72-the-wrong-door",
+        "73-one-by-one",
+        "74-grab-it",
+        "75-the-clockface",
+        "76-nine-rooms",
+        "77-both-at-once",
+        "78-double-time",
+        "79-short-cuts",
+        "80-everything"
+      ]
     },
     {
       "id": "pack-81-120",

@@ -6,7 +6,7 @@ using System.Text;
 namespace EchoLocation.Core
 {
     // One downloadable pack of levels, as listed in the cloud index
-    // (cloud/levels/index.json in the repo). Its levels come after the
+    // (cloud/levels/packs.json in the repo). Its levels come after the
     // shipped ones and after every pack before it, in this order.
     public sealed class CloudPack
     {
