@@ -71,6 +71,7 @@ namespace EchoLocation.Core
     {
         Patrol, // walks its stops, footsteps on a beat
         Noise,  // waits, then heads to wherever the player last sent a wave
+        Predictor, // like Noise, but heads to where the player's last two waves lead
     }
 
     // Always deadly to touch, whatever redKills says.
@@ -79,6 +80,8 @@ namespace EchoLocation.Core
         public HunterKind Kind;
         // Patrol: seconds between footsteps.
         public float Every;
+        // Predictor: metres past the last wave it goes, to cut the player off.
+        public float Lead;
     }
 
     // Where a body is on its way between its stops. A struct, so a step can
@@ -155,7 +158,7 @@ namespace EchoLocation.Core
         }
     }
 
-    // Finds a noise hunter's way round walls, objects and shut doors, on a
+    // Finds a listening hunter's way round walls, objects and shut doors, on a
     // grid of positions its body fits in. Built once per hunter; a search
     // (one per wave heard) reuses the same arrays.
     public sealed class NavGrid
@@ -301,18 +304,25 @@ namespace EchoLocation.Core
         }
     }
 
-    // A noise hunter's mind: it stands still until a wave sent by the player
-    // reaches it, walks to where that wave was sent from, and waits there.
-    // A newer wave always wins, so it can be lured away.
+    // The mind of a hunter that listens: it stands still until a wave sent by
+    // the player reaches it, walks to where that wave was sent from, and waits
+    // there. A newer wave always wins, so it can be lured away.
+    // A predictor (Gor, 24 Dec, after Pac-Man's pink ghost) goes on from there,
+    // the way the player's last two waves lead. It knows only the waves, so
+    // walking in silence hides the way, and two waves can send it wrong.
     public sealed class NoiseChase
     {
         // Stuck this long (a door shut in its face): give up and wait.
         private const float GiveUpSeconds = 1f;
+        // Two waves closer together than this show no direction.
+        public const float SameSpot = 0.3f;
 
         private readonly LevelHunter _hunter;
         private readonly NavGrid _nav;
-        private readonly float _radius;
-        private readonly List<(float inSeconds, Vec2 where)> _coming = new List<(float, Vec2)>();
+        private readonly float _radius, _playerRadius;
+        // Step: from the wave sent before this one (zero for the first).
+        private readonly List<(float inSeconds, Vec2 where, Vec2 step)> _coming = new List<(float, Vec2, Vec2)>();
+        private Vec2? _lastSent;
         private readonly List<Vec2> _path = new List<Vec2>();
         private int _next;
         private float _stuck;
@@ -321,18 +331,35 @@ namespace EchoLocation.Core
         public bool Moving => _next < _path.Count;
         // Waves heard so far.
         public int Heard { get; private set; }
+        // Where the last wave heard sent it.
+        public Vec2 Target { get; private set; }
 
-        public NoiseChase(LevelHunter hunter, LevelData level)
+        public NoiseChase(LevelHunter hunter, LevelData level, float playerRadius = 0.15f)
         {
+            _playerRadius = playerRadius;
             _hunter = hunter;
             _radius = hunter.Radius;
             _nav = new NavGrid(level, _radius);
-            Position = hunter.Stops[0];
+            Position = Target = hunter.Stops[0];
         }
 
         // A wave was sent at `where`; it takes a moment to get here.
-        public void Hear(Vec2 where, float waveSpeed) =>
-            _coming.Add((Vec2.Distance(where, Position) / Math.Max(0.01f, waveSpeed), where));
+        public void Hear(Vec2 where, float waveSpeed)
+        {
+            var step = _lastSent is Vec2 last ? where - last : Vec2.Zero;
+            _lastSent = where;
+            _coming.Add((Vec2.Distance(where, Position) / Math.Max(0.01f, waveSpeed), where, step));
+        }
+
+        // A predictor's guess: where the player would be after walking Lead
+        // metres on the same way. Moved like the player, so it slides along
+        // walls and never lands behind one.
+        private Vec2 Aim(Vec2 where, Vec2 step, IReadOnlyList<Segment> segments, int ownFirst, int ownCount)
+        {
+            float length = step.Length;
+            if (_hunter.Kind != HunterKind.Predictor || length < SameSpot) return where;
+            return PlayerMotion.Move(where, step * (_hunter.Lead / length), segments, _playerRadius, out _, ownFirst, ownCount);
+        }
 
         // ownFirst/ownCount: the hunter's own edges in segments, which must
         // not stop it.
@@ -340,12 +367,14 @@ namespace EchoLocation.Core
         {
             for (int i = 0; i < _coming.Count; i++)
             {
-                var wave = (_coming[i].inSeconds - dt, _coming[i].where);
+                var wave = _coming[i];
+                wave.inSeconds -= dt;
                 _coming[i] = wave;
-                if (wave.Item1 > 0f) continue;
+                if (wave.inSeconds > 0f) continue;
                 _coming.RemoveAt(i--);
                 Heard++;
-                _nav.FindPath(Position, wave.where, doorOpen, _path);
+                Target = Aim(wave.where, wave.step, segments, ownFirst, ownCount);
+                _nav.FindPath(Position, Target, doorOpen, _path);
                 _next = 0;
                 _stuck = 0f;
             }

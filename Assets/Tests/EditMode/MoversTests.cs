@@ -7,7 +7,7 @@ using EchoLocation.Core;
 namespace EchoLocation.Tests
 {
     // Sliding walls and hunters (Gor, 22 Dec): their world file format, the
-    // way they walk, and the four test levels in Editor/Resources.
+    // way they walk, and the five test levels in Editor/Resources.
     public class MoversTests
     {
         private const string Head = "\"spawn\": [-3, 0], \"exit\": [3, 0], \"room\": [[-4,-2],[4,-2],[4,2],[-4,2]], ";
@@ -206,6 +206,95 @@ namespace EchoLocation.Tests
             Assert.Less(Vec2.Distance(chase.Position, new Vec2(-2, 0)), 0.2f);
         }
 
+        private const string Predictor = "\"hunters\": [{ \"kind\": \"predictor\", \"at\": [3,-1.5], \"speed\": 1.5 }]";
+
+        // Sends the waves, lets the hunter hear them, and says where it goes.
+        private static Vec2 TargetAfter(LevelData level, params Vec2[] waves)
+        {
+            var chase = new NoiseChase(level.Hunters[0], level);
+            foreach (var w in waves)
+            {
+                chase.Hear(w, 5f);
+                Run(level, chase, 1.5f);
+            }
+            Assert.AreEqual(waves.Length, chase.Heard);
+            return chase.Target;
+        }
+
+        private static void AssertAt(Vec2 expected, Vec2 actual, float within = 0.05f) =>
+            Assert.Less(Vec2.Distance(expected, actual), within, $"{actual.X}, {actual.Y}");
+
+        [Test]
+        public void Predictor_NeedsFormat4_AndHasItsOwnShape()
+        {
+            StringAssert.Contains("\"format\": 4", Assert.Throws<LevelFormatException>(() => Parse(Predictor, format: 3)).Message);
+            var hunter = Parse(Predictor, format: 4).Hunters[0];
+            Assert.AreEqual(HunterKind.Predictor, hunter.Kind);
+            Assert.AreEqual(2.5f, hunter.Lead);
+            Assert.AreEqual(3, hunter.Shape.Length, "a triangle: the listener is a circle");
+            Assert.Throws<LevelFormatException>(() => Parse("\"hunters\": [{ \"kind\": \"predictor\", \"at\": [2,0], \"lead\": 0 }]", format: 4));
+            Assert.Throws<LevelFormatException>(() => Parse("\"hunters\": [{ \"kind\": \"predictor\", \"at\": [2,0], \"path\": [[1,0]] }]", format: 4));
+        }
+
+        [Test]
+        public void Predictor_GoesAheadOfTheLastTwoWaves()
+        {
+            var level = Parse(Predictor, format: 4);
+            AssertAt(new Vec2(1.5f, 0), TargetAfter(level, new Vec2(-2, 0), new Vec2(-1, 0)));
+            // Only the last two count, however far apart they were.
+            AssertAt(new Vec2(-2.5f, 1), TargetAfter(level, new Vec2(-2, 1), new Vec2(3, 1), new Vec2(0, 1)));
+        }
+
+        [Test]
+        public void Predictor_WithNoDirection_GoesToTheWave()
+        {
+            var level = Parse(Predictor, format: 4);
+            AssertAt(new Vec2(-1, 0), TargetAfter(level, new Vec2(-1, 0)));
+            AssertAt(new Vec2(-1, 0), TargetAfter(level, new Vec2(-1.1f, 0), new Vec2(-1, 0)));
+        }
+
+        [Test]
+        public void Predictor_NeverAimsBehindAWall()
+        {
+            var level = Parse("\"objects\": [{ \"kind\": \"wall\", \"at\": [0,0], \"size\": [0.2,3] }], " + Predictor, format: 4);
+            var target = TargetAfter(level, new Vec2(-2, 0), new Vec2(-1, 0));
+            AssertAt(new Vec2(-0.25f, 0), target);
+        }
+
+        // Test level 5: the player walks `way` at 2.2 m/s and sends a wave at
+        // each of the first `waves` points. How close did the hunter come?
+        private static float ClosestCall(Vec2[] way, int waves)
+        {
+            string path = new List<string>(TestLevels()).Find(p => p.Contains("test-moving-5"));
+            var level = LevelParser.Parse(File.ReadAllText(path), "test-moving-5");
+            var chase = new NoiseChase(level.Hunters[0], level);
+            var player = way[0];
+            float closest = float.MaxValue;
+            chase.Hear(player, 5f);
+            for (int next = 1; next < way.Length;)
+            {
+                var left = way[next] - player;
+                bool there = left.Length <= 2.2f * Dt;
+                player = there ? way[next] : player + left * (2.2f * Dt / left.Length);
+                Run(level, chase, Dt * 0.5f);
+                closest = Math.Min(closest, Vec2.Distance(player, chase.Position));
+                if (!there) continue;
+                if (next < waves) chase.Hear(player, 5f);
+                next++;
+            }
+            Assert.IsTrue(level.Exit.Contains(player));
+            return closest;
+        }
+
+        [Test]
+        public void PredictorTestLevel_PunishesWavesOnTheWay_AndRewardsTheTrick()
+        {
+            var honest = new[] { new Vec2(-5, -1), new Vec2(-4, -2.6f), new Vec2(-2, -2.6f), new Vec2(0, -2.6f), new Vec2(3.6f, -2.6f), new Vec2(5.2f, 0) };
+            Assert.Less(ClosestCall(honest, 4), 0.3f, "waves down the hall: it is there first");
+            var trick = new[] { new Vec2(-5, 0.5f), new Vec2(-4, 2), new Vec2(-4, -2.6f), new Vec2(3.6f, -2.6f), new Vec2(5.2f, 0) };
+            Assert.Greater(ClosestCall(trick, 2), 0.8f, "two waves up, then down in silence");
+        }
+
         [Test]
         public void TestLevels_AreAllPlayable()
         {
@@ -218,7 +307,7 @@ namespace EchoLocation.Tests
                 Assert.IsEmpty(LevelCheck.Problems(level, 0.3f), id);
                 Assert.Greater(level.Movers.Count + level.Hunters.Count, 0, id);
             }
-            Assert.AreEqual(4, count);
+            Assert.AreEqual(5, count);
         }
     }
 }

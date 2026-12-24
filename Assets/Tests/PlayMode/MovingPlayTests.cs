@@ -8,7 +8,7 @@ using EchoLocation.Game;
 namespace EchoLocation.Tests
 {
     // Sliding walls and hunters (Gor, 22 Dec) in the real game scene, on
-    // the four test levels in Editor/Resources.
+    // the test levels in Editor/Resources.
     public class MovingPlayTests
     {
         private PlayerController _player;
@@ -268,6 +268,29 @@ namespace EchoLocation.Tests
             float until = Time.time + 6f;
             while (Time.time < until && _boot.Level.HunterChasing(0)) yield return null;
             Assert.Less(Vec2.Distance(spot.ToCore(), _boot.Level.HunterPosition(0)), 0.4f);
+            Assert.IsFalse(_boot.Level.Dead);
+        }
+
+        [UnityTest]
+        public IEnumerator Predictor_GoesAheadOfThePlayer_AndShowsAsATriangle()
+        {
+            yield return Load("test-moving-5-predictor");
+            Assert.AreEqual(3, _boot.Level.Level.Hunters[0].Shape.Length);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-4.8f, 2.6f));
+            yield return null;
+            yield return SendWave();
+            // The next wave is allowed once this one has died away.
+            yield return new WaitForSeconds(_room.tuning.lifeSeconds + _room.tuning.voiceCooldown + 0.1f);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-3.8f, 2.6f));
+            yield return null;
+            yield return SendWave();
+            Assert.AreEqual(2, _boot.Level.WavesUsed);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-5.2f, -3f));
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(_boot.Level.HunterChasing(0));
+            float until = Time.time + 6f;
+            while (Time.time < until && _boot.Level.HunterChasing(0)) yield return null;
+            Assert.Less(Vec2.Distance(new Vec2(-1.3f, 2.6f), _boot.Level.HunterPosition(0)), 0.4f, "2.5 m past the second wave");
             Assert.IsFalse(_boot.Level.Dead);
         }
     }

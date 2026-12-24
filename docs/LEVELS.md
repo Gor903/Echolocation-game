@@ -204,14 +204,19 @@ stays where the hunter was when the wave was sent, and fades like a wall's.
   // Waits, breathing every 3 s. Growls when a wave of the player's reaches
   // it, walks (round walls and shut doors) to where that wave was sent
   // from, and waits there. The newest wave wins, so it can be lured.
-  { "kind": "noise", "at": [4, 2.4], "speed": 1.5 }
+  { "kind": "noise", "at": [4, 2.4], "speed": 1.5 },
+  // Needs "format": 4. Listens like "noise", but goes "lead" metres (default
+  // 2.5) past the last wave, the way the last two waves lead, sliding along
+  // walls as the player would. After one wave, or two from the same spot, it
+  // goes to the wave itself. A triangle, so it can be told from the others.
+  { "kind": "predictor", "at": [3.4, 0], "speed": 1.5, "lead": 2.5 }
 ]
 ```
 
 `LevelCheck` refuses a mover or patrol whose way crosses a wall or object, a
 mover that blocks the exit at every stop, and a hunter within 1 m of the
 spawn. Level 30 has the first sliding wall, 31-40 are about them, and 40 has the
-first hunter. The four moving test levels are in
+first hunter. The five moving test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
