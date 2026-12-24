@@ -361,8 +361,11 @@ phone before players get it (Gor, 20 Dec). Tapping the start screen's title
 (`CloudLevels.TestMode`); in test mode MORE LEVELS reads `packs-test.json`
 instead of `packs.json`, a fresh install can pick any level (each ten from 21
 on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
-the developer never sees a live ad. It holds the full 41-80 pack (format 2,
-bosses at 50, 60, 70, 80) with release 2026-12-12, so it downloads free and opens
-ten levels per ad; set "release" to today to test the $2.99 purchase instead.
+the developer never sees a live ad. It holds the full 41-80 pack
+(format 2, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
+rooms for testing how a second pack is bought and loaded (Gor, 24 Dec). Both are
+in the paid week, so MORE LEVELS shows BUY; set "earlyAccessDays" to 0 to test
+the free way with ads instead. When the real 81-120 come, give their files other
+names, take the placeholders out and raise the pack's "version".
 `CloudLevelFileTests` checks both lists. To release 41-80 to players, copy
 the pack into `packs.json` and give it its real release day.
