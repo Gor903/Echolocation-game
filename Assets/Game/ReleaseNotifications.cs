@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using EchoLocation.Core;
 
@@ -7,11 +8,21 @@ namespace EchoLocation.Game
     // Messages 14, 7, 3 and 1 days before the next levels come out, and on the
     // day: "Levels 41-80 are out!" (Gor, 24 Dec; on by default). The phone
     // shows them by itself, without a server: the game plans them from the pack
-    // list and plans them again whenever the list changes. iPhones and Android 13+ first
-    // ask the player, once, when MORE LEVELS first shows a release day.
+    // list and plans them again whenever the list changes. "Come back"
+    // messages too (Gor, 24 Dec): 3, 7 and 14 days after the player last
+    // played; leaving the game plans them again. iPhones and Android 13+ first
+    // ask the player, once, when MORE LEVELS first shows a release
+    // day, or on the start menu after five levels.
     public static class ReleaseNotifications
     {
         private const string OnKey = "releaseNotifications";
+        private const int AskAfterLevels = 5;
+        private const int ComeBackHour = 18;
+        private const int FirstComeBackId = 10;
+        private static readonly (int Days, StringKey Text)[] ComeBack =
+        {
+            (3, StringKey.ComeBackLevelWaits), (7, StringKey.ComeBackQuiet), (14, StringKey.ComeBackLightUp),
+        };
 
         private static INotificationService _service;
 
@@ -48,14 +59,22 @@ namespace EchoLocation.Game
         public static string Label =>
             $"{Strings.Get(StringKey.Notifications)}: {Strings.Get(ShownOn ? StringKey.SwitchOn : StringKey.SwitchOff)}";
 
-        // Plans the messages for the next release day, in place of the ones planned before.
+        // Plans every message, in place of the ones planned before.
         public static void Sync()
         {
             Service.CancelAll();
-            var next = On ? PackAccess.NextRelease(CloudLevels.Remote, CloudLevels.ServerNowUtc) : null;
+            if (!On) return;
+            var taken = new HashSet<DateTime>();
+            PlanRelease(taken);
+            PlanComeBack(taken);
+        }
+
+        private static void PlanRelease(HashSet<DateTime> taken)
+        {
+            var next = PackAccess.NextRelease(CloudLevels.Remote, CloudLevels.ServerNowUtc);
             if (next == null) return;
             var release = next.Release.Value;
-            string range = PackAccess.RangeLabelAt(LevelSession.ShippedOrder.Count, new System.Collections.Generic.List<CloudPack>(CloudLevels.Remote), next.Id);
+            string range = PackAccess.RangeLabelAt(LevelSession.ShippedOrder.Count, new List<CloudPack>(CloudLevels.Remote), next.Id);
             var day = PackAccess.NotifyAt(release, TimeZoneInfo.Local.GetUtcOffset(release));
             for (int i = 0; i < PackAccess.MessageDays.Length; i++)
             {
@@ -67,7 +86,27 @@ namespace EchoLocation.Game
                     : days == 1 ? Strings.Format(StringKey.LevelsOutTomorrow, range)
                     : Strings.Format(StringKey.LevelsOutInDays, range, days);
                 Service.Schedule(i + 1, when, Strings.Get(StringKey.Title), text);
+                taken.Add(when.Date);
             }
+        }
+
+        // Not on a day that already has a message, and not for someone with no level left to play.
+        private static void PlanComeBack(HashSet<DateTime> taken)
+        {
+            int passed = LevelSession.PassedInARow();
+            if (passed >= LevelSession.Count) return;
+            for (int i = 0; i < ComeBack.Length; i++)
+            {
+                var day = DateTime.Now.Date.AddDays(ComeBack[i].Days);
+                if (taken.Contains(day)) continue;
+                Service.Schedule(FirstComeBackId + i, day.AddHours(ComeBackHour), Strings.Get(StringKey.Title), Strings.Format(ComeBack[i].Text, passed + 1));
+            }
+        }
+
+        // The start menu: someone who has played a little may like a reminder.
+        public static void AskAfterPlaying()
+        {
+            if (On && Service.Permission == NotificationPermission.NotAsked && LevelSession.PassedInARow() >= AskAfterLevels) Service.Ask(Sync);
         }
 
         // The phone's own question, the first time a release day is on screen.

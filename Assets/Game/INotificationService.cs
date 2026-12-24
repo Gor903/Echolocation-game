@@ -12,7 +12,7 @@ namespace EchoLocation.Game
         // Shows the phone's question; `done` runs after the answer.
         void Ask(Action done);
 
-        // Plans one more message; ids are 1 to PackAccess.MessageDays.Length. `when` is the phone's local time.
+        // Plans one more message, with an id of its own. `when` is the phone's local time.
         void Schedule(int id, DateTime when, string title, string text);
 
         // Takes back every planned message.

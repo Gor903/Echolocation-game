@@ -53,6 +53,7 @@ namespace EchoLocation.Game
             }
             screen.Layout();
             if (screen.startButton != null) OfflineReminder.On(go, canvas, screen.startButton);
+            ReleaseNotifications.AskAfterPlaying();
             return screen;
         }
 
