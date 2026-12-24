@@ -119,7 +119,8 @@ namespace EchoLocation.Core
         // "arc") and boss wave limits ("waveLimit"). A file that uses them
         // must say "format": 2, so older games skip it ("Update the game").
         // 3 (22 Dec): things that move ("movers", "hunters").
-        public const int FormatVersion = 3;
+        // 4 (24 Dec): the "predictor" hunter.
+        public const int FormatVersion = 4;
         // The format the file declared (1 when it says nothing).
         public int Format = 1;
 
@@ -225,6 +226,8 @@ namespace EchoLocation.Core
                 throw new LevelFormatException($"{id}: round or many-sided shapes and waveLimit need \"format\": 2 at the top of the file");
             if (level.Format < 3 && (level.Movers.Count > 0 || level.Hunters.Count > 0))
                 throw new LevelFormatException($"{id}: movers and hunters need \"format\": 3 at the top of the file");
+            if (level.Format < 4 && level.Hunters.Exists(h => h.Kind == HunterKind.Predictor))
+                throw new LevelFormatException($"{id}: a predictor needs \"format\": 4 at the top of the file");
             if (obj.TryGetValue("redKills", out var redKills) && redKills != null)
             {
                 if (!(redKills is bool b)) throw new LevelFormatException($"{id}: redKills must be true or false");
@@ -573,9 +576,10 @@ namespace EchoLocation.Core
             }
         }
 
-        // "hunters": "kind" "patrol" (walks its "path") or "noise" (goes to
-        // where the player last sent a wave). A 0.25 m circle unless the
-        // file gives a shape.
+        // "hunters": "kind" "patrol" (walks its "path"), "noise" (goes to
+        // where the player last sent a wave) or "predictor" (goes "lead"
+        // metres past it, the way the last two waves lead). A 0.25 m circle,
+        // a predictor a triangle, unless the file gives a shape.
         private static void ParseHunters(Dictionary<string, object> obj, LevelData level, string id)
         {
             var hunters = OptionalList(obj, "hunters", id);
@@ -584,20 +588,34 @@ namespace EchoLocation.Core
                 string where = $"{id}: hunter {i + 1}";
                 var h = hunters[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
                 string kindName = Text(h, "kind", where) ?? "patrol";
-                bool noise = kindName.Equals("noise", StringComparison.OrdinalIgnoreCase);
-                if (!noise && !kindName.Equals("patrol", StringComparison.OrdinalIgnoreCase))
-                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use patrol or noise)");
+                bool predictor = kindName.Equals("predictor", StringComparison.OrdinalIgnoreCase);
+                bool listens = predictor || kindName.Equals("noise", StringComparison.OrdinalIgnoreCase);
+                if (!listens && !kindName.Equals("patrol", StringComparison.OrdinalIgnoreCase))
+                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use patrol, noise or predictor)");
                 var hunter = new LevelHunter
                 {
-                    Kind = noise ? HunterKind.Noise : HunterKind.Patrol,
+                    Kind = predictor ? HunterKind.Predictor : listens ? HunterKind.Noise : HunterKind.Patrol,
                     Every = Number(h, "every", where, required: false, fallback: 0.8f),
+                    Lead = Number(h, "lead", where, required: false, fallback: 2.5f),
                 };
+                if (hunter.Lead < 0.5f || hunter.Lead > 6f) throw new LevelFormatException($"{where}: lead must be from 0.5 to 6 metres");
                 if (hunter.Every < 0.3f) throw new LevelFormatException($"{where}: every must be 0.3 seconds or more");
                 if (!h.ContainsKey("size") && !h.ContainsKey("circle") && !h.ContainsKey("sides"))
-                    h = new Dictionary<string, object>(h) { ["circle"] = 0.25 };
-                ParseBody(h, hunter, LevelObjectKind.Wall, noise ? 1.5f : 1.2f, where);
-                if (noise && hunter.Stops.Length > 1) throw new LevelFormatException($"{where}: a noise hunter has no \"path\"; it goes where the waves are");
-                if (!noise && hunter.Stops.Length < 2) throw new LevelFormatException($"{where}: \"path\" must list at least one [x, y] to walk to");
+                {
+                    h = new Dictionary<string, object>(h);
+                    if (predictor)
+                    {
+                        h["sides"] = 3.0;
+                        h["radius"] = 0.32;
+                    }
+                    else
+                    {
+                        h["circle"] = 0.25;
+                    }
+                }
+                ParseBody(h, hunter, LevelObjectKind.Wall, listens ? 1.5f : 1.2f, where);
+                if (listens && hunter.Stops.Length > 1) throw new LevelFormatException($"{where}: a {kindName} hunter has no \"path\"; it goes where the waves are");
+                if (!listens && hunter.Stops.Length < 2) throw new LevelFormatException($"{where}: \"path\" must list at least one [x, y] to walk to");
                 level.Hunters.Add(hunter);
             }
         }

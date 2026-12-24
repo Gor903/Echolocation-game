@@ -442,7 +442,7 @@ namespace EchoLocation.Game
         // A sliding wall held up by the player this long turns back, so it
         // can never shut them in for good.
         private const float PinnedSeconds = 0.5f;
-        // A noise hunter at rest breathes this often, so it can be found.
+        // A listening hunter at rest breathes this often, so it can be found.
         private const float BreathSeconds = 3f;
         private const float ChaseStepSeconds = 0.45f;
         // A sliding wall scrapes (a red block buzzes) this often, and a small
@@ -458,7 +458,7 @@ namespace EchoLocation.Game
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
-        // Per hunter: its mind (noise hunters only; null for a patrol).
+        // Per hunter: its mind (null for a patrol).
         private NoiseChase[] _chases = System.Array.Empty<NoiseChase>();
         private SoundSourceMarker[] _bodySounds;
         private float[] _nextSound;
@@ -487,8 +487,8 @@ namespace EchoLocation.Game
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
                 // Neighbours take turns instead of sounding at once.
                 _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
-                if (b >= movers && _level.Hunters[b - movers].Kind == HunterKind.Noise)
-                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level);
+                if (b >= movers && _level.Hunters[b - movers].Kind != HunterKind.Patrol)
+                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level, _tuning.playerRadius);
             }
             if (_player != null) _player.MoveWorld = StepMoving;
         }
