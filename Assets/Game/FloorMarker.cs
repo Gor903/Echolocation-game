@@ -83,7 +83,7 @@ namespace EchoLocation.Game
         }
 
         public static FloorMarker Create(string name, Transform parent, Vec2 center, float size, Color colour,
-            bool diamond, float chimePitch, TuningAsset tuning, RoomBuilder room)
+            bool diamond, float chimePitch, TuningAsset tuning, RoomBuilder room, Sprite icon = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -96,7 +96,7 @@ namespace EchoLocation.Game
             marker._room = room;
 
             marker._glow = MakeSprite(go.transform, "Glow", ProceduralSprites.SquareGlow(), size * 1.8f, 4);
-            marker._frame = MakeSprite(go.transform, "Frame", ProceduralSprites.SquareFrame(), size, 5);
+            marker._frame = MakeSprite(go.transform, "Frame", icon != null ? icon : ProceduralSprites.SquareFrame(), size, 5);
 
             marker._chime = go.AddComponent<AudioSource>();
             marker._chime.playOnAwake = false;

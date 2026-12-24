@@ -1,0 +1,30 @@
+// Moving test 8: decoy bells (Gor, 24 Dec). A listener stands in front of the
+// exit. Touch the bell in the top hall, go back and take the bottom hall in
+// silence: it rings after 3 seconds and the listener goes to it. The other
+// bell, in the bottom hall, is a mistake: a sleeper lies beside it.
+{
+  "format": 6,
+  "name": "Decoy bell",
+  "hint": "Touch the top bell, then go the other way",
+
+  "room": [[-6, -3.5], [6, -3.5], [6, 3.5], [-6, 3.5]],
+
+  "spawn": [-5.2, 0],
+  "exit": { "at": [5.3, 0], "size": 0.8 },
+
+  "objects": [
+    { "kind": "wall", "at": [0, 0.3], "size": [5.4, 2.8] }
+  ],
+
+  "hunters": [
+    { "kind": "noise", "at": [4.7, 0], "speed": 1.5 },
+    { "kind": "sleeper", "at": [0.4, -3.0] }
+  ],
+
+  "bells": [
+    { "at": [0, 2.6], "seconds": 3 },
+    { "at": [-1.9, -2.9], "seconds": 3 }
+  ],
+
+  "stars": { "three": 4, "two": 7 }
+}

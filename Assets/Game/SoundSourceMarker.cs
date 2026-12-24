@@ -29,6 +29,8 @@ namespace EchoLocation.Game
         public int Plays { get; private set; }
         // Times the light flashed: the wave reached the player in sight.
         public int Flashes { get; private set; }
+        // How bright that light is now, 1 to 0.
+        public float Light => Mathf.Exp(-(Time.time - _flashAt) * 2.5f);
 
         public static Color ColourOf(SourceSound sound)
         {
@@ -39,6 +41,7 @@ namespace EchoLocation.Game
                 case SourceSound.Scrape: return SurfaceMemoryGpu.SlidingWallColor;
                 case SourceSound.Buzz: // a moving red block
                 case SourceSound.Step:
+                case SourceSound.Snore:
                 case SourceSound.Growl: return new Color(0.95f, 0.15f, 0.12f, 1f); // a hunter: red
                 case SourceSound.Hum: return new Color(0.7f, 0.55f, 1f, 1f);
                 default: return new Color(0.45f, 0.8f, 1f, 1f); // drip
@@ -175,7 +178,7 @@ namespace EchoLocation.Game
 
         private void Apply()
         {
-            float f = Mathf.Exp(-(Time.time - _flashAt) * 2.5f);
+            float f = Light;
             var c = _colour;
             _dot.color = new Color(c.r, c.g, c.b, 0.95f * f);
             _glow.color = new Color(c.r, c.g, c.b, 0.5f * f);
@@ -185,7 +188,7 @@ namespace EchoLocation.Game
     // The sounds, synthesized once (no audio files).
     public static class SourceClips
     {
-        private static readonly AudioClip[] Clips = new AudioClip[10];
+        private static readonly AudioClip[] Clips = new AudioClip[System.Enum.GetValues(typeof(SourceSound)).Length];
 
         public static AudioClip Get(SourceSound sound)
         {
@@ -197,7 +200,7 @@ namespace EchoLocation.Game
         private static AudioClip Build(SourceSound sound)
         {
             const int rate = 44100;
-            float seconds = sound == SourceSound.Throb ? 0.35f : sound == SourceSound.Strike ? 0.8f : sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Scrape ? 0.45f : sound == SourceSound.Buzz ? 0.4f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
+            float seconds = sound == SourceSound.Snore ? 1.6f : sound == SourceSound.Throb ? 0.35f : sound == SourceSound.Strike ? 0.8f : sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Scrape ? 0.45f : sound == SourceSound.Buzz ? 0.4f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
             int n = (int)(rate * seconds);
             var data = new float[n];
             var rng = new System.Random(11);
@@ -270,6 +273,16 @@ namespace EchoLocation.Game
                         float env = Mathf.Clamp01(t * 300f) * Mathf.Exp(-t * 4f) * Mathf.Clamp01((seconds - t) * 20f);
                         v = env * (0.45f * Mathf.Sign(Mathf.Sin(phase)) + 0.3f * Mathf.Sin(3f * phase)
                                  + 0.5f * (float)(rng.NextDouble() * 2 - 1) * Mathf.Exp(-t * 8f));
+                        break;
+                    }
+                    case SourceSound.Snore: // a sleeper's breath: a rattling breath in, a softer one out
+                    {
+                        bool breathIn = t < 0.75f;
+                        float part = breathIn ? t / 0.75f : (t - 0.75f) / (seconds - 0.75f);
+                        phase = Mathf.Lerp(phase, (float)(rng.NextDouble() * 2 - 1), breathIn ? 0.12f : 0.06f); // low-passed noise
+                        float env = Mathf.Sin(Mathf.PI * part);
+                        float rattle = breathIn ? 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 27f * t) : 1f;
+                        v = env * rattle * (breathIn ? 1.6f * phase + 0.25f * Mathf.Sin(2f * Mathf.PI * 95f * t) : 1.5f * phase);
                         break;
                     }
                     default: // drip: a short rising "plip"

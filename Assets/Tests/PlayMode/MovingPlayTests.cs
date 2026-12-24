@@ -294,6 +294,58 @@ namespace EchoLocation.Tests
         }
 
         [UnityTest]
+        public IEnumerator Sleeper_ThreeWavesClose_WakeIt_AndItCatchesThePlayer()
+        {
+            yield return Load("test-moving-7-sleeper");
+            var view = GameObject.Find("Sleeper_1").GetComponent<SleeperView>();
+            var start = _boot.Level.HunterPosition(0);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-1.2f, -1.2f));
+            float brightest = 0f;
+            for (int i = 1; i <= 3; i++)
+            {
+                Assert.IsFalse(_boot.Level.Sleeper(0).Awake);
+                yield return SendWave();
+                float next = Time.time + 1.75f; // the voice needs a moment between waves
+                while (Time.time < next && !_boot.Level.Dead)
+                {
+                    brightest = Mathf.Max(brightest, view.Shown);
+                    yield return null;
+                }
+                Assert.AreEqual(i, _boot.Level.Sleeper(0).Heard);
+                Assert.AreEqual(i, view.Lit, "one mark for each");
+                if (i < 3) Assert.Less(Vec2.Distance(start, _boot.Level.HunterPosition(0)), 1e-3f, "asleep");
+            }
+            Assert.Greater(brightest, 0.5f, "its ring and marks show when it stirs");
+            float until = Time.time + 4f;
+            while (Time.time < until && !_boot.Level.Dead) yield return null;
+            Assert.AreEqual(LevelRunner.LossReason.Caught, _boot.Level.Loss);
+        }
+
+        [UnityTest]
+        public IEnumerator DecoyBell_CountsDown_AndCallsTheListener()
+        {
+            yield return Load("test-moving-8-decoy-bell");
+            var view = GameObject.Find("DecoyBell_1").GetComponent<DecoyBellView>();
+            Assert.AreEqual(0, view.Count);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-0.3f, 2.6f));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(3, view.Count);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-5.2f, 0f));
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(1, view.Count);
+            Assert.IsFalse(_boot.Level.HunterChasing(0));
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(1, _boot.Level.Bell(0).Rings);
+            Assert.AreEqual(1, GameObject.Find("Ring_1").GetComponent<ExitWaves>().Waves);
+            Assert.IsTrue(_boot.Level.HunterChasing(0));
+            float until = Time.time + 8f;
+            while (Time.time < until && _boot.Level.HunterChasing(0)) yield return null;
+            Assert.Less(Vec2.Distance(new Vec2(0f, 2.6f), _boot.Level.HunterPosition(0)), 0.4f);
+            Assert.AreEqual(0, _boot.Level.WavesUsed, "the bell is free");
+            Assert.IsFalse(_boot.Level.Sleeper(1).Awake, "too far from this bell");
+        }
+
+        [UnityTest]
         public IEnumerator DeadZone_WarnsThenKills_EvenBehindFurniture()
         {
             yield return Load("test-moving-6-dead-zone");

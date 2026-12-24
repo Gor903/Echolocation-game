@@ -307,7 +307,7 @@ namespace EchoLocation.Tests
                 Assert.IsEmpty(LevelCheck.Problems(level, 0.3f), id);
                 Assert.Greater(level.Movers.Count + level.Hunters.Count + level.Zones.Count, 0, id);
             }
-            Assert.AreEqual(6, count);
+            Assert.AreEqual(8, count);
         }
     }
 }
