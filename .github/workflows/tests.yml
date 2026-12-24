@@ -38,6 +38,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Free disk for the editor image
+        uses: ./.github/actions/free-disk
+
       - uses: actions/cache@v6
         with:
           path: Library

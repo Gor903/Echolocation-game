@@ -36,7 +36,7 @@ __pycache__/
 /Assets/Resources/AdUnitIds.json*
 /Assets/GoogleMobileAds/
 /Assets/GoogleMobileAds.meta
-# Unity IAP writes its Android store choice here on editor load
+# Android's store choice for Unity IAP; written on editor load and before every build (BillingStoreBuildStep)
 /Assets/Resources/BillingMode.json*
 # Written at build time (NotificationsBuildStep) and by the notifications package in the editor
 /ProjectSettings/NotificationsSettings.asset
