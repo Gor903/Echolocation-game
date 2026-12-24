@@ -453,7 +453,7 @@ open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
 
 To try it in Unity: menu EchoLocation > "Skip to level 20", then START; after
 level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
-new player", "No internet", "One week later".
+new player", "Level 40 passed" (then MORE LEVELS), "No internet", "One week later".
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
 Ten levels play without internet, the next ten need it (Gor, 23 Dec;

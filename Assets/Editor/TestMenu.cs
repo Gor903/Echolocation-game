@@ -19,6 +19,7 @@ namespace EchoLocation.EditorTools
         private const string FewStars = "EchoLocation/Skip to level 10 with too few stars";
         private const string Skip20 = "EchoLocation/Skip to level 20";
         private const string Skip40 = "EchoLocation/Skip to level 40";
+        private const string Pass40 = "EchoLocation/Level 40 passed (41-80 not loaded)";
         private const string Skip50 = "EchoLocation/Skip to level 50 (after getting 41-80)";
         private const string NoInternet = "EchoLocation/No internet";
         private const string WeekLater = "EchoLocation/One week later";
@@ -77,7 +78,14 @@ namespace EchoLocation.EditorTools
         [MenuItem(Skip40, false, 24)]
         private static void OnSkip40() => Skip(40);
 
-        [MenuItem(Skip50, false, 25)]
+        [MenuItem(Pass40, false, 25)]
+        private static void OnPass40()
+        {
+            PassLevel40();
+            OpenStartMenu();
+        }
+
+        [MenuItem(Skip50, false, 26)]
         private static void OnSkip50() => Skip(50);
 
         [MenuItem(Skip50, true)]
@@ -87,6 +95,16 @@ namespace EchoLocation.EditorTools
         {
             SkipTo(level, stars);
             OpenStartMenu();
+        }
+
+        // Ready for MORE LEVELS (Gor, 24 Dec): BUY, or GET LEVELS with "One week
+        // later". Forgets 41-80, so they can be loaded again every time.
+        public static void PassLevel40()
+        {
+            CloudLevels.ClearForTests();
+            InstallDates.ClearForTests();
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow);
+            SkipTo(LevelSession.Count + 1);
         }
 
         // START plays this level next: the ones before it are passed, it and
@@ -103,8 +121,8 @@ namespace EchoLocation.EditorTools
                 LevelSession.ClearStars(order[i]);
                 if (i < level - 1) LevelSession.RecordStars(order[i], stars);
             }
-            for (int block = LevelBlocks.FreeBlocks; block <= LevelBlocks.Of(level - 1); block++) LevelUnlocks.Open(block);
-            LevelSession.CurrentIndex = level - 1;
+            for (int block = LevelBlocks.FreeBlocks; block <= LevelBlocks.Of(Math.Max(0, level - 2)); block++) LevelUnlocks.Open(block);
+            LevelSession.CurrentIndex = Math.Min(level, order.Count) - 1;
         }
 
         [MenuItem(NoInternet, false, 41)]
