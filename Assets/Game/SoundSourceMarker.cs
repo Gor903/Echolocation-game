@@ -185,7 +185,7 @@ namespace EchoLocation.Game
     // The sounds, synthesized once (no audio files).
     public static class SourceClips
     {
-        private static readonly AudioClip[] Clips = new AudioClip[8];
+        private static readonly AudioClip[] Clips = new AudioClip[10];
 
         public static AudioClip Get(SourceSound sound)
         {
@@ -197,7 +197,7 @@ namespace EchoLocation.Game
         private static AudioClip Build(SourceSound sound)
         {
             const int rate = 44100;
-            float seconds = sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Scrape ? 0.45f : sound == SourceSound.Buzz ? 0.4f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
+            float seconds = sound == SourceSound.Throb ? 0.35f : sound == SourceSound.Strike ? 0.8f : sound == SourceSound.Bell ? 1.4f : sound == SourceSound.Hum ? 0.9f : sound == SourceSound.Growl ? 1f : sound == SourceSound.Scrape ? 0.45f : sound == SourceSound.Buzz ? 0.4f : sound == SourceSound.Step ? 0.25f : sound == SourceSound.Tick ? 0.08f : 0.35f;
             int n = (int)(rate * seconds);
             var data = new float[n];
             var rng = new System.Random(11);
@@ -254,6 +254,22 @@ namespace EchoLocation.Game
                         phase += 2f * Mathf.PI * (85f - 25f * t / seconds) / rate;
                         float env = Mathf.Sin(Mathf.PI * Mathf.Sqrt(t / seconds)) * (0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 24f * t));
                         v = env * (0.5f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(2f * phase) + 0.3f * Mathf.Sin(5f * phase));
+                        break;
+                    }
+                    case SourceSound.Throb: // a dead zone's warning: one heavy heartbeat
+                    {
+                        phase += 2f * Mathf.PI * (75f + 60f * Mathf.Exp(-t * 25f)) / rate;
+                        float env = Mathf.Clamp01(t * 200f) * Mathf.Exp(-t * 11f) * Mathf.Clamp01((seconds - t) * 30f);
+                        // The overtones carry it on a phone's small speaker.
+                        v = env * (0.7f * Mathf.Sin(phase) + 0.35f * Mathf.Sin(2f * phase) + 0.2f * Mathf.Sin(4f * phase));
+                        break;
+                    }
+                    case SourceSound.Strike: // the dead zone fires: a crash over a falling drone
+                    {
+                        phase += 2f * Mathf.PI * (190f - 120f * t / seconds) / rate;
+                        float env = Mathf.Clamp01(t * 300f) * Mathf.Exp(-t * 4f) * Mathf.Clamp01((seconds - t) * 20f);
+                        v = env * (0.45f * Mathf.Sign(Mathf.Sin(phase)) + 0.3f * Mathf.Sin(3f * phase)
+                                 + 0.5f * (float)(rng.NextDouble() * 2 - 1) * Mathf.Exp(-t * 8f));
                         break;
                     }
                     default: // drip: a short rising "plip"

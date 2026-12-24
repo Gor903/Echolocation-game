@@ -220,6 +220,34 @@ first hunter. The five moving test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
+## Dead zones (format 5)
+
+A stretch of floor, usually a whole room, that strikes (Gor, 24 Dec). A file
+with `zones` must start with `"format": 5`. The moment the player steps in, a
+low hum starts, the zone's edge glows weak red, and three beats follow, each
+louder and sooner than the one before. Then red fills all of it for half a
+second and kills whoever is inside (TOO SLOW). There is nowhere to hide:
+corners and the back of furniture are in the zone too, so the player has to
+know the way out before going in. A warning that has started always ends in a
+strike, even when the player has stepped back out.
+
+```jsonc
+"zones": [
+  // Shape as for doors: "at" + "size", "points", "circle", "sides".
+  // Draw it from wall face to wall face, and leave the doorways out: they
+  // are where the player stands to listen.
+  // "warn": seconds from stepping in to the strike (default 2.1, at least 1).
+  // "rest": seconds after a strike before stepping in starts it again
+  // (default 1).
+  { "at": [-2.35, 0], "size": [2.9, 7], "warn": 2.1, "rest": 1 }
+]
+```
+
+The player walks 2.2 m/s, so 2.1 s is 4.6 m at the very best. `LevelCheck`
+refuses a level where the quickest way through a zone leaves less than 0.4 s
+to spare, and a spawn inside a zone. Test level: EchoLocation > Moving test
+levels > 6 Dead zones.
+
 ## Shipped levels
 
 Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old

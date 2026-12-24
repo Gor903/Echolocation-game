@@ -7,7 +7,7 @@ using EchoLocation.Core;
 namespace EchoLocation.Tests
 {
     // Sliding walls and hunters (Gor, 22 Dec): their world file format, the
-    // way they walk, and the five test levels in Editor/Resources.
+    // way they walk, and the test levels in Editor/Resources.
     public class MoversTests
     {
         private const string Head = "\"spawn\": [-3, 0], \"exit\": [3, 0], \"room\": [[-4,-2],[4,-2],[4,2],[-4,2]], ";
@@ -305,9 +305,9 @@ namespace EchoLocation.Tests
                 string id = Path.GetFileNameWithoutExtension(path);
                 var level = LevelParser.Parse(File.ReadAllText(path), id);
                 Assert.IsEmpty(LevelCheck.Problems(level, 0.3f), id);
-                Assert.Greater(level.Movers.Count + level.Hunters.Count, 0, id);
+                Assert.Greater(level.Movers.Count + level.Hunters.Count + level.Zones.Count, 0, id);
             }
-            Assert.AreEqual(5, count);
+            Assert.AreEqual(6, count);
         }
     }
 }
