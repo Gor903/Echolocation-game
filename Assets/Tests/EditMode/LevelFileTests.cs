@@ -195,6 +195,9 @@ namespace EchoLocation.Tests
         [TestCase(3)]
         [TestCase(4)]
         [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
         public void Chapter_GetsHarder_AndThreeStarsArePossibleButTight(int chapter)
         {
             var order = LevelOrder();

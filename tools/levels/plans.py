@@ -83,14 +83,14 @@ def redden(room, zones):
 
 def js(v): return json.dumps(v, separators=(", ", ": "))
 
-def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False, red_walls=(), movers=(), hunters=(), fmt=1):
+def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, stars=(3, 6), limit=None, plates=(), doors=(), keys=(), red=False, red_walls=(), movers=(), hunters=(), zones=(), fmt=1):
     assert floor.geom_type == "Polygon", f"{fid}: the floor is in {len(floor.geoms)} pieces"
     room = tidy(floor.exterior)
     if red_walls: room = redden(room, red_walls)
     if soft: room = [p + ([soft(i)] if soft(i) else []) for i, p in enumerate(room)]
     objs = [{"kind": "wall", "points": tidy(r), **({"type": soft(j)} if soft and soft(j) else {})} for j, r in enumerate(floor.interiors)]
     objs += list(objects)
-    fmt = max(fmt, 3 if movers or hunters else 2 if limit else 1)
+    fmt = max(fmt, 5 if zones else 4 if any(h["kind"] == "predictor" for h in hunters) else 3 if movers or hunters else 2 if limit else 1)
     L = ["// " + l for l in note.strip().split("\n")] + ["{", f'  "format": {fmt},', f'  "name": {js(name)},', f'  "hint": {js(hint)},']
     if limit: L.append(f'  "waveLimit": {limit},')
     if red: L.append('  "redKills": true,')
@@ -105,6 +105,7 @@ def write(fid, name, hint, note, floor, spawn, exit, objects=(), soft=None, star
     if doors: block("doors", doors)
     if movers: block("movers", movers)
     if hunters: block("hunters", hunters)
+    if zones: block("zones", zones)
     L += [f'  "stars": {{ "three": {stars[0]}, "two": {stars[1]} }}', "}"]
     open(f"{OUT}/{fid}.json", "w").write("\n".join(L) + "\n")
 
@@ -143,3 +144,21 @@ def slide(x, y, w, h, *path, speed=1.0, wait=0.8, red=False):
 def patrol(*path, speed=1.3, every=0.7, loop=True):
     """A hunter that walks from place to place: round and round, or (loop=False) there and back."""
     return {"kind": "patrol", "at": list(path[0]), "path": [list(p) for p in path[1:]], **({"loop": True} if loop else {}), "speed": speed, "every": every}
+
+def plate(i, x, y, s=0, size=0.8): return {"id": i, "at": [x, y], "size": size, **({"seconds": s} if s else {})}
+def key(i, x, y): return {"id": i, "at": [x, y]}
+def post(x, y, r=.35): return {"kind": "pillar", "circle": r, "at": [x, y]}
+def ear(x, y, v=1.4): return {"kind": "noise", "at": [x, y], "speed": v}
+def guess(x, y, v=1.4): return {"kind": "predictor", "at": [x, y], "speed": v}
+def zone(x0, y0, x1, y1, warn=2.1, rest=1): return {"at": [round((x0 + x1) / 2, 2), round((y0 + y1) / 2, 2)], "size": [round(x1 - x0, 2), round(y1 - y0, 2)], "warn": warn, "rest": rest}
+def P(r, a): return (round(r * math.cos(math.radians(a)), 2), round(r * math.sin(math.radians(a)), 2))
+def X(c, r): return (round(-6.6 + 2.2 * c, 2), round(-4.4 + 2.2 * r, 2))
+def path(*cells): return way([X(*c) for c in cells], 1.4)
+def end(c, r, dx, dy):
+    """The wall that closes a tunnel."""
+    x, y = X(c, r); x += .7 * dx; y += .7 * dy
+    return box(x - (.25 if dx else .8), y - (.25 if dy else .8), x + (.25 if dx else .8), y + (.25 if dy else .8))
+def split(f, x=None, y=None, gaps=(), w=1.3):
+    """A straight wall across the floor at x= (or y=) with doorways at the gaps."""
+    f = f.difference(box(x - .1, -9, x + .1, 9) if y is None else box(-9, y - .1, 9, y + .1))
+    return U(f, *[gate(x, g, w=w) if y is None else gate(g, y, 90, w=w) for g in gaps])

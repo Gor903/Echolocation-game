@@ -258,11 +258,11 @@ packs honest (no red before 20, no moving walls before 30, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-50 follow it:
+chapter's new thing. Levels 1-80 follow it:
 `LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
 out the fewest waves each needs (`LevelWaves`) and holds the star limits
 close to it. They were drawn with `tools/levels/chapter1.py` to
-`chapter5.py` (Python + shapely; the drawing kit is `plans.py`), which
+`chapter8.py` (Python + shapely; the drawing kit is `plans.py`), which
 cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
 
@@ -316,8 +316,8 @@ next door): it can shut behind the player.
 | 39 | `39-orchestra` | The pistons |
 | 40 | `40-last-echo` | **Boss:** The night watch (26 waves; the first hunter) |
 
-41-50 are in `cloud/levels` (next section), not in the build. They are redesigned
-the same way (Gor, 24 Dec); 51-80 are still the older drafts.
+41-80 are in `cloud/levels` (next section), not in the build. They are redesigned
+the same way (Gor, 24 Dec).
 
 | # | File | Name |
 | --- | --- | --- |
@@ -332,6 +332,39 @@ the same way (Gor, 24 Dec); 51-80 are still the older drafts.
 | 48 | `48-behind-its-back` | Behind its back (a timed plate) |
 | 49 | `49-long-tunnels` | Long tunnels |
 | 50 | `50-it-hears-you` | **Boss:** It hears you (28 waves; the first hunter that listens) |
+| | **51-60: hunters that listen** | |
+| 51 | `51-call-and-go` | Call and go |
+| 52 | `52-let-it-pass` | Let it pass |
+| 53 | `53-walls-have-ears` | Walls have ears |
+| 54 | `54-both-sides` | Both sides (two listeners) |
+| 55 | `55-two-doorways` | Two doorways |
+| 56 | `56-lure-it-out` | Lure it out (six-sided) |
+| 57 | `57-no-time-to-hide` | No time to hide (a timed plate) |
+| 58 | `58-the-office` | The office |
+| 59 | `59-rings` | Rings |
+| 60 | `60-it-guesses` | **Boss:** It guesses (28 waves; the first hunter that guesses) |
+| | **61-70: hunters that guess** | |
+| 61 | `61-point-it-wrong` | Point it wrong |
+| 62 | `62-change-sides` | Change sides |
+| 63 | `63-same-spot` | Same spot |
+| 64 | `64-zigzag` | Zigzag |
+| 65 | `65-round-the-pillars` | Round the pillars (round hall) |
+| 66 | `66-in-the-pen` | In the pen |
+| 67 | `67-two-minds` | Two minds (a listener too) |
+| 68 | `68-hurry` | Hurry (a timed plate) |
+| 69 | `69-the-burrow` | The burrow (two that guess) |
+| 70 | `70-dont-stay` | **Boss:** Don't stay (28 waves; the first dead zone) |
+| | **71-80: dead zones** | |
+| 71 | `71-listen-then-run` | Listen, then run |
+| 72 | `72-the-wrong-door` | The wrong door |
+| 73 | `73-one-by-one` | One by one |
+| 74 | `74-grab-it` | Grab it (the key is in one) |
+| 75 | `75-the-clockface` | The clockface (round hall) |
+| 76 | `76-nine-rooms` | Nine rooms |
+| 77 | `77-both-at-once` | Both at once (a listener too) |
+| 78 | `78-double-time` | Double time (a timed plate) |
+| 79 | `79-short-cuts` | Short cuts (one that guesses) |
+| 80 | `80-everything` | **Boss:** Everything (30 waves; everything) |
 
 `41-mirror-key`, `42-clock-and-red` and `43-drip-plate` stay only for old builds
 that read `index.json`.

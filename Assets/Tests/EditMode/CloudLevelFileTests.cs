@@ -169,18 +169,30 @@ namespace EchoLocation.Tests
             return ids;
         }
 
-        // Gor, 24 Dec: 41-50 are about hunters. 50 shows the next chapter's
-        // new thing, a hunter that hears the player's waves.
+        // Gor, 24 Dec: 41-50 are about hunters that walk, 51-60 about ones
+        // that listen, 61-70 about ones that guess and 71-80 about dead zones.
+        // The last level of each ten shows the next one's new thing first.
         [Test]
-        public void Levels41To50_HaveHunters_AndOnly50HasOneThatListens()
+        public void Levels41To80_ShowEachNewThing_OneChapterAtATime()
         {
             var ids = TestPackLevels();
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 40; i++)
             {
                 var level = Load(ids[i]);
-                Assert.IsTrue(level.Hunters.Exists(h => h.Kind == HunterKind.Patrol), ids[i]);
-                Assert.AreEqual(i == 9, level.Hunters.Exists(h => h.Kind == HunterKind.Noise), ids[i]);
+                bool Has(HunterKind kind) => level.Hunters.Exists(h => h.Kind == kind);
+                int number = 41 + i;
+                if (number <= 50) Assert.IsTrue(Has(HunterKind.Patrol), $"{ids[i]}: walks");
+                AssertFrom(50, 60, number, Has(HunterKind.Noise), $"{ids[i]}: listens");
+                AssertFrom(60, 70, number, Has(HunterKind.Predictor), $"{ids[i]}: guesses");
+                AssertFrom(70, 80, number, level.Zones.Count > 0, $"{ids[i]}: dead zone");
             }
+        }
+
+        // Not before level `first`, then in every level up to `last`.
+        private static void AssertFrom(int first, int last, int number, bool has, string what)
+        {
+            if (number < first) Assert.IsFalse(has, what);
+            else if (number <= last) Assert.IsTrue(has, what);
         }
 
         [Test]
