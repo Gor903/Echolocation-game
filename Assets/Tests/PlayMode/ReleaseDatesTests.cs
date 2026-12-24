@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -371,6 +372,65 @@ namespace EchoLocation.Tests
         // Levels 41, 42, 51 and 61.
         private static void AssertStates(params LevelState[] expected) => CollectionAssert.AreEqual(expected,
             new[] { LevelSession.StateOf(40), LevelSession.StateOf(41), LevelSession.StateOf(50), LevelSession.StateOf(60) });
+
+        // Gor, 24 Dec: names each release day by hand, some days before it. Only
+        // the list on the server changes, never the installed game.
+        [UnityTest]
+        public IEnumerator DaysNamedByHand_ReachTheGameWithoutAnUpdate()
+        {
+            string levels = "\"" + string.Join("\", \"", Enumerable.Range(41, 40).Select(n => $"{n}-test")) + "\"";
+            string Date(int day) => $"\"release\": \"{Today.AddDays(day):yyyy-MM-dd}\", ";
+            string server = Path.Combine(_dir, "server");
+            Directory.CreateDirectory(server);
+            CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-4));
+
+            IEnumerator Publish(string first, string second)
+            {
+                File.WriteAllText(Path.Combine(server, "packs.json"),
+                    "{ \"format\": 1, \"packs\": [ { \"id\": \"pack-41-80\", \"product\": \"pack_41_80\", \"size\": 40, " + first + " }, "
+                    + "{ \"id\": \"pack-81-120\", \"product\": \"pack_81_120\", \"size\": 40, " + second + "\"levels\": [] } ] }");
+                bool arrived = false;
+                void Arrived() => arrived = true;
+                CloudLevels.RemoteChanged += Arrived;
+                CloudLevels.CheckList();
+                for (float until = Time.realtimeSinceStartup + 25f; !arrived && Time.realtimeSinceStartup < until;) yield return null;
+                CloudLevels.RemoteChanged -= Arrived;
+                Assert.IsTrue(arrived);
+                TestScenes.LoadMenu();
+                yield return null;
+                yield return null;
+                var start = Object.FindFirstObjectByType<StartScreen>();
+                PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null, check: false);
+                yield return null;
+                ReleaseNotifications.Sync();
+            }
+
+            yield return Publish("\"levels\": []", "");
+            StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
+            Assert.IsNull(_phone.When);
+
+            // The day is named; the levels may be online already, the game waits.
+            yield return Publish(Date(9) + $"\"levels\": [{levels}]", "");
+            StringAssert.Contains("LEVELS 41-80|COMING " + Day(9), Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+            Assert.AreEqual(Today.AddDays(9), _phone.When.Value.Date);
+
+            // The day is here; the next pack has no day yet.
+            yield return Publish(Date(0) + $"\"levels\": [{levels}]", "");
+            StringAssert.Contains("OUT TODAY", Shown);
+            StringAssert.Contains("|BUY|", Shown);
+            StringAssert.Contains("LEVELS 81-120|COMING SOON", Shown);
+            Assert.IsNull(_phone.When);
+
+            yield return Publish(Date(0) + $"\"levels\": [{levels}]", Date(14));
+            StringAssert.Contains("LEVELS 81-120|COMING " + Day(14), Shown);
+
+            // The day came, but the levels are not online: nothing to buy.
+            yield return Publish(Date(0) + "\"levels\": []", "");
+            StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+        }
 
         // Its week begins only when the levels before it are installed.
         [Test]
