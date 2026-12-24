@@ -7,8 +7,13 @@ name: publish
 on:
   push:
     branches: [main]
-    paths: ['cloud/**', 'docs/publishing/privacy/**', 'docs/publishing/art/**', '.github/workflows/publish.yml']
+    paths: ['cloud/**', 'tools/publish_levels.py', 'docs/publishing/privacy/**', 'docs/publishing/art/**', '.github/workflows/publish.yml']
   workflow_dispatch:
+
+env:
+  # 'yes' puts the unreleased packs of packs-test.json online for a phone in test mode;
+  # 'no' (Gor, 24 Dec) makes test mode show what players see: no pack out yet, only 1-40.
+  TEST_PACKS_ONLINE: 'no'
 
 concurrency:
   group: publish
@@ -45,7 +50,7 @@ jobs:
           PY
           rm -rf .public/cloud/levels
           mkdir -p .public/cloud .public/privacy .public/store-art
-          cp -r cloud/levels .public/cloud/levels
+          python3 tools/publish_levels.py cloud/levels .public/cloud/levels "$TEST_PACKS_ONLINE"
           cp docs/publishing/privacy/index.html docs/publishing/privacy/style.css .public/privacy/
           pip install --quiet pillow
           ECHOLOCATION_ARTIFACTS="$RUNNER_TEMP/art" python3 docs/publishing/art/make-store-art.py >/dev/null

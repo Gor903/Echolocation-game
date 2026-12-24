@@ -367,5 +367,10 @@ rooms for testing how a second pack is bought and loaded (Gor, 24 Dec). Both are
 in the paid week, so MORE LEVELS shows BUY; set "earlyAccessDays" to 0 to test
 the free way with ads instead. When the real 81-120 come, give their files other
 names, take the placeholders out and raise the pack's "version".
+Whether these packs are online is `TEST_PACKS_ONLINE` in
+`.github/workflows/publish.yml`. It is `no` since 24 Dec (Gor: no pack is out yet):
+the published `packs-test.json` is then a copy of `packs.json`, and test mode on a
+phone offers only 1-40. Unity still reads this folder, so the test packs work there.
+Set it to `yes` to test buying or loading on a phone.
 `CloudLevelFileTests` checks both lists. To release 41-80 to players, copy
 the pack into `packs.json` and give it its real release day.

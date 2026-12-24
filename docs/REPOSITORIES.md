@@ -5,7 +5,7 @@ Since the split Gor asked for on 23 Dec 2026:
 | Repository | Visible to | Holds |
 | --- | --- | --- |
 | `Gor903/Echolocation-game` (this one) | Gor only | the code, all levels, tests, docs, signed builds |
-| `Gor903/Echolocation` | everyone | a copy of `cloud/levels`, the privacy page, store pictures, and this repository as the `game` submodule |
+| `Gor903/Echolocation` | everyone | the released part of `cloud/levels` (docs/LEVELS.md, Test packs), the privacy page, store pictures, and this repository as the `game` submodule |
 
 The public one keeps the old name because installed games, Play Console and
 the store listing use `gor903.github.io/Echolocation/` and
