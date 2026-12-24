@@ -450,13 +450,14 @@ repository: Unity and the tests have it, but phones say "Coming soon"
 (`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
 line out and set its "release" day. 41-80 is offline since 24 Dec.
 
-Gor names every release day by hand (24 Dec). No game update is needed:
+Gor names every release day by hand (24 Dec), long before the release, so the day
+and the levels go online separately. No game update is needed:
 
 1. No day yet: phones say "Coming soon".
-2. Gor names the day: take `"online": false` out and set "release". The levels go
-   online too, but the game keeps them closed until that day and shows "Coming
-   14 Jan". Naming a day while "levels" is still empty works as well, but the
-   levels must be online before the day: phones plan "Levels 41-80 are out!" for
-   it by themselves, and MORE LEVELS would only say "Coming soon".
-3. On the day (from midnight UTC) the pack opens by itself. The next pack says
+2. Gor names the day: add `"announced": "2027-01-14"` under `"online": false`.
+   Phones show "Coming 14 Jan" and plan their notification; the levels stay offline.
+3. A few days before it: take `"online"` and `"announced"` out and set "release"
+   to the same day. The game keeps the levels closed until then. Don't skip this:
+   phones say "Levels 41-80 are out!" on the day by themselves.
+4. On the day (from midnight UTC) the pack opens by itself. The next pack says
    "Coming soon" until Gor names its day.
