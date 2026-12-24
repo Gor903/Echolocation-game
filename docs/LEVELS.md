@@ -454,10 +454,15 @@ Gor names every release day by hand (24 Dec), long before the release, so the da
 and the levels go online separately. No game update is needed:
 
 1. No day yet: phones say "Coming soon".
-2. Gor names the day: add `"announced": "2027-01-14"` under `"online": false`.
-   Phones show "Coming 14 Jan" and plan their notification; the levels stay offline.
-3. A few days before it: take `"online"` and `"announced"` out and set "release"
-   to the same day. The game keeps the levels closed until then. Don't skip this:
-   phones say "Levels 41-80 are out!" on the day by themselves.
+2. "Upload date" puts only the day online. Phones show "Coming 14 Jan" and plan
+   their notification. It can be moved until the day comes.
+3. "Upload pack", before that day, puts the levels online too. The game keeps
+   them closed until then. Don't skip this: phones say "Levels 41-80 are out!" on
+   the day by themselves.
 4. On the day (from midnight UTC) the pack opens by itself. The next pack says
    "Coming soon" until Gor names its day.
+
+Both are choices of the `level packs` workflow (GitHub > Actions > level packs >
+Run workflow) and commands of `tools/packs.py`. In `packs.json` the day alone is
+`"announced"` next to `"online": false`; an online pack has `"release"`.
+A new pack also needs a line in that workflow's list.

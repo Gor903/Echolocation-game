@@ -1,0 +1,58 @@
+name: level packs
+
+# Gor's buttons for the downloadable levels (24 Dec): upload a release date, or upload a pack.
+# Changes cloud/levels/packs.json on main (tools/packs.py) and publishes it. No game update needed.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: ['Show what is online', 'Upload date', 'Upload pack']
+        default: 'Show what is online'
+      pack:
+        description: Which levels
+        type: choice
+        options: ['41-80', '81-120']
+        default: '41-80'
+      date:
+        description: Release date, only for "Upload date" (like 2027-01-14)
+        default: ''
+
+concurrency:
+  group: level-packs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Do it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ inputs.action }}
+          PACK: ${{ inputs.pack }}
+          DATE: ${{ inputs.date }}
+        run: |
+          set -euo pipefail
+          case "$ACTION" in
+            'Upload date') python3 tools/packs.py date "$PACK" "$DATE" ;;
+            'Upload pack') python3 tools/packs.py pack "$PACK" ;;
+            *) python3 tools/packs.py show ;;
+          esac 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          git diff --quiet && exit 0
+          python3 tools/publish_levels.py cloud/levels "$RUNNER_TEMP/check"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qam "$ACTION: levels $PACK $DATE"
+          git push -q origin HEAD:main
+          # A push made with this token starts no workflow by itself.
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/dispatches" -f ref=main

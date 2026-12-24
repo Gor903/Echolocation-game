@@ -26,6 +26,7 @@ stops CI until the next month when they are used up.
 | `tests.yml` | by hand | 12 min for everything |
 | `store-shots.yml` | by hand | 7 min |
 | `android.yml`, `android-check.yml`, `android-diag.yml` | by hand | 14 min |
+| `level-packs.yml` (upload date, upload pack) | by hand | 1 min |
 | `publish.yml` | a merge to main that changes levels, the privacy page or store art | 1 min |
 
 To stay inside the free minutes:
