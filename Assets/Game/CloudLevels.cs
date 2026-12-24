@@ -30,14 +30,12 @@ namespace EchoLocation.Game
             "https://raw.githubusercontent.com/Gor903/Echolocation/main/cloud/levels/",
         };
 
-        // The pack list with release dates and products. index.json next to it
-        // is the older list, kept unchanged for builds from before paid packs.
+        // The pack list with release dates and products.
         public const string IndexFile = "packs.json";
 
-        // Packs not out yet, for Gor's own phone only (Gor, 20 Dec: 41-80
-        // "hidden, only for my phone to test it"). A phone in test mode
-        // (tap the start screen's title 7 times) reads this list instead.
-        public const string TestIndexFile = "packs-test.json";
+        // For Gor's own phone: tap the start screen's title 7 times. Opens
+        // every level and asks for Google's test ads; the packs are the ones
+        // every player gets (Gor, 24 Dec: no separate test packs).
         private const string TestModeKey = "cloud.testPacks";
 
         public static bool TestMode
@@ -49,8 +47,6 @@ namespace EchoLocation.Game
                 PlayerPrefs.Save();
             }
         }
-
-        private static string ListFile => TestMode ? TestIndexFile : IndexFile;
 
         // Tests and the editor can point somewhere else (a file:// folder works).
         public static string BaseUrlOverride;
@@ -261,7 +257,7 @@ namespace EchoLocation.Game
         // Downloads and keeps the pack list; null and the reason if that failed.
         private static void GetList(Action<List<CloudPack>, Outcome> done)
         {
-            string file = ListFile;
+            string file = IndexFile;
             Get(file, (ok, text) =>
             {
                 if (!ok)
@@ -290,7 +286,7 @@ namespace EchoLocation.Game
 
         // Whether the game's server answers at all (being told "not found" counts).
         public static void CheckOnline(Action<bool> done) =>
-            Get(ListFile, (ok, text) => done(ok || text == NotFound));
+            Get(IndexFile, (ok, text) => done(ok || text == NotFound));
 
         private static List<CloudPack> _installedCopy() => new List<CloudPack>(Installed);
 
@@ -450,7 +446,7 @@ namespace EchoLocation.Game
                 // connection problem, so don't ask the player to connect.
                 bool reached = request.result == UnityWebRequest.Result.ProtocolError;
                 string text = ok ? request.downloadHandler.text : null;
-                if (ok && (file == IndexFile || file == TestIndexFile) && PackAccess.TryParseHttpDate(request.GetResponseHeader("Date"), out var serverNow))
+                if (ok && file == IndexFile && PackAccess.TryParseHttpDate(request.GetResponseHeader("Date"), out var serverNow))
                 {
                     _serverTimeAtFetch = serverNow;
                     _realtimeAtFetch = Time.realtimeSinceStartup;

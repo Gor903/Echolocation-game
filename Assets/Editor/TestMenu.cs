@@ -21,7 +21,6 @@ namespace EchoLocation.EditorTools
         private const string Skip40 = "EchoLocation/Skip to level 40";
         private const string Skip50 = "EchoLocation/Skip to level 50 (after getting 41-80)";
         private const string NoInternet = "EchoLocation/No internet";
-        private const string TestPacks = "EchoLocation/Levels 41-80 are out";
         private const string WeekLater = "EchoLocation/One week later";
 
         private const string NoInternetKey = "EchoLocation.NoInternet";
@@ -31,9 +30,11 @@ namespace EchoLocation.EditorTools
         // Pressing Play reloads scripts, which would forget the check marks.
         static TestMenu()
         {
-            // Unlike on a phone: Gor plays the test packs in order, with
-            // their padlocks, signs and stars (23 Dec).
+            // Unlike on a phone: Gor plays the levels in order, with their
+            // padlocks, signs and stars (23 Dec).
             LevelSession.TestModeOpensLevels = false;
+            // Left on by the old "Levels 41-80 are out" item.
+            if (CloudLevels.TestMode) CloudLevels.TestMode = false;
             Apply();
         }
 
@@ -116,18 +117,6 @@ namespace EchoLocation.EditorTools
 
         [MenuItem(NoInternet, true)]
         private static bool CheckNoInternet() => Check(NoInternet, SessionState.GetBool(NoInternetKey, false));
-
-        // The test packs: 41-80 and 81-120 are out and 121-160 have a day. Seven taps on a
-        // phone's title do the same and also open every level.
-        [MenuItem(TestPacks, false, 42)]
-        private static void OnTestPacks()
-        {
-            CloudLevels.TestMode = !CloudLevels.TestMode;
-            if (EditorApplication.isPlaying) GameBootstrap.ShowMenu();
-        }
-
-        [MenuItem(TestPacks, true)]
-        private static bool CheckTestPacks() => Check(TestPacks, CloudLevels.TestMode);
 
         // The week after installing is over: once level 40 is passed,
         // MORE LEVELS has GET LEVELS instead of BUY.

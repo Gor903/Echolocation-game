@@ -74,8 +74,8 @@ namespace EchoLocation.Game
                 titleText.text = SonarStyle.Caps(Strings.Get(StringKey.Title));
                 SonarStyle.Title(titleText, 78, SonarStyle.Ink);
                 Place(titleText.rectTransform, new Vector2(0f, 95f), new Vector2(1800f, 130f));
-                // Seven taps on the title switch test packs on or off
-                // (CloudLevels.TestMode: packs not out yet, for testing).
+                // Seven taps on the title switch test mode on or off
+                // (CloudLevels.TestMode: every level open, Google's test ads).
                 var taps = titleText.gameObject.AddComponent<Button>();
                 taps.transition = Selectable.Transition.None;
                 titleText.raycastTarget = true;
@@ -83,7 +83,7 @@ namespace EchoLocation.Game
             }
             if (parent != null)
             {
-                _testLabel = SonarStyle.MakeText(parent, "TestPacks", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
+                _testLabel = SonarStyle.MakeText(parent, "TestMode", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
                 SonarStyle.Label(_testLabel, SonarStyle.LabelFontSize, SonarStyle.Gold);
                 ShowTestLabel();
             }
@@ -157,7 +157,7 @@ namespace EchoLocation.Game
 
         private void ShowTestLabel()
         {
-            if (_testLabel != null) _testLabel.text = CloudLevels.TestMode ? "TEST PACKS ON" : "";
+            if (_testLabel != null) _testLabel.text = CloudLevels.TestMode ? "TEST MODE ON" : "";
         }
 
         // Closes the game on the phone; does nothing in the Unity editor.

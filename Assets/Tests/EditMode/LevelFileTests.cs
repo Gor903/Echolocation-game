@@ -202,7 +202,7 @@ namespace EchoLocation.Tests
         {
             var order = LevelOrder();
             bool downloaded = (chapter - 1) * 10 >= order.Count;
-            if (downloaded) order.AddRange(CloudLevelFileTests.TestPackLevels());
+            if (downloaded) order.AddRange(CloudLevelFileTests.CloudLevelIds());
             var fewest = new int[10];
             for (int i = 0; i < 10; i++)
             {

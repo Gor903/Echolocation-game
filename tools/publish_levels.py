@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Copies the downloadable levels for publishing (.github/workflows/publish.yml).
 
-    publish_levels.py <cloud/levels> <target> yes|no
+    publish_levels.py <cloud/levels> <target>
 
-"no" leaves unreleased packs out: the online packs-test.json becomes a copy of packs.json,
-and only level files that packs.json lists are copied. index.json, which builds from before
-19 December 2026 read, goes online with no packs: those builds say there are no new levels. The project's
-own cloud/levels keeps everything, for Unity and the tests.
+Copies packs.json and the level files it lists. A pack with "online": false stays in this
+project, for Unity and the tests: online it has no levels and no day, so phones say
+"Coming soon". For older games: packs-test.json (test mode up to version 13) is a copy of
+the same list, and index.json (before 19 December 2026) has no packs.
 """
 import json
 import re
@@ -15,26 +15,20 @@ import sys
 from pathlib import Path
 
 
-def levels_in(path):
-    text = re.sub(r"^\s*//.*$", "", path.read_text(encoding="utf-8"), flags=re.M)
-    return [level for pack in json.loads(text)["packs"] for level in pack["levels"]]
-
-
-def main(source, target, test_packs):
-    if test_packs not in ("yes", "no"):
-        sys.exit(f"test packs must be yes or no, not {test_packs!r}")
+def main(source, target):
     source, target = Path(source), Path(target)
-    lists = {"packs.json": "packs.json",
-             "packs-test.json": "packs-test.json" if test_packs == "yes" else "packs.json"}
+    text = re.sub(r"^\s*//.*$", "", (source / "packs.json").read_text(encoding="utf-8"), flags=re.M)
+    index = json.loads(text)
+    index["packs"] = [pack if pack.pop("online", True) else {"id": pack["id"], "size": pack["size"], "levels": []}
+                      for pack in index["packs"]]
     target.mkdir(parents=True)
+    for name in ("packs.json", "packs-test.json"):
+        (target / name).write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
     (target / "index.json").write_text('{ "format": 1, "packs": [] }\n', encoding="utf-8")
-    levels = set()
-    for name, copy_of in lists.items():
-        shutil.copy(source / copy_of, target / name)
-        levels.update(levels_in(source / copy_of))
+    levels = [level for pack in index["packs"] for level in pack["levels"]]
     for level in levels:
         shutil.copy(source / f"{level}.json", target)
-    print(f"{len(levels)} level files published, test packs: {test_packs}")
+    print(f"{len(levels)} level files published")
 
 
 if __name__ == "__main__":

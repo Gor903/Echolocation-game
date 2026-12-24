@@ -330,7 +330,6 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator Download_ShowsItsProgress_AndOkClosesIt()
         {
-            CloudLevels.TestMode = true;
             PackOwnership.GrantProduct("pack_41_80");
             TestScenes.LoadMenu();
             yield return null;
@@ -353,7 +352,7 @@ namespace EchoLocation.Tests
             Assert.IsFalse(stillOpen);
             Assert.AreEqual(80, LevelSession.Count);
 
-            // Without the purchase, Unity's test packs play by the real rules
+            // Without the purchase, the levels play by the real rules
             // (Gor, 23 Dec): the ad opens ten levels to play in order, and the
             // next ten offer theirs only once the last of these is passed.
             PackOwnership.ClearForTests();

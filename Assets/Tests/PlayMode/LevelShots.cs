@@ -288,7 +288,6 @@ namespace EchoLocation.Tests
 
                 // Half way through a download.
                 CloudLevels.ClearForTests();
-                CloudLevels.TestMode = true;
                 PackOwnership.GrantProduct("pack_41_80");
                 TestScenes.LoadMenu();
                 yield return OnCamera();
@@ -301,7 +300,6 @@ namespace EchoLocation.Tests
             }
             finally
             {
-                CloudLevels.TestMode = false;
                 ConnectionPrompt.DebugOffline = false;
                 CloudLevels.Dir = null;
                 Monetization.Override(null, null);
