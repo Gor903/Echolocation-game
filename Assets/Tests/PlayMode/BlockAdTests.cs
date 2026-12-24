@@ -32,10 +32,15 @@ namespace EchoLocation.Tests
         internal sealed class FakeStore : IPurchaseService
         {
             public string Bought;
+            public string Asked;
             public void Init() { }
             public void SetProducts(System.Collections.Generic.IEnumerable<string> productIds) { }
             public string PriceOf(string productId) => null;
-            public void Buy(string productId, Action<PurchaseOutcome> done) => done(PurchaseOutcome.Unavailable);
+            public void Buy(string productId, Action<PurchaseOutcome> done)
+            {
+                Asked = productId;
+                done(PurchaseOutcome.Unavailable);
+            }
             public bool CanRestore => true;
             public void Restore(Action<bool> done)
             {

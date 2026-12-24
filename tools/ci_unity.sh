@@ -80,7 +80,7 @@ print(f"  {platform}: {passed}/{total} passed, {failed} failed, {skipped} skippe
 for case in root.iter("test-case"):
     if case.get("result") == "Failed":
         msg = (case.findtext("failure/message") or "").strip().splitlines()
-        print(f"    FAILED {case.get('fullname')}: {msg[0] if msg else ''}")
+        print(f"    FAILED {case.get('fullname')}: {' / '.join(line.strip() for line in msg[:3])}")
 sys.exit(1 if failed or total == 0 else 0)
 PY
 }

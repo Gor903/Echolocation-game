@@ -46,8 +46,6 @@ namespace EchoLocation.Game
             if (!_wasOffline) return;
             _wasOffline = false;
             if (_popup != null) _popup.Close();
-            // The check at launch had no connection.
-            ReleaseWatch.CheckNow();
         }
 
         private void Show()

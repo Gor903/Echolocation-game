@@ -24,6 +24,8 @@ namespace EchoLocation.Game
     // download goes on. No internet and other news use the same popup.
     // The first time a release day shows here, the phone asks whether the game
     // may send notifications (ReleaseNotifications).
+    // BUY asks for the list once more, since the popup may have been open for
+    // long, and pays only for a pack that is still for sale.
     public class PackOfferPanel : MonoBehaviour
     {
         public Button actionButton;
@@ -33,6 +35,7 @@ namespace EchoLocation.Game
         private InfoPopup _popup;
         private CloudPack _next;
         private PackState _state;
+        private bool _forSale; // BUY is on the button
         private Action<int, bool> _onInstalled;
         private bool _busy;
 
@@ -162,6 +165,7 @@ namespace EchoLocation.Game
         public void Refresh()
         {
             if (this == null || _busy) return;
+            _forSale = false;
             var packs = CloudLevels.NotInstalled();
             if (packs.Count == 0)
             {
@@ -203,6 +207,7 @@ namespace EchoLocation.Game
             if (upcoming) return;
             if (_state == PackState.EarlyAccess || freeLater)
             {
+                _forSale = true;
                 string price = Monetization.Purchases.PriceOf(_next.Product);
                 _popup.SetMain(price != null ? Strings.Format(StringKey.BuyPack, price) : Strings.Get(StringKey.BuyPackNoPrice), Buy);
             }
@@ -247,6 +252,32 @@ namespace EchoLocation.Game
         private void Buy()
         {
             if (_busy || _next == null) return;
+            _busy = true;
+            if (OfflinePlay.IsOffline)
+            {
+                SayOffline(false);
+                return;
+            }
+            string product = _next.Product;
+            _popup.Say(Strings.Get(StringKey.LoadingLevels), "");
+            CloudLevels.CheckList(outcome =>
+            {
+                // Closed while it was asking: nothing to pay for.
+                if (this == null) return;
+                if (outcome == CloudLevels.Outcome.Offline)
+                {
+                    SayOffline(false);
+                    return;
+                }
+                _busy = false;
+                Refresh();
+                if (outcome != CloudLevels.Outcome.NothingNew) Warn(StringKey.StoreUnavailable);
+                else if (_forSale && _next.Product == product) Pay();
+            });
+        }
+
+        private void Pay()
+        {
             _busy = true;
             Monetization.Purchases.Buy(_next.Product, outcome =>
             {
