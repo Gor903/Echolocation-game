@@ -306,7 +306,8 @@ namespace EchoLocation.Tests
             {
                 Assert.IsFalse(_boot.Level.Sleeper(0).Awake);
                 yield return SendWave();
-                float next = Time.time + 1.75f; // the voice needs a moment between waves
+                // The next wave is allowed once this one has died away.
+                float next = Time.time + _room.tuning.lifeSeconds + _room.tuning.voiceCooldown + 0.1f;
                 while (Time.time < next && !_boot.Level.Dead)
                 {
                     brightest = Mathf.Max(brightest, view.Shown);
