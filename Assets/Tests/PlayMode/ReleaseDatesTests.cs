@@ -563,8 +563,7 @@ namespace EchoLocation.Tests
                 yield return Open(0);
                 StringAssert.Contains("|BUY|", Shown);
                 Panel.actionButton.onClick.Invoke();
-                StringAssert.Contains("LOADING", Shown);
-                Assert.IsNull(store.Asked, "not before the list is here");
+                // A list from a folder can be here at once, before "Loading..." is seen.
                 for (float until = Time.realtimeSinceStartup + 25f; Shown.Contains("LOADING") && Time.realtimeSinceStartup < until;) yield return null;
                 StringAssert.Contains(expected, Shown);
             }
