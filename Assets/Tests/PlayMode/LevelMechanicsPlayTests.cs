@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.SceneManagement;
+using EchoLocation.Core;
 using EchoLocation.Game;
 
 namespace EchoLocation.Tests
@@ -52,6 +53,31 @@ namespace EchoLocation.Tests
             Assert.IsTrue(_room.IsDoorOpen(0));
             Assert.IsFalse(_room.Doors[0].GetComponent<Collider2D>().enabled);
             Assert.AreEqual(segments, _room.Segments.All.Count, "opening a door must not renumber segments");
+        }
+
+        // Level 17: a plate and two keys, so three colours at once.
+        [UnityTest]
+        public IEnumerator Doors_ShareTheirOpenersColour_AndTheKeyLightsUpOnScreen()
+        {
+            yield return Load("17-the-key");
+            var level = _boot.Level.Level;
+            var seen = new System.Collections.Generic.HashSet<Color>();
+            foreach (var segment in _room.Segments.All)
+                if (segment.MaterialId >= (int)LevelObjectKind.Door) seen.Add(EchoAudio.ColorOf(segment.MaterialId));
+            Assert.AreEqual(3, seen.Count, "each door has its own colour");
+            for (int i = 0; i < level.Keys.Count; i++)
+            {
+                var shown = GameObject.Find($"Key_{level.Keys[i].Id}/Frame").GetComponent<SpriteRenderer>();
+                Assert.AreSame(ProceduralSprites.KeyIcon(), shown.sprite);
+                Assert.IsTrue(seen.Contains(new Color(shown.color.r, shown.color.g, shown.color.b, 1f)), "a door has the key's colour");
+            }
+
+            var icon = GameObject.Find("KeyIcon1").GetComponent<UnityEngine.UI.Image>();
+            Assert.Less(icon.color.a, 0.5f, "faint before it is picked up");
+            DebugSeams.ForcePlayerAt(_player, level.Keys[0].Position.ToUnity());
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1f, icon.color.a, 0.001f);
         }
 
         [UnityTest]

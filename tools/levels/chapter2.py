@@ -5,7 +5,7 @@ plate = lambda i, x, y, s=0, size=0.8: {"id": i, "at": [x, y], "size": size, **(
 key = lambda i, x, y: {"id": i, "at": [x, y]}
 
 # ---- 11-13 teach: one new thing each, in clean rooms. ----
-write("11-pressure-plate", "Pressure plate", "Teal plates open doors. Step on one",
+write("11-pressure-plate", "Pressure plate", "Green plates open doors. Step on one",
   "Level 11, teach: the door from level 10, explained. It stands right ahead, and\nthe plate that opens it (for good) is in the side arm.",
   U(way([(0, -4), (0, 0)], 2.4), way([(-4.6, -1), (0, -1)], 2), gate(0, 1.4, 90), way([(0, -0.5), (0, 0.2)], 2), box(-2.8, 1.5, 2.8, 4.6)),
   (0, -4.2), (1.9, 3.7), stars=(3, 5), plates=[plate("p1", -4.6, -1)], doors=[door(0, 1.4, 90, plate="p1")])

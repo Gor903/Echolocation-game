@@ -3,7 +3,7 @@
 {
   "format": 1,
   "name": "Pressure plate",
-  "hint": "Teal plates open doors. Step on one",
+  "hint": "Green plates open doors. Step on one",
 
   "room": [
     [-0.6, 1.2], [-0.6, 1.5], [-2.8, 1.5], [-2.8, 4.6], [2.8, 4.6], [2.8, 1.5],

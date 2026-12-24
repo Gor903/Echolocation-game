@@ -275,6 +275,36 @@ namespace EchoLocation.Game
             return sprite;
         }
 
+        // A key lying on its side: an outline with a faint fill, a round
+        // head with a round hole, two teeth.
+        public static Sprite KeyIcon()
+        {
+            if (_ui.TryGetValue("key", out var cached) && cached != null) return cached;
+            const float halfLine = 0.045f, headRadius = 0.4f, holeRadius = 0.17f, fill = 0.3f;
+            var head = new Vector2(-0.55f, 0f);
+            var shaft = new[]
+            {
+                new Vector2(-0.4f, 0.14f), new Vector2(0.94f, 0.14f), new Vector2(0.94f, -0.38f), new Vector2(0.77f, -0.38f),
+                new Vector2(0.77f, -0.14f), new Vector2(0.55f, -0.14f), new Vector2(0.55f, -0.38f), new Vector2(0.38f, -0.38f),
+                new Vector2(0.38f, -0.14f), new Vector2(-0.4f, -0.14f),
+            };
+            var sprite = MakeAlphaSprite(128, (u, v) =>
+            {
+                // Distance to the key's edge, negative inside: head and
+                // shaft joined, then the hole cut out.
+                var p = new Vector2(u, v);
+                float toShaft = float.PositiveInfinity;
+                for (int i = 0; i < shaft.Length; i++)
+                    toShaft = Mathf.Min(toShaft, DistanceToLine(p, shaft[i], shaft[(i + 1) % shaft.Length]));
+                if (InPolygon(shaft, p)) toShaft = -toShaft;
+                float toHead = Vector2.Distance(p, head);
+                float edge = Mathf.Max(Mathf.Min(toShaft, toHead - headRadius), holeRadius - toHead);
+                return Mathf.Abs(edge) < halfLine ? 1f : edge < 0f ? fill : 0f;
+            });
+            _ui["key"] = sprite;
+            return sprite;
+        }
+
         // Ad sign: a small screen with a play mark, square corners.
         public static Sprite AdIcon()
         {

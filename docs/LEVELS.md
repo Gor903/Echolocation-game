@@ -60,18 +60,21 @@ that from where the player sends a wave never lights.
     { "kind": "wall", "points": [[1, 1], [2, 1], [1.5, 2]] }
   ],
 
-  // Optional. Keys: walk over one to pick it up (pink diamond on the
+  // Optional. Keys: walk over one to pick it up (a small key on the
   // floor, shown by a wave like the exit). Its "id" opens doors with the
   // same "key".
   "keys": [{ "id": "pink", "at": [-2.5, 2.3] }],
 
-  // Optional. Pressure plates (teal squares). Stepping on one opens every
+  // Optional. Pressure plates (squares). Stepping on one opens every
   // door with that "plate". "seconds": 0 or left out = stays open for
   // good; "seconds": 6 = shuts 6 s after you step off (never on you),
   // with the seconds left shown on screen.
   "plates": [{ "id": "p1", "at": [-3.8, -2.2], "size": 0.8, "seconds": 0 }],
 
-  // Optional. Doors: a pink block ("at" + "size", or "points") that stops
+  // Optional. Doors, each in the colour of the key or plate that opens it.
+  // The game picks the colours (Core/LockColors.cs): the first plate is
+  // green, the first key pink, the next one blue. Three openers a level at
+  // most, or a colour is used twice. A door is a block ("at" + "size", or "points") that stops
   // the player and the wave until it opens. Needs "key" or "plate".
   // Let it sink ~2 cm into the walls either side so no sound leaks past.
   // A key door opens when you walk up to it holding the key.

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       category:
-        description: StoreShots (Play listing) or LevelShots (levels to check by eye)
+        description: StoreShots (Play listing), LevelShots (levels to check by eye) or one group of them (DoorColours)
         default: StoreShots
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
         run: |
           sudo chown -R "$(id -u)" .artifacts .logs || true
           dir=screenshots; prefix=shots
-          if [ "$SHOTS_CATEGORY" = "LevelShots" ]; then dir=level-shots; prefix=levelshots; fi
+          if [ "$SHOTS_CATEGORY" != "StoreShots" ]; then dir=level-shots; prefix=levelshots; fi
           ls .artifacts/store-art/$dir/*.png >/dev/null 2>&1 || exit 0
           tag="$prefix-${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}"
           (cd .artifacts/store-art && zip -qr "$GITHUB_WORKSPACE/screenshots.zip" $dir)

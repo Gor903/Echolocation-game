@@ -30,7 +30,14 @@ namespace EchoLocation.Game
         private bool[] _plateLatched;
         private float[] _plateOpenUntil;
         private AudioSource _sfx;
-        private Text _keyCounter;
+        // Top-left: a small key per key in the level, in its door's colour,
+        // faint until picked up.
+        private const float KeySize = 0.72f;
+        private const float KeyIconSize = 52f;
+        private const float KeyIconGap = 14f;
+        private const float KeyIconFaint = 0.3f;
+        private Image[] _keyIcons;
+        private LockColors _lockColors;
         private Image _deathFlash;
         private float _diedAt = -1f;
         private bool _gameOverShown;
@@ -119,12 +126,13 @@ namespace EchoLocation.Game
                     SourceSound.Bell, room, tuning, listener);
                 _doorTicks[d] = -1;
             }
+            _lockColors = new LockColors(level);
             for (int i = 0; i < level.Keys.Count; i++)
-                _keyMarkers.Add(FloorMarker.Create($"Key_{level.Keys[i].Id}", room.transform, level.Keys[i].Position, 0.4f,
-                    EchoAudio.DoorColor, diamond: true, chimePitch: 1.25f, tuning, room));
+                _keyMarkers.Add(FloorMarker.Create($"Key_{level.Keys[i].Id}", room.transform, level.Keys[i].Position, KeySize,
+                    EchoAudio.ColorOf(_lockColors.Keys[i]), chimePitch: 1.25f, tuning, room, ProceduralSprites.KeyIcon(), roundGlow: true));
             for (int i = 0; i < level.Plates.Count; i++)
                 _plateMarkers.Add(FloorMarker.Create($"Plate_{level.Plates[i].Id}", room.transform, level.Plates[i].Center, level.Plates[i].Size,
-                    FloorMarker.PlateColour, diamond: false, chimePitch: 0.75f, tuning, room));
+                    EchoAudio.ColorOf(_lockColors.Plates[i]), chimePitch: 0.75f, tuning, room));
             InitMoving(listener);
             _bells = new BellClock[level.Bells.Count];
             for (int i = 0; i < _bells.Length; i++)
@@ -169,8 +177,8 @@ namespace EchoLocation.Game
             if (level.Plates.Exists(p => p.Seconds > 0f))
             {
                 _doorCountdown = SonarStyle.MakeText(_uiRoot, "DoorCountdown", new Vector2(0.5f, 1f), new Vector2(0f, -98f), new Vector2(500f, 50f));
-                SonarStyle.Label(_doorCountdown, 36, FloorMarker.PlateColour);
-                _doorCountdownBar = SonarStyle.MakeImage(_uiRoot, "DoorCountdownBar", ProceduralSprites.White(), FloorMarker.PlateColour,
+                SonarStyle.Label(_doorCountdown, 36, SonarStyle.Ink); // ShowDoorCountdown gives it the door's colour
+                _doorCountdownBar = SonarStyle.MakeImage(_uiRoot, "DoorCountdownBar", ProceduralSprites.White(), SonarStyle.Ink,
                     new Vector2(CountdownBarWidth, 6f), Vector2.zero);
                 var barRect = _doorCountdownBar.rectTransform;
                 barRect.anchorMin = barRect.anchorMax = new Vector2(0.5f, 1f);
@@ -187,8 +195,15 @@ namespace EchoLocation.Game
             _hint.text = level.Hint;
             if (level.Keys.Count > 0)
             {
-                _keyCounter = SonarStyle.MakeText(_uiRoot, "KeyCounter", new Vector2(0f, 1f), new Vector2(SonarStyle.BesideBackX, -100f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
-                SonarStyle.Label(_keyCounter, SonarStyle.LabelFontSize, SonarStyle.Gold);
+                _keyIcons = new Image[level.Keys.Count];
+                for (int i = 0; i < _keyIcons.Length; i++)
+                {
+                    _keyIcons[i] = SonarStyle.MakeImage(_uiRoot, $"KeyIcon{i + 1}", ProceduralSprites.KeyIcon(),
+                        EchoAudio.ColorOf(_lockColors.Keys[i]), new Vector2(KeyIconSize, KeyIconSize), Vector2.zero);
+                    var iconRect = _keyIcons[i].rectTransform;
+                    iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 1f);
+                    iconRect.anchoredPosition = new Vector2(SonarStyle.BesideBackX + KeyIconSize * 0.5f + i * (KeyIconSize + KeyIconGap), -100f);
+                }
             }
             _deathFlash = new GameObject("DeathFlash", typeof(RectTransform)).AddComponent<Image>();
             var flashRect = _deathFlash.rectTransform;
@@ -206,8 +221,10 @@ namespace EchoLocation.Game
             });
             // Keep the HUD under the pause panel so pausing covers it.
             int panelIndex = pause.panel.transform.GetSiblingIndex();
-            foreach (var t in new Graphic[] { _hint, _title, _hudLevel, _waveCounter, _doorCountdown, _doorCountdownBar, _keyCounter, _deathFlash })
+            foreach (var t in new Graphic[] { _hint, _title, _hudLevel, _waveCounter, _doorCountdown, _doorCountdownBar, _deathFlash })
                 if (t != null) t.transform.SetSiblingIndex(panelIndex);
+            if (_keyIcons != null)
+                foreach (var icon in _keyIcons) icon.transform.SetSiblingIndex(panelIndex);
             back.transform.SetSiblingIndex(panelIndex);
             RefreshCounter();
 
@@ -382,6 +399,7 @@ namespace EchoLocation.Game
             }
 
             float left = float.PositiveInfinity, full = 0f;
+            var leftColor = LockColor.Clock;
             for (int d = 0; d < _level.Doors.Count; d++)
             {
                 var door = _level.Doors[d];
@@ -392,18 +410,19 @@ namespace EchoLocation.Game
                 {
                     left = _plateOpenUntil[p] - now;
                     full = _level.Plates[p].Seconds;
+                    leftColor = _lockColors.Doors[d];
                 }
                 // Never shut a door on the player standing in it.
                 if (!shouldOpen && _room.IsDoorOpen(d) && DistanceToLoop(door.Points, pos) <= _tuning.playerRadius + 0.02f) continue;
                 if (!shouldOpen && _room.IsDoorOpen(d) && new Polygon(door.Points).Contains(pos)) continue;
                 OpenDoor(d, shouldOpen);
             }
-            ShowDoorCountdown(full > 0f ? left : 0f, full);
+            ShowDoorCountdown(full > 0f ? left : 0f, full, EchoAudio.ColorOf(leftColor));
         }
 
         // Full while the player stands on the plate, then runs down; red for
         // the last seconds. With two doors running, the one that shuts first.
-        private void ShowDoorCountdown(float left, float full)
+        private void ShowDoorCountdown(float left, float full, Color color)
         {
             DoorSecondsLeft = left;
             if (_doorCountdown == null) return;
@@ -416,10 +435,10 @@ namespace EchoLocation.Game
             if (!show) return;
             _doorCountdownBar.rectTransform.sizeDelta = new Vector2(CountdownBarWidth * left / full, 6f);
             int seconds = Mathf.CeilToInt(left);
+            _doorCountdown.color = _doorCountdownBar.color = seconds <= CountdownRedSeconds ? SonarStyle.Red : color;
             if (seconds == _countdownShown) return;
             _countdownShown = seconds;
             _doorCountdown.text = SonarStyle.Caps(Strings.Format(StringKey.DoorCountdown, seconds));
-            _doorCountdown.color = _doorCountdownBar.color = seconds <= CountdownRedSeconds ? SonarStyle.Red : FloorMarker.PlateColour;
         }
 
         // Each source sounds on its own beat: its sound, a flash, and a wave
@@ -985,7 +1004,8 @@ namespace EchoLocation.Game
                     _waveCounter.text = Strings.Format(StringKey.WaveCounter, WavesUsed);
                 }
             }
-            if (_keyCounter != null) _keyCounter.text = Strings.Format(StringKey.KeyCounter, _keysHeld.Count, _level.Keys.Count);
+            if (_keyIcons != null)
+                for (int i = 0; i < _keyIcons.Length; i++) SetAlpha(_keyIcons[i], _keyTaken[i] ? 1f : KeyIconFaint);
         }
 
         private static void SetAlpha(Graphic text, float a)

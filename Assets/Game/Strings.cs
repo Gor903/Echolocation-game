@@ -23,7 +23,6 @@ namespace EchoLocation.Game
         PlayAgain,
         Retry,
         RestartLevel,
-        KeyCounter,
         TouchedRed,
         Paused,
         SignalLost,
@@ -130,8 +129,6 @@ namespace EchoLocation.Game
             { StringKey.PlayAgain, "Play again" },
             { StringKey.Retry, "Retry" },
             { StringKey.RestartLevel, "Restart" },
-            // {0} keys picked up, {1} keys in the level.
-            { StringKey.KeyCounter, "Keys {0} / {1}" },
             { StringKey.TouchedRed, "Red is deadly. Try again" },
             { StringKey.Paused, "Paused" },
             { StringKey.SignalLost, "Signal lost" },

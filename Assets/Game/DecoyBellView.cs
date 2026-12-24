@@ -33,7 +33,7 @@ namespace EchoLocation.Game
             go.transform.position = Vector3.zero;
             var view = go.AddComponent<DecoyBellView>();
             var gold = SoundSourceMarker.ColourOf(SourceSound.Bell);
-            view._marker = FloorMarker.Create("Bell", go.transform, bell.Position, Size, gold, diamond: false, chimePitch: 1f, tuning, room,
+            view._marker = FloorMarker.Create("Bell", go.transform, bell.Position, Size, gold, chimePitch: 1f, tuning, room,
                 ProceduralSprites.BellIcon());
             view._voice = SoundSourceMarker.Create("Voice", go.transform, bell.Position, SourceSound.Bell, room, tuning, listener);
             for (int i = 0; i < Rings; i++)
