@@ -547,6 +547,36 @@ namespace EchoLocation.Tests
             }
         }
 
+        // The popup may have been open for long: BUY looks at a fresh list first.
+        [UnityTest]
+        public IEnumerator Buy_AsksForAFreshList_AndPaysOnlyForAPackStillForSale()
+        {
+            var store = new BlockAdTests.FakeStore();
+            Monetization.Override(new NullAdService(editor: false), store);
+            string server = Path.Combine(_dir, "server");
+
+            IEnumerator PressBuy(string expected, string address, params int[] onServer)
+            {
+                SaveList(server, onServer);
+                File.Copy(Path.Combine(server, "remote-packs.json"), Path.Combine(server, "packs.json"), true);
+                CloudLevels.BaseUrlOverride = address ?? new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
+                yield return Open(0);
+                StringAssert.Contains("|BUY|", Shown);
+                Panel.actionButton.onClick.Invoke();
+                StringAssert.Contains("LOADING", Shown);
+                Assert.IsNull(store.Asked, "not before the list is here");
+                for (float until = Time.realtimeSinceStartup + 25f; Shown.Contains("LOADING") && Time.realtimeSinceStartup < until;) yield return null;
+                StringAssert.Contains(expected, Shown);
+            }
+
+            yield return PressBuy("COMING " + Day(5), null, 5);
+            Assert.IsNull(store.Asked, "moved to a later day");
+            yield return PressBuy("TRY AGAIN", "https://127.0.0.1:9/", 0);
+            Assert.IsNull(store.Asked, "no connection");
+            yield return PressBuy("BUY", null, 0);
+            Assert.AreEqual("pack_41_80", store.Asked);
+        }
+
         // The check at every start: the server's list replaces the phone's copy.
         [UnityTest]
         public IEnumerator CheckList_ReplacesAWrongCopy_AndNotesTheInstallDay()

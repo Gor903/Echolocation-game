@@ -252,9 +252,9 @@ namespace EchoLocation.Game
 
         // Every time the game opens (Gor, 23 Dec): asks for the pack list and
         // its release days and keeps the new copy. No answer: the old copy stays.
-        // `done` hears whether the server answered.
-        public static void CheckList(Action<bool> done = null) =>
-            GetList((remote, problem) => done?.Invoke(problem != Outcome.Offline));
+        // `done` hears NothingNew when the new copy is here, else what went wrong.
+        public static void CheckList(Action<Outcome> done = null) =>
+            GetList((remote, outcome) => done?.Invoke(outcome));
 
         // Downloads and keeps the pack list; null and the reason if that failed.
         private static void GetList(Action<List<CloudPack>, Outcome> done)

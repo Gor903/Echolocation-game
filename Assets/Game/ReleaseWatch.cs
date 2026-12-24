@@ -57,7 +57,7 @@ namespace EchoLocation.Game
             _nextLook = Time.unscaledTime + LookEverySeconds;
             if (!_timer.Due(Time.realtimeSinceStartupAsDouble, ConnectionPrompt.HasInternet)) return;
             _timer.Start();
-            CloudLevels.CheckList(Finish);
+            CloudLevels.CheckList(outcome => Finish(outcome != CloudLevels.Outcome.Offline));
         }
 
         private void Finish(bool answered)
