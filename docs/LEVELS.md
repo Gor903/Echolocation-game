@@ -478,3 +478,21 @@ The packs are the same ones every player gets: there is no separate test list
 repository: Unity and the tests have it, but phones say "Coming soon"
 (`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
 line out and set its "release" day. 41-80 is offline since 24 Dec.
+
+Gor names every release day by hand (24 Dec), long before the release, so the day
+and the levels go online separately. No game update is needed:
+
+1. No day yet: phones say "Coming soon".
+2. "Upload date" puts only the day online. Phones show "Coming 14 Jan" and plan
+   their notifications: 14, 7, 3 and 1 days before, and on the day, at noon. A phone
+   learns the day when the game is opened. It can be moved until the day comes.
+3. "Upload pack", before that day, puts the levels online too. The game keeps
+   them closed until then. Don't skip this: phones say "Levels 41-80 are out!" on
+   the day by themselves.
+4. On the day (from midnight UTC) the pack opens by itself. The next pack says
+   "Coming soon" until Gor names its day.
+
+Both are choices of the `level packs` workflow (GitHub > Actions > level packs >
+Run workflow) and commands of `tools/packs.py`. In `packs.json` the day alone is
+`"announced"` next to `"online": false`; an online pack has `"release"`.
+A new pack also needs a line in that workflow's list.

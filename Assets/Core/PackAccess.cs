@@ -62,6 +62,9 @@ namespace EchoLocation.Core
             return outAt > noon ? outAt : noon;
         }
 
+        // The phone's messages before a release (Gor, 24 Dec): days before it, 0 is the day itself.
+        public static readonly int[] MessageDays = { 14, 7, 3, 1, 0 };
+
         // The packs MORE LEVELS lists under the one it offers: every later
         // pack that is out, and then the next one still to come.
         public static List<CloudPack> ListedAfter(IList<CloudPack> notInstalled, DateTime serverNowUtc)

@@ -52,8 +52,12 @@ namespace EchoLocation.Game
             CloudLevels.CheckList();
         }
 
+        private void OnApplicationQuit() => ReleaseNotifications.Sync();
+
         private void OnApplicationPause(bool paused)
         {
+            // The days until "come back" count from now.
+            if (paused) ReleaseNotifications.Sync();
             if (!paused && _checkedAt != default && System.Math.Abs((System.DateTime.UtcNow - _checkedAt).TotalSeconds) > AgainAfterSeconds) Check();
         }
     }

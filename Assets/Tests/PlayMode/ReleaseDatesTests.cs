@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,8 +20,11 @@ namespace EchoLocation.Tests
         private sealed class FakePhone : INotificationService
         {
             public NotificationPermission Answer = NotificationPermission.Allowed;
-            public DateTime? When;
-            public string Text;
+            public readonly List<(DateTime When, string Text)> Planned = new List<(DateTime, string)>();
+            public List<(DateTime When, string Text)> Release => Planned.FindAll(m => !m.Text.StartsWith("Come back"));
+            // The last one: the release day's.
+            public DateTime? When => Release.Count > 0 ? Release[Release.Count - 1].When : (DateTime?)null;
+            public string Text => Release[Release.Count - 1].Text;
             public int Asked, SettingsOpened;
             public NotificationPermission Permission { get; set; } = NotificationPermission.NotAsked;
 
@@ -31,13 +35,8 @@ namespace EchoLocation.Tests
                 done?.Invoke();
             }
 
-            public void Schedule(DateTime when, string title, string text)
-            {
-                When = when;
-                Text = text;
-            }
-
-            public void Cancel() => When = null;
+            public void Schedule(int id, DateTime when, string title, string text) => Planned.Add((when, text));
+            public void CancelAll() => Planned.Clear();
             public void OpenSettings() => SettingsOpened++;
         }
 
@@ -372,6 +371,65 @@ namespace EchoLocation.Tests
         private static void AssertStates(params LevelState[] expected) => CollectionAssert.AreEqual(expected,
             new[] { LevelSession.StateOf(40), LevelSession.StateOf(41), LevelSession.StateOf(50), LevelSession.StateOf(60) });
 
+        // Gor, 24 Dec: names each release day by hand, some days before it. Only
+        // the list on the server changes, never the installed game.
+        [UnityTest]
+        public IEnumerator DaysNamedByHand_ReachTheGameWithoutAnUpdate()
+        {
+            string levels = "\"" + string.Join("\", \"", Enumerable.Range(41, 40).Select(n => $"{n}-test")) + "\"";
+            string Date(int day) => $"\"release\": \"{Today.AddDays(day):yyyy-MM-dd}\", ";
+            string server = Path.Combine(_dir, "server");
+            Directory.CreateDirectory(server);
+            CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-4));
+
+            IEnumerator Publish(string first, string second)
+            {
+                File.WriteAllText(Path.Combine(server, "packs.json"),
+                    "{ \"format\": 1, \"packs\": [ { \"id\": \"pack-41-80\", \"product\": \"pack_41_80\", \"size\": 40, " + first + " }, "
+                    + "{ \"id\": \"pack-81-120\", \"product\": \"pack_81_120\", \"size\": 40, " + second + "\"levels\": [] } ] }");
+                bool arrived = false;
+                void Arrived() => arrived = true;
+                CloudLevels.RemoteChanged += Arrived;
+                CloudLevels.CheckList();
+                for (float until = Time.realtimeSinceStartup + 25f; !arrived && Time.realtimeSinceStartup < until;) yield return null;
+                CloudLevels.RemoteChanged -= Arrived;
+                Assert.IsTrue(arrived);
+                TestScenes.LoadMenu();
+                yield return null;
+                yield return null;
+                var start = Object.FindFirstObjectByType<StartScreen>();
+                PackOfferPanel.Show(start.transform.parent as RectTransform, start.startButton, null, check: false);
+                yield return null;
+                ReleaseNotifications.Sync();
+            }
+
+            yield return Publish("\"levels\": []", "");
+            StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
+            Assert.IsNull(_phone.When);
+
+            // The day is named; the levels may be online already, the game waits.
+            yield return Publish(Date(9) + $"\"levels\": [{levels}]", "");
+            StringAssert.Contains("LEVELS 41-80|COMING " + Day(9), Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+            Assert.AreEqual(Today.AddDays(9), _phone.When.Value.Date);
+
+            // The day is here; the next pack has no day yet.
+            yield return Publish(Date(0) + $"\"levels\": [{levels}]", "");
+            StringAssert.Contains("OUT TODAY", Shown);
+            StringAssert.Contains("|BUY|", Shown);
+            StringAssert.Contains("LEVELS 81-120|COMING SOON", Shown);
+            Assert.IsNull(_phone.When);
+
+            yield return Publish(Date(0) + $"\"levels\": [{levels}]", Date(14));
+            StringAssert.Contains("LEVELS 81-120|COMING " + Day(14), Shown);
+
+            // The day came, but the levels are not online: nothing to buy.
+            yield return Publish(Date(0) + "\"levels\": []", "");
+            StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+        }
+
         // Its week begins only when the levels before it are installed.
         [Test]
         public void PackAfterAMissingOne_IsNotOpenWithAdsYet()
@@ -400,6 +458,25 @@ namespace EchoLocation.Tests
             Assert.AreEqual(Today.AddDays(20), _phone.When.Value.Date);
         }
 
+        // Gor, 24 Dec: 14, 7, 3 and 1 days before, then the release.
+        [Test]
+        public void MessagesCountDownToTheRelease()
+        {
+            SaveList(_dir, 20);
+            ReleaseNotifications.Sync();
+            CollectionAssert.AreEqual(new[]
+            {
+                "New levels will be available in 14 days", "New levels will be available in 7 days", "New levels will be available in 3 days",
+                "New levels will be available tomorrow", "Levels 41-80 are out!",
+            }, _phone.Release.ConvertAll(m => m.Text));
+            CollectionAssert.AreEqual(new[] { 6, 13, 17, 19, 20 }, _phone.Release.ConvertAll(m => (m.When.Date - Today).Days));
+
+            // The game learned the day five days before: the earlier ones are not sent late.
+            SaveList(_dir, 5);
+            ReleaseNotifications.Sync();
+            CollectionAssert.AreEqual(new[] { 2, 4, 5 }, _phone.Release.ConvertAll(m => (m.When.Date - Today).Days));
+        }
+
         [Test]
         public void SettingsButton_TurnsTheMessageOffAndOn()
         {
@@ -426,6 +503,49 @@ namespace EchoLocation.Tests
             ReleaseNotifications.Toggle(null);
             Assert.AreEqual(1, _phone.SettingsOpened);
             Assert.AreEqual(0, _phone.Asked);
+        }
+
+        // Gor, 24 Dec: someone who stops playing is asked to come back.
+        [Test]
+        public void ComeBackMessage_CountsFromTheLastPlay_AndNeverSharesADay()
+        {
+            SavedProgress.Pass(13);
+            SaveList(_dir);
+            ReleaseNotifications.Sync();
+            Assert.AreEqual(1, _phone.Planned.Count);
+            Assert.AreEqual(14, (_phone.Planned[0].When.Date - DateTime.Now.Date).Days);
+            Assert.AreEqual("Come back! Level 14 is waiting for you", _phone.Planned[0].Text);
+
+            SavedProgress.Pass(40);
+            ReleaseNotifications.Sync();
+            Assert.IsEmpty(_phone.Planned, "no level left to play");
+
+            SavedProgress.Pass(13);
+            SaveList(_dir, 15);
+            ReleaseNotifications.Sync();
+            Assert.AreEqual(5, _phone.Release.Count);
+            CollectionAssert.AllItemsAreUnique(_phone.Planned.ConvertAll(m => m.When.Date), "14 and 15 days ahead are taken");
+
+            ReleaseNotifications.Toggle(null);
+            Assert.IsEmpty(_phone.Planned, "switched off in Settings");
+        }
+
+        [UnityTest]
+        public IEnumerator StartMenu_AsksOnlyAfterFiveLevels()
+        {
+            SavedProgress.Pass(4);
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, _phone.Asked);
+            SavedProgress.Pass(5);
+            for (int i = 0; i < 2; i++)
+            {
+                TestScenes.LoadMenu();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(1, _phone.Asked);
+            }
         }
 
         // The check at every start: the server's list replaces the phone's copy.
