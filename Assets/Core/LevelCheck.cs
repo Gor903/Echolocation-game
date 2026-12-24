@@ -56,6 +56,12 @@ namespace EchoLocation.Core
             }
 
             CheckBodies(level, room, problems);
+            for (int i = 0; i < level.Zones.Count; i++)
+            {
+                var zone = new Polygon(level.Zones[i].Points);
+                if (!zone.IsSimple()) problems.Add($"dead zone {i + 1}'s edges cross each other");
+                if (zone.Contains(level.Spawn)) problems.Add($"spawn is inside dead zone {i + 1}");
+            }
 
             if (ClearanceAt(level, level.Spawn) < playerRadius)
                 problems.Add($"spawn is closer than {playerRadius} m to a wall or object");
@@ -63,7 +69,9 @@ namespace EchoLocation.Core
             if (!findWalk) return problems;
 
             if (problems.Count == 0 && !ExitReachable(level, playerRadius))
-                problems.Add("the player can't walk from the spawn to the exit");
+                problems.Add(level.Zones.Count > 0 && ExitReachable(level, playerRadius, zonesKill: false)
+                    ? "a dead zone strikes before the player can get through it"
+                    : "the player can't walk from the spawn to the exit");
 
             // A sliding wall must leave the way free at one of its stops.
             for (int i = 0; i < level.Movers.Count && problems.Count == 0; i++)
@@ -159,12 +167,13 @@ namespace EchoLocation.Core
         // Can the player walk from the spawn onto the exit, picking up keys
         // and stepping on plates on the way (each opens its doors)?
         // openDoors false: with every door shut, as if keys/plates did nothing.
-        public static bool ExitReachable(LevelData level, float playerRadius, bool openDoors = true, float step = 0.1f, Vec2[] extraSolid = null)
+        // zonesKill: every dead zone must be left again before it strikes.
+        public static bool ExitReachable(LevelData level, float playerRadius, bool openDoors = true, float step = 0.1f, Vec2[] extraSolid = null, bool zonesKill = true)
         {
             var open = new bool[level.Doors.Count];
             while (true)
             {
-                var grid = Flood(level, playerRadius, open, step, extraSolid);
+                var grid = Flood(level, playerRadius, open, step, extraSolid, zonesKill);
                 if (grid.Reached(level.Exit.Contains)) return true;
                 if (!openDoors) return false;
 
@@ -207,8 +216,11 @@ namespace EchoLocation.Core
 
         // Flood fill on a grid of player-centre positions. A cell is open
         // when it is inside the room, outside every object and closed door,
-        // and at least playerRadius from every edge.
-        private static FloodResult Flood(LevelData level, float playerRadius, bool[] doorOpen, float step, Vec2[] extraSolid)
+        // and at least playerRadius from every edge. In a dead zone it must
+        // also be reached in time: `spent` is the shortest time in the zone on
+        // the way to a cell (0 outside), so a cell is looked at again when a
+        // quicker way to it turns up.
+        private static FloodResult Flood(LevelData level, float playerRadius, bool[] doorOpen, float step, Vec2[] extraSolid, bool zonesKill)
         {
             var result = new FloodResult();
             var room = new Polygon(level.Room);
@@ -247,6 +259,10 @@ namespace EchoLocation.Core
             state[sy * nx + sx] = 1;
             queue.Enqueue((sx, sy));
 
+            var zones = new List<Polygon>();
+            if (zonesKill) foreach (var z in level.Zones) zones.Add(new Polygon(z.Points));
+            if (zones.Count > 0) return FloodInTime();
+
             while (queue.Count > 0)
             {
                 var (x, y) = queue.Dequeue();
@@ -270,6 +286,64 @@ namespace EchoLocation.Core
                 }
             }
             return result;
+
+            FloodResult FloodInTime()
+            {
+                var spent = new float[nx * ny];
+                var zoneOf = new int[nx * ny];
+                var queued = new bool[nx * ny];
+                for (int i = 0; i < spent.Length; i++) spent[i] = float.PositiveInfinity;
+                int ZoneAt(int x, int y) => zones.FindIndex(z => z.Contains(CellCentre(x, y)));
+                bool IsOpen(int x, int y)
+                {
+                    if (x < 0 || y < 0 || x >= nx || y >= ny) return false;
+                    int i = y * nx + x;
+                    if (state[i] == 0)
+                    {
+                        state[i] = (sbyte)(Open(x, y) ? 1 : -1);
+                        zoneOf[i] = ZoneAt(x, y);
+                    }
+                    return state[i] == 1;
+                }
+
+                spent[sy * nx + sx] = 0f;
+                zoneOf[sy * nx + sx] = ZoneAt(sx, sy);
+                while (queue.Count > 0)
+                {
+                    var (x, y) = queue.Dequeue();
+                    int from = y * nx + x;
+                    queued[from] = false;
+                    for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0 || !IsOpen(x + dx, y + dy)) continue;
+                        // No cutting across a corner.
+                        if (dx != 0 && dy != 0 && (!IsOpen(x + dx, y) || !IsOpen(x, y + dy))) continue;
+                        int to = (y + dy) * nx + x + dx;
+                        float time = 0f;
+                        if (zoneOf[to] >= 0)
+                        {
+                            // A zone next to this one starts its own warning.
+                            float before = zoneOf[from] == zoneOf[to] ? spent[from] : 0f;
+                            time = before + step * (dx != 0 && dy != 0 ? 1.41421356f : 1f) / PlayerSpeed;
+                            if (time > level.Zones[zoneOf[to]].Warn - ZoneTimeToSpare) continue;
+                        }
+                        if (time >= spent[to] - 1e-5f) continue;
+                        spent[to] = time;
+                        if (queued[to]) continue;
+                        queued[to] = true;
+                        queue.Enqueue((x + dx, y + dy));
+                    }
+                }
+                for (int i = 0; i < spent.Length; i++)
+                    if (!float.IsPositiveInfinity(spent[i])) result.Cells.Add(CellCentre(i % nx, i / nx));
+                return result;
+            }
         }
+
+        // Tuning.asset's moveSpeed.
+        private const float PlayerSpeed = 2.2f;
+        // A dead zone must leave the quickest way through it this much slack.
+        public const float ZoneTimeToSpare = 0.4f;
     }
 }

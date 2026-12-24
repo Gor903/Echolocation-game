@@ -73,8 +73,8 @@ namespace EchoLocation.Game
         private float _startedAt;
 
         public int WavesUsed { get; private set; }
-        // Why the level was lost (red, a hunter, or no waves left on a boss level).
-        public enum LossReason { None, TouchedRed, OutOfWaves, Caught }
+        // Why the level was lost (red, a hunter, a dead zone, or no waves left on a boss level).
+        public enum LossReason { None, TouchedRed, OutOfWaves, Caught, DeadZone }
         public LossReason Loss { get; private set; }
         // Boss level: every tenth (Core.Boss), or any level with a wave
         // limit when it is played on its own (tests, forced level).
@@ -126,6 +126,12 @@ namespace EchoLocation.Game
                 _plateMarkers.Add(FloorMarker.Create($"Plate_{level.Plates[i].Id}", room.transform, level.Plates[i].Center, level.Plates[i].Size,
                     FloorMarker.PlateColour, diamond: false, chimePitch: 0.75f, tuning, room));
             InitMoving(listener);
+            _zones = new ZoneClock[level.Zones.Count];
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                _zones[i] = new ZoneClock(level.Zones[i]);
+                _zoneViews.Add(DeadZoneView.Create($"DeadZone_{i + 1}", room.transform, level.Zones[i], tuning.noEchoWallColor));
+            }
             _keyTaken = new bool[level.Keys.Count];
             _plateLatched = new bool[level.Plates.Count];
             _plateOpenUntil = new float[level.Plates.Count];
@@ -284,7 +290,30 @@ namespace EchoLocation.Game
                 Die(LossReason.TouchedRed);
                 return;
             }
+            if (StruckByZone(pos))
+            {
+                Die(LossReason.DeadZone);
+                return;
+            }
             if (_level.Exit.Contains(pos)) Complete();
+        }
+
+        // Dead zones (Gor, 24 Dec). The red of the strike stays on the floor
+        // while the player is shown what killed them.
+        private ZoneClock[] _zones = System.Array.Empty<ZoneClock>();
+        private readonly System.Collections.Generic.List<DeadZoneView> _zoneViews = new System.Collections.Generic.List<DeadZoneView>();
+
+        public ZoneClock Zone(int zone) => _zones[zone];
+
+        private bool StruckByZone(Vec2 pos)
+        {
+            bool struck = false;
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                struck |= _zones[i].Advance(Time.deltaTime, new Polygon(_level.Zones[i].Points).Contains(pos));
+                _zoneViews[i].Show(_zones[i]);
+            }
+            return struck;
         }
 
         private void UpdateKeys(Vec2 pos)
@@ -442,7 +471,7 @@ namespace EchoLocation.Game
         // A sliding wall held up by the player this long turns back, so it
         // can never shut them in for good.
         private const float PinnedSeconds = 0.5f;
-        // A noise hunter at rest breathes this often, so it can be found.
+        // A listening hunter at rest breathes this often, so it can be found.
         private const float BreathSeconds = 3f;
         private const float ChaseStepSeconds = 0.45f;
         // A sliding wall scrapes (a red block buzzes) this often, and a small
@@ -458,7 +487,7 @@ namespace EchoLocation.Game
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
-        // Per hunter: its mind (noise hunters only; null for a patrol).
+        // Per hunter: its mind (null for a patrol).
         private NoiseChase[] _chases = System.Array.Empty<NoiseChase>();
         private SoundSourceMarker[] _bodySounds;
         private float[] _nextSound;
@@ -487,8 +516,8 @@ namespace EchoLocation.Game
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
                 // Neighbours take turns instead of sounding at once.
                 _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
-                if (b >= movers && _level.Hunters[b - movers].Kind == HunterKind.Noise)
-                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level);
+                if (b >= movers && _level.Hunters[b - movers].Kind != HunterKind.Patrol)
+                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level, _tuning.playerRadius);
             }
             if (_player != null) _player.MoveWorld = StepMoving;
         }
@@ -721,12 +750,15 @@ namespace EchoLocation.Game
             SonarStyle.Title(title, 70, SonarStyle.Red);
             bool outOfWaves = Loss == LossReason.OutOfWaves;
             bool caught = Loss == LossReason.Caught;
-            title.text = SonarStyle.Caps(Strings.Get(outOfWaves ? StringKey.OutOfWaves : caught ? StringKey.Caught : StringKey.RedIsDeadly));
+            bool deadZone = Loss == LossReason.DeadZone;
+            title.text = SonarStyle.Caps(Strings.Get(deadZone ? StringKey.DeadZone : outOfWaves ? StringKey.OutOfWaves : caught ? StringKey.Caught : StringKey.RedIsDeadly));
             int number = LevelSession.ForcedLevelId == null ? LevelSession.CurrentIndex + 1 : 0;
             var detail = SonarStyle.MakeText(panel, "Detail", new Vector2(0.5f, 0.5f), new Vector2(0f, -25f), new Vector2(1600f, 50f));
             SonarStyle.Label(detail, SonarStyle.LabelFontSize, SonarStyle.Muted);
             if (outOfWaves)
                 detail.text = SonarStyle.Caps(Strings.Format(StringKey.OutOfWavesOnLevel, _level.WaveLimit, number));
+            else if (deadZone)
+                detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.DeadZoneOnLevel, number) : Strings.Get(StringKey.DeadZoneDetail));
             else if (caught)
                 detail.text = SonarStyle.Caps(number > 0 ? Strings.Format(StringKey.CaughtOnLevel, number) : Strings.Get(StringKey.CaughtDetail));
             else

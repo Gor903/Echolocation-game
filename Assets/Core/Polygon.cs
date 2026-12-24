@@ -57,6 +57,43 @@ namespace EchoLocation.Core
             return SignedArea() >= 0 ? cross < 0f : cross > 0f;
         }
 
+        // Splits the shape into triangles (three corner numbers each) by
+        // cutting off one corner at a time; any simple shape, either winding.
+        public int[] Triangles()
+        {
+            var left = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < Count; i++) left.Add(i);
+            if (SignedArea() < 0f) left.Reverse();
+            var triangles = new System.Collections.Generic.List<int>();
+            while (left.Count > 3)
+            {
+                int cut = -1;
+                for (int i = 0; i < left.Count && cut < 0; i++)
+                    if (IsEar(left, i)) cut = i;
+                if (cut < 0) cut = 0; // only for a shape that crosses itself
+                triangles.Add(left[(cut + left.Count - 1) % left.Count]);
+                triangles.Add(left[cut]);
+                triangles.Add(left[(cut + 1) % left.Count]);
+                left.RemoveAt(cut);
+            }
+            triangles.AddRange(left);
+            return triangles.ToArray();
+        }
+
+        private bool IsEar(System.Collections.Generic.List<int> left, int i)
+        {
+            int ia = left[(i + left.Count - 1) % left.Count], ib = left[i], ic = left[(i + 1) % left.Count];
+            Vec2 a = _points[ia], b = _points[ib], c = _points[ic];
+            if (Vec2.Cross(b - a, c - b) < 0f) return false;
+            foreach (int k in left)
+            {
+                if (k == ia || k == ib || k == ic) continue;
+                var p = _points[k];
+                if (Vec2.Cross(b - a, p - a) >= 0f && Vec2.Cross(c - b, p - b) >= 0f && Vec2.Cross(a - c, p - c) >= 0f) return false;
+            }
+            return true;
+        }
+
         public bool IsSimple()
         {
             int n = Count;

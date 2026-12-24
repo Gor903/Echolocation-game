@@ -1,0 +1,22 @@
+// Moving test 5: a hunter that guesses where you are going (Gor, 24 Dec).
+// Two halls lead to the exit. It waits at the far side and goes ahead of
+// your last two waves. Send two waves toward one hall, then walk the other
+// in silence.
+{
+  "format": 4,
+  "name": "Predicting hunter",
+  "hint": "It goes where your last two waves lead. Fool it",
+
+  "room": [[-6, -3.5], [6, -3.5], [6, 3.5], [-6, 3.5]],
+
+  "spawn": [-5.2, 0],
+  "exit": { "at": [5.2, 0], "size": 0.8 },
+
+  "objects": [
+    { "kind": "wall", "at": [0, 0], "size": [5.4, 3.4] }
+  ],
+
+  "hunters": [{ "kind": "predictor", "at": [3.6, 0], "speed": 1.5, "lead": 2.5 }],
+
+  "stars": { "three": 4, "two": 7 }
+}
