@@ -279,7 +279,8 @@ namespace EchoLocation.Tests
             DebugSeams.ForcePlayerAt(_player, new Vector2(-4.8f, 2.6f));
             yield return null;
             yield return SendWave();
-            yield return new WaitForSeconds(0.7f); // the voice needs a moment between waves
+            // The next wave is allowed once this one has died away.
+            yield return new WaitForSeconds(_room.tuning.lifeSeconds + _room.tuning.voiceCooldown + 0.1f);
             DebugSeams.ForcePlayerAt(_player, new Vector2(-3.8f, 2.6f));
             yield return null;
             yield return SendWave();

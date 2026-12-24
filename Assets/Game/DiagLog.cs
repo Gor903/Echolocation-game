@@ -20,7 +20,9 @@ namespace EchoLocation.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Start0()
         {
-            if (!Debug.isDebugBuild) return;
+            // Not in the Editor, which also counts as a debug build: a line in
+            // the middle of a test that allows no logs failed it (24 Dec).
+            if (!Debug.isDebugBuild || Application.isEditor) return;
             var go = new GameObject("DiagLog");
             DontDestroyOnLoad(go);
             go.AddComponent<DiagLog>();

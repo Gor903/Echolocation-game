@@ -4,7 +4,8 @@
     publish_levels.py <cloud/levels> <target> yes|no
 
 "no" leaves unreleased packs out: the online packs-test.json becomes a copy of packs.json,
-and only level files that packs.json or index.json (old builds) list are copied. The project's
+and only level files that packs.json lists are copied. index.json, which builds from before
+19 December 2026 read, goes online with no packs: those builds say there are no new levels. The project's
 own cloud/levels keeps everything, for Unity and the tests.
 """
 import json
@@ -23,9 +24,10 @@ def main(source, target, test_packs):
     if test_packs not in ("yes", "no"):
         sys.exit(f"test packs must be yes or no, not {test_packs!r}")
     source, target = Path(source), Path(target)
-    lists = {"index.json": "index.json", "packs.json": "packs.json",
+    lists = {"packs.json": "packs.json",
              "packs-test.json": "packs-test.json" if test_packs == "yes" else "packs.json"}
     target.mkdir(parents=True)
+    (target / "index.json").write_text('{ "format": 1, "packs": [] }\n', encoding="utf-8")
     levels = set()
     for name, copy_of in lists.items():
         shutil.copy(source / copy_of, target / name)
