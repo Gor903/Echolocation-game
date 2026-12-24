@@ -112,8 +112,8 @@ namespace EchoLocation.Tests
             var door1 = new Vec2(-3.95f, 0);
             Assert.IsFalse(Dies(door1, new Vec2(-0.8f, 1.5f), new Vec2(0, 1.5f), new Vec2(0, -2.4f), new Vec2(0.95f, -2.4f),
                 new Vec2(2.3f, -1.55f), new Vec2(2.7f, -1.55f), new Vec2(4.6f, -1.5f), new Vec2(5.1f, 2)), "straight through both rooms");
-            foreach (var spot in new[] { new Vec2(-3.6f, 3.3f), new Vec2(-1.1f, 3.3f), new Vec2(-3.6f, -3.3f), new Vec2(-1.1f, -2.4f), new Vec2(-3.1f, -2.2f) })
-                Assert.IsTrue(Dies(door1, new Vec2(-3.5f, 0), spot), $"{spot.X}, {spot.Y} is a hiding place");
+            foreach (var spot in new[] { new Vec2(-3.6f, 3.3f), new Vec2(-1.1f, 3.3f), new Vec2(-3.6f, -3.3f), new Vec2(-1.1f, -3.3f), new Vec2(-3.1f, -2.2f) })
+                Assert.IsTrue(Dies(door1, new Vec2(spot.X, 0), spot), $"{spot.X}, {spot.Y} is a hiding place");
             Assert.IsFalse(Dies(door1, new Vec2(-3f, 0), door1), "changing your mind at the door is allowed");
         }
 
