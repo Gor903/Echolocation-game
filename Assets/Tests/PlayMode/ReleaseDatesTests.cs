@@ -21,7 +21,7 @@ namespace EchoLocation.Tests
         {
             public NotificationPermission Answer = NotificationPermission.Allowed;
             public readonly List<(DateTime When, string Text)> Planned = new List<(DateTime, string)>();
-            public List<(DateTime When, string Text)> Release => Planned.FindAll(m => m.Text.StartsWith("Levels "));
+            public List<(DateTime When, string Text)> Release => Planned.FindAll(m => !m.Text.StartsWith("Come back"));
             // The last one: the release day's.
             public DateTime? When => Release.Count > 0 ? Release[Release.Count - 1].When : (DateTime?)null;
             public string Text => Release[Release.Count - 1].Text;
@@ -466,8 +466,8 @@ namespace EchoLocation.Tests
             ReleaseNotifications.Sync();
             CollectionAssert.AreEqual(new[]
             {
-                "Levels 41-80 come out in 14 days", "Levels 41-80 come out in 7 days", "Levels 41-80 come out in 3 days",
-                "Levels 41-80 come out tomorrow", "Levels 41-80 are out!",
+                "New levels will be available in 14 days", "New levels will be available in 7 days", "New levels will be available in 3 days",
+                "New levels will be available tomorrow", "Levels 41-80 are out!",
             }, _phone.Release.ConvertAll(m => m.Text));
             CollectionAssert.AreEqual(new[] { 6, 13, 17, 19, 20 }, _phone.Release.ConvertAll(m => (m.When.Date - Today).Days));
 
@@ -507,24 +507,24 @@ namespace EchoLocation.Tests
 
         // Gor, 24 Dec: someone who stops playing is asked to come back.
         [Test]
-        public void ComeBackMessages_CountFromTheLastPlay_AndNeverShareADay()
+        public void ComeBackMessage_CountsFromTheLastPlay_AndNeverSharesADay()
         {
             SavedProgress.Pass(13);
             SaveList(_dir);
             ReleaseNotifications.Sync();
-            CollectionAssert.AreEqual(new[] { 3, 7, 14 }, _phone.Planned.ConvertAll(m => (m.When.Date - DateTime.Now.Date).Days));
-            Assert.AreEqual("Level 14 is waiting for you", _phone.Planned[0].Text);
+            Assert.AreEqual(1, _phone.Planned.Count);
+            Assert.AreEqual(14, (_phone.Planned[0].When.Date - DateTime.Now.Date).Days);
+            Assert.AreEqual("Come back! Level 14 is waiting for you", _phone.Planned[0].Text);
 
             SavedProgress.Pass(40);
             ReleaseNotifications.Sync();
             Assert.IsEmpty(_phone.Planned, "no level left to play");
 
             SavedProgress.Pass(13);
-            SaveList(_dir, 10);
+            SaveList(_dir, 15);
             ReleaseNotifications.Sync();
-            var days = _phone.Planned.ConvertAll(m => m.When.Date);
-            CollectionAssert.AllItemsAreUnique(days);
-            Assert.AreEqual(4, _phone.Release.Count, "7, 3 and 1 days before, and the day");
+            Assert.AreEqual(5, _phone.Release.Count);
+            CollectionAssert.AllItemsAreUnique(_phone.Planned.ConvertAll(m => m.When.Date), "14 and 15 days ahead are taken");
 
             ReleaseNotifications.Toggle(null);
             Assert.IsEmpty(_phone.Planned, "switched off in Settings");

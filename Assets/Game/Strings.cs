@@ -88,9 +88,7 @@ namespace EchoLocation.Game
         LevelsAreOut,
         LevelsOutTomorrow,
         LevelsOutInDays,
-        ComeBackLevelWaits,
-        ComeBackQuiet,
-        ComeBackLightUp,
+        ComeBack,
         Notifications,
         NotificationChannel,
         NotificationChannelAbout,
@@ -210,14 +208,12 @@ namespace EchoLocation.Game
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
             { StringKey.GetLevels, "Get levels {0}" },
-            // The notifications on a release day and before it; {0} "41-80", {1} days.
+            // The notifications on a release day ("41-80") and before it (days).
             { StringKey.LevelsAreOut, "Levels {0} are out!" },
-            { StringKey.LevelsOutTomorrow, "Levels {0} come out tomorrow" },
-            { StringKey.LevelsOutInDays, "Levels {0} come out in {1} days" },
-            // The notifications when nobody played for 3, 7 and 14 days; {0} the next level.
-            { StringKey.ComeBackLevelWaits, "Level {0} is waiting for you" },
-            { StringKey.ComeBackQuiet, "It's quiet in the dark. Ready for level {0}?" },
-            { StringKey.ComeBackLightUp, "Come back and light up level {0}" },
+            { StringKey.LevelsOutTomorrow, "New levels will be available tomorrow" },
+            { StringKey.LevelsOutInDays, "New levels will be available in {0} days" },
+            // The notification for someone who hasn't played for a long time; {0} the next level.
+            { StringKey.ComeBack, "Come back! Level {0} is waiting for you" },
             { StringKey.Notifications, "Notifications" },
             { StringKey.NotificationChannel, "New levels and reminders" },
             { StringKey.NotificationChannelAbout, "Tells you when new levels come out, and reminds you to play" },

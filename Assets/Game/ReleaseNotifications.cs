@@ -8,21 +8,18 @@ namespace EchoLocation.Game
     // Messages 14, 7, 3 and 1 days before the next levels come out, and on the
     // day: "Levels 41-80 are out!" (Gor, 24 Dec; on by default). The phone
     // shows them by itself, without a server: the game plans them from the pack
-    // list and plans them again whenever the list changes. "Come back"
-    // messages too (Gor, 24 Dec): 3, 7 and 14 days after the player last
-    // played; leaving the game plans them again. iPhones and Android 13+ first
+    // list and plans them again whenever the list changes. One "come
+    // back" message too (Gor, 24 Dec), for a player who hasn't played for a
+    // long time; leaving the game plans it again. iPhones and Android 13+ first
     // ask the player, once, when MORE LEVELS first shows a release
     // day, or on the start menu after five levels.
     public static class ReleaseNotifications
     {
         private const string OnKey = "releaseNotifications";
         private const int AskAfterLevels = 5;
+        private const int ComeBackDays = 14;
         private const int ComeBackHour = 18;
-        private const int FirstComeBackId = 10;
-        private static readonly (int Days, StringKey Text)[] ComeBack =
-        {
-            (3, StringKey.ComeBackLevelWaits), (7, StringKey.ComeBackQuiet), (14, StringKey.ComeBackLightUp),
-        };
+        private const int ComeBackId = 10;
 
         private static INotificationService _service;
 
@@ -83,24 +80,21 @@ namespace EchoLocation.Game
                 // The game learned the day too late for this one.
                 if (when <= DateTime.Now) continue;
                 string text = days == 0 ? Strings.Format(StringKey.LevelsAreOut, range)
-                    : days == 1 ? Strings.Format(StringKey.LevelsOutTomorrow, range)
-                    : Strings.Format(StringKey.LevelsOutInDays, range, days);
+                    : days == 1 ? Strings.Get(StringKey.LevelsOutTomorrow)
+                    : Strings.Format(StringKey.LevelsOutInDays, days);
                 Service.Schedule(i + 1, when, Strings.Get(StringKey.Title), text);
                 taken.Add(when.Date);
             }
         }
 
-        // Not on a day that already has a message, and not for someone with no level left to play.
+        // The next day if that one already has a message; none for someone with no level left to play.
         private static void PlanComeBack(HashSet<DateTime> taken)
         {
             int passed = LevelSession.PassedInARow();
             if (passed >= LevelSession.Count) return;
-            for (int i = 0; i < ComeBack.Length; i++)
-            {
-                var day = DateTime.Now.Date.AddDays(ComeBack[i].Days);
-                if (taken.Contains(day)) continue;
-                Service.Schedule(FirstComeBackId + i, day.AddHours(ComeBackHour), Strings.Get(StringKey.Title), Strings.Format(ComeBack[i].Text, passed + 1));
-            }
+            var day = DateTime.Now.Date.AddDays(ComeBackDays);
+            while (taken.Contains(day)) day = day.AddDays(1);
+            Service.Schedule(ComeBackId, day.AddHours(ComeBackHour), Strings.Get(StringKey.Title), Strings.Format(StringKey.ComeBack, passed + 1));
         }
 
         // The start menu: someone who has played a little may like a reminder.
