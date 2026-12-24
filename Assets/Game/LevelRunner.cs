@@ -126,6 +126,13 @@ namespace EchoLocation.Game
                 _plateMarkers.Add(FloorMarker.Create($"Plate_{level.Plates[i].Id}", room.transform, level.Plates[i].Center, level.Plates[i].Size,
                     FloorMarker.PlateColour, diamond: false, chimePitch: 0.75f, tuning, room));
             InitMoving(listener);
+            _bells = new BellClock[level.Bells.Count];
+            for (int i = 0; i < _bells.Length; i++)
+            {
+                _bells[i] = new BellClock(level.Bells[i]);
+                _bellViews.Add(DecoyBellView.Create($"DecoyBell_{i + 1}", room.transform, level.Bells[i], room, tuning, listener,
+                    boot != null ? boot.waveRendererGpu : null));
+            }
             _zones = new ZoneClock[level.Zones.Count];
             for (int i = 0; i < _zones.Length; i++)
             {
@@ -234,14 +241,16 @@ namespace EchoLocation.Game
             RefreshCounter();
             RevealMarkers(origin);
             foreach (var chase in _chases) chase?.Hear(origin.ToCore(), _tuning.waveSpeed);
+            foreach (var sleeper in _sleepers) sleeper?.Hear(origin.ToCore(), _tuning.waveSpeed);
         }
 
-        // Exit, keys and plates answer any wave, the player's or a source's.
+        // Exit, keys, plates and bells answer any wave, the player's or a source's.
         private void RevealMarkers(Vector2 origin)
         {
             _exit.OnWave(origin);
             for (int i = 0; i < _keyMarkers.Count; i++) if (!_keyTaken[i]) _keyMarkers[i].OnWave(origin);
             foreach (var m in _plateMarkers) m.OnWave(origin);
+            foreach (var b in _bellViews) b.OnWave(origin);
         }
 
         public void Update()
@@ -275,6 +284,7 @@ namespace EchoLocation.Game
             UpdateKeys(pos);
             UpdatePlates(pos);
             UpdateTimedDoors(pos);
+            UpdateBells(pos);
             // Before red: a hunter's edges are red too.
             int hunter = TouchedHunter(pos);
             if (hunter >= 0)
@@ -296,6 +306,25 @@ namespace EchoLocation.Game
                 return;
             }
             if (_level.Exit.Contains(pos)) Complete();
+        }
+
+        // Decoy bells (Gor, 24 Dec).
+        private BellClock[] _bells = System.Array.Empty<BellClock>();
+        private readonly System.Collections.Generic.List<DecoyBellView> _bellViews = new System.Collections.Generic.List<DecoyBellView>();
+
+        public BellClock Bell(int bell) => _bells[bell];
+
+        private void UpdateBells(Vec2 pos)
+        {
+            for (int i = 0; i < _bells.Length; i++)
+            {
+                var bell = _level.Bells[i];
+                bool rang = _bells[i].Advance(Time.deltaTime, bell.TouchedFrom(pos));
+                _bellViews[i].Show(_bells[i], rang);
+                if (!rang) continue;
+                foreach (var chase in _chases) chase?.HearBell(bell.Position, _tuning.waveSpeed);
+                foreach (var sleeper in _sleepers) sleeper?.Hear(bell.Position, _tuning.waveSpeed, bell: true);
+            }
         }
 
         // Dead zones (Gor, 24 Dec). The red of the strike stays on the floor
@@ -474,6 +503,8 @@ namespace EchoLocation.Game
         // A listening hunter at rest breathes this often, so it can be found.
         private const float BreathSeconds = 3f;
         private const float ChaseStepSeconds = 0.45f;
+        // A woken sleeper runs.
+        private const float RunStepSeconds = 0.28f;
         // A sliding wall scrapes (a red block buzzes) this often, and a small
         // light on it shows with each sound (Gor, 22 Dec).
         private const float SliderSoundSeconds = 1f;
@@ -487,15 +518,19 @@ namespace EchoLocation.Game
 
         private PathWalker[] _walkers = System.Array.Empty<PathWalker>();
         private float[] _pinnedFor;
-        // Per hunter: its mind (null for a patrol).
+        // Per hunter: its mind (null for one of another kind; a patrol has none).
         private NoiseChase[] _chases = System.Array.Empty<NoiseChase>();
+        private SleeperMind[] _sleepers = System.Array.Empty<SleeperMind>();
+        private SleeperView[] _sleeperViews;
         private SoundSourceMarker[] _bodySounds;
         private float[] _nextSound;
 
         public Vec2 MoverPosition(int mover) => _walkers[mover].Position;
         public Vec2 HunterPosition(int hunter) =>
-            _chases[hunter] != null ? _chases[hunter].Position : _walkers[_level.Movers.Count + hunter].Position;
+            _chases[hunter] != null ? _chases[hunter].Position
+            : _sleepers[hunter] != null ? _sleepers[hunter].Position : _walkers[_level.Movers.Count + hunter].Position;
         public bool HunterChasing(int hunter) => _chases[hunter] != null && _chases[hunter].Moving;
+        public SleeperMind Sleeper(int hunter) => _sleepers[hunter];
 
         private void InitMoving(Transform listener)
         {
@@ -504,6 +539,8 @@ namespace EchoLocation.Game
             _walkers = new PathWalker[count];
             _pinnedFor = new float[movers];
             _chases = new NoiseChase[hunters];
+            _sleepers = new SleeperMind[hunters];
+            _sleeperViews = new SleeperView[hunters];
             _bodySounds = new SoundSourceMarker[count];
             _nextSound = new float[count];
             for (int b = 0; b < count; b++)
@@ -516,8 +553,18 @@ namespace EchoLocation.Game
                 _bodySounds[b].Carry(body.Stops[0], body.Radius);
                 // Neighbours take turns instead of sounding at once.
                 _nextSound[b] = b < movers ? 0.4f + SliderSoundSeconds * b / movers : 1f;
-                if (b >= movers && _level.Hunters[b - movers].Kind != HunterKind.Patrol)
-                    _chases[b - movers] = new NoiseChase(_level.Hunters[b - movers], _level, _tuning.playerRadius);
+                if (b < movers) continue;
+                int h = b - movers;
+                var hunter = _level.Hunters[h];
+                if (hunter.Kind == HunterKind.Sleeper)
+                {
+                    _sleepers[h] = new SleeperMind(hunter, _level);
+                    _sleeperViews[h] = SleeperView.Create($"Sleeper_{h + 1}", _room.transform, hunter, _bodySounds[b]);
+                }
+                else if (hunter.Kind != HunterKind.Patrol)
+                {
+                    _chases[h] = new NoiseChase(hunter, _level, _tuning.playerRadius);
+                }
             }
             if (_player != null) _player.MoveWorld = StepMoving;
         }
@@ -537,7 +584,11 @@ namespace EchoLocation.Game
         {
             if (Completed || Dead) return player;
             for (int m = 0; m < _level.Movers.Count; m++) player = StepMover(m, player, dt);
-            for (int h = 0; h < _level.Hunters.Count; h++) StepHunter(h, dt);
+            for (int h = 0; h < _level.Hunters.Count; h++)
+            {
+                if (_sleepers[h] != null) StepSleeper(h, player, dt);
+                else StepHunter(h, dt);
+            }
             return player;
         }
 
@@ -618,6 +669,34 @@ namespace EchoLocation.Game
                 bool resting = chase != null && !chase.Moving;
                 _bodySounds[b].Sound(resting ? SourceSound.Growl : SourceSound.Step, resting ? 0.5f : 1f);
                 _nextSound[b] = resting ? BreathSeconds : chase != null ? ChaseStepSeconds : hunter.Every;
+            }
+        }
+
+        private void StepSleeper(int h, Vec2 player, float dt)
+        {
+            var hunter = _level.Hunters[h];
+            int b = _level.Movers.Count + h;
+            var sleeper = _sleepers[h];
+            int before = sleeper.Heard;
+            sleeper.Advance(dt, player, _room.Segments.All, _room.BodyFirstSegment(b), hunter.Shape.Length, _room.IsDoorOpen);
+            if (sleeper.Chasing)
+            {
+                _room.MoveBody(b, sleeper.Position);
+                _bodySounds[b].Carry(sleeper.Position, hunter.Radius);
+            }
+            _sleeperViews[h].Show(sleeper);
+
+            _nextSound[b] -= dt;
+            if (sleeper.Heard != before)
+            {
+                // It stirs, louder each time; the last one wakes it.
+                _bodySounds[b].Sound(SourceSound.Growl, sleeper.Awake ? 1.8f : 0.5f + 0.5f * sleeper.Heard / hunter.Wakes);
+                _nextSound[b] = sleeper.Awake ? SleeperMind.RiseSeconds : BreathSeconds;
+            }
+            else if (_nextSound[b] <= 0f)
+            {
+                _bodySounds[b].Sound(sleeper.Awake ? SourceSound.Step : SourceSound.Snore, sleeper.Awake ? 1.2f : 0.7f);
+                _nextSound[b] = sleeper.Awake ? RunStepSeconds : BreathSeconds;
             }
         }
 

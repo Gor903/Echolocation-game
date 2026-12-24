@@ -47,6 +47,14 @@ namespace EchoLocation.Core
                 foreach (var o in level.Objects)
                     if (new Polygon(o.Points).Contains(level.Sources[i].Position)) problems.Add($"sound source {i + 1} is inside an object");
             }
+            for (int i = 0; i < level.Bells.Count; i++)
+            {
+                var bell = level.Bells[i];
+                if (!room.Contains(bell.Position)) problems.Add($"bell {i + 1} is outside the room");
+                foreach (var o in level.Objects)
+                    if (new Polygon(o.Points).Contains(bell.Position)) problems.Add($"bell {i + 1} is inside an object");
+                if (bell.TouchedFrom(level.Spawn)) problems.Add($"bell {i + 1} is on the spawn (it would start by itself)");
+            }
             for (int i = 0; i < level.Doors.Count; i++)
             {
                 if (new Polygon(level.Doors[i].Points).Contains(level.Spawn)) problems.Add($"spawn is inside door {i + 1}");
