@@ -151,6 +151,8 @@ namespace EchoLocation.Tests
 
         // Every screen on an iPhone 17 Pro (Gor, 23 Dec), whose safe area
         // leaves out the camera cutout and the home bar.
+        // Some thirty pictures: a slow CI machine needs more than the usual three minutes.
+        [Timeout(600000)]
         [UnityTest]
         public IEnumerator IPhoneScreens()
         {
