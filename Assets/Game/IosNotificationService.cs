@@ -8,8 +8,6 @@ namespace EchoLocation.Game
 {
     public sealed class IosNotificationService : INotificationService
     {
-        private const int Id = 1;
-
         public IosNotificationService()
         {
             var args = NotificationCenterArgs.Default;
@@ -38,14 +36,13 @@ namespace EchoLocation.Game
             done?.Invoke();
         }
 
-        public void Schedule(DateTime when, string title, string text)
+        public void Schedule(int id, DateTime when, string title, string text)
         {
-            Cancel();
-            NotificationCenter.ScheduleNotification(new Notification { Identifier = Id, Title = title, Text = text },
+            NotificationCenter.ScheduleNotification(new Notification { Identifier = id, Title = title, Text = text },
                 new NotificationDateTimeSchedule(when));
         }
 
-        public void Cancel() => NotificationCenter.CancelScheduledNotification(Id);
+        public void CancelAll() => NotificationCenter.CancelAllScheduledNotifications();
 
         public void OpenSettings() => NotificationCenter.OpenNotificationSettings();
     }

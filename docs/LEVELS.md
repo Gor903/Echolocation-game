@@ -455,7 +455,8 @@ and the levels go online separately. No game update is needed:
 
 1. No day yet: phones say "Coming soon".
 2. "Upload date" puts only the day online. Phones show "Coming 14 Jan" and plan
-   their notification. It can be moved until the day comes.
+   their notifications: 14, 7, 3 and 1 days before, and on the day, at noon. A phone
+   learns the day when the game is opened. It can be moved until the day comes.
 3. "Upload pack", before that day, puts the levels online too. The game keeps
    them closed until then. Don't skip this: phones say "Levels 41-80 are out!" on
    the day by themselves.

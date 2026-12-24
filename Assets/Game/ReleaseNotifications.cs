@@ -4,10 +4,10 @@ using EchoLocation.Core;
 
 namespace EchoLocation.Game
 {
-    // One message on the day the next levels come out: "Levels 41-80 are
-    // out!" (Gor, 23 Dec: release days only, on by default). The phone shows
-    // it by itself, without a server: the game plans it from the pack list and
-    // plans it again whenever the list changes. iPhones and Android 13+ first
+    // Messages 14, 7, 3 and 1 days before the next levels come out, and on the
+    // day: "Levels 41-80 are out!" (Gor, 24 Dec; on by default). The phone
+    // shows them by itself, without a server: the game plans them from the pack
+    // list and plans them again whenever the list changes. iPhones and Android 13+ first
     // ask the player, once, when MORE LEVELS first shows a release day.
     public static class ReleaseNotifications
     {
@@ -48,19 +48,26 @@ namespace EchoLocation.Game
         public static string Label =>
             $"{Strings.Get(StringKey.Notifications)}: {Strings.Get(ShownOn ? StringKey.SwitchOn : StringKey.SwitchOff)}";
 
-        // Plans the message for the next release day, in place of the one planned before.
+        // Plans the messages for the next release day, in place of the ones planned before.
         public static void Sync()
         {
+            Service.CancelAll();
             var next = On ? PackAccess.NextRelease(CloudLevels.Remote, CloudLevels.ServerNowUtc) : null;
-            if (next == null)
-            {
-                Service.Cancel();
-                return;
-            }
+            if (next == null) return;
             var release = next.Release.Value;
             string range = PackAccess.RangeLabelAt(LevelSession.ShippedOrder.Count, new System.Collections.Generic.List<CloudPack>(CloudLevels.Remote), next.Id);
-            Service.Schedule(PackAccess.NotifyAt(release, TimeZoneInfo.Local.GetUtcOffset(release)),
-                Strings.Get(StringKey.Title), Strings.Format(StringKey.LevelsAreOut, range));
+            var day = PackAccess.NotifyAt(release, TimeZoneInfo.Local.GetUtcOffset(release));
+            for (int i = 0; i < PackAccess.MessageDays.Length; i++)
+            {
+                int days = PackAccess.MessageDays[i];
+                var when = day.AddDays(-days);
+                // The game learned the day too late for this one.
+                if (when <= DateTime.Now) continue;
+                string text = days == 0 ? Strings.Format(StringKey.LevelsAreOut, range)
+                    : days == 1 ? Strings.Format(StringKey.LevelsOutTomorrow, range)
+                    : Strings.Format(StringKey.LevelsOutInDays, range, days);
+                Service.Schedule(i + 1, when, Strings.Get(StringKey.Title), text);
+            }
         }
 
         // The phone's own question, the first time a release day is on screen.

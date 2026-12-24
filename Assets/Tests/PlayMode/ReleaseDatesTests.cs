@@ -20,8 +20,10 @@ namespace EchoLocation.Tests
         private sealed class FakePhone : INotificationService
         {
             public NotificationPermission Answer = NotificationPermission.Allowed;
-            public DateTime? When;
-            public string Text;
+            public readonly List<(DateTime When, string Text)> Planned = new List<(DateTime, string)>();
+            // The last one: the release day's.
+            public DateTime? When => Planned.Count > 0 ? Planned[Planned.Count - 1].When : (DateTime?)null;
+            public string Text => Planned[Planned.Count - 1].Text;
             public int Asked, SettingsOpened;
             public NotificationPermission Permission { get; set; } = NotificationPermission.NotAsked;
 
@@ -32,13 +34,8 @@ namespace EchoLocation.Tests
                 done?.Invoke();
             }
 
-            public void Schedule(DateTime when, string title, string text)
-            {
-                When = when;
-                Text = text;
-            }
-
-            public void Cancel() => When = null;
+            public void Schedule(int id, DateTime when, string title, string text) => Planned.Add((when, text));
+            public void CancelAll() => Planned.Clear();
             public void OpenSettings() => SettingsOpened++;
         }
 
@@ -458,6 +455,25 @@ namespace EchoLocation.Tests
             SaveList(_dir, 20);
             ReleaseNotifications.Sync();
             Assert.AreEqual(Today.AddDays(20), _phone.When.Value.Date);
+        }
+
+        // Gor, 24 Dec: 14, 7, 3 and 1 days before, then the release.
+        [Test]
+        public void MessagesCountDownToTheRelease()
+        {
+            SaveList(_dir, 20);
+            ReleaseNotifications.Sync();
+            CollectionAssert.AreEqual(new[]
+            {
+                "Levels 41-80 come out in 14 days", "Levels 41-80 come out in 7 days", "Levels 41-80 come out in 3 days",
+                "Levels 41-80 come out tomorrow", "Levels 41-80 are out!",
+            }, _phone.Planned.ConvertAll(m => m.Text));
+            CollectionAssert.AreEqual(new[] { 6, 13, 17, 19, 20 }, _phone.Planned.ConvertAll(m => (m.When.Date - Today).Days));
+
+            // The game learned the day five days before: the earlier ones are not sent late.
+            SaveList(_dir, 5);
+            ReleaseNotifications.Sync();
+            CollectionAssert.AreEqual(new[] { 2, 4, 5 }, _phone.Planned.ConvertAll(m => (m.When.Date - Today).Days));
         }
 
         [Test]

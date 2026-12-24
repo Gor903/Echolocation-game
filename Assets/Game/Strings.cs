@@ -86,6 +86,8 @@ namespace EchoLocation.Game
         BuyPackNoPrice,
         GetLevels,
         LevelsAreOut,
+        LevelsOutTomorrow,
+        LevelsOutInDays,
         Notifications,
         NotificationChannel,
         NotificationChannelAbout,
@@ -205,11 +207,13 @@ namespace EchoLocation.Game
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
             { StringKey.GetLevels, "Get levels {0}" },
-            // The notification on a release day; {0} "41-80".
+            // The notifications on a release day and before it; {0} "41-80", {1} days.
             { StringKey.LevelsAreOut, "Levels {0} are out!" },
+            { StringKey.LevelsOutTomorrow, "Levels {0} come out tomorrow" },
+            { StringKey.LevelsOutInDays, "Levels {0} come out in {1} days" },
             { StringKey.Notifications, "Notifications" },
             { StringKey.NotificationChannel, "New levels" },
-            { StringKey.NotificationChannelAbout, "Tells you the day new levels come out" },
+            { StringKey.NotificationChannelAbout, "Tells you when new levels come out" },
             // On a button that plays the ad for ten levels; {0} "21-30" (BlockAd).
             { StringKey.WatchAdToOpen, "Watch to open {0}" },
             { StringKey.AdNotFinished, "Watch to the end to open them" },

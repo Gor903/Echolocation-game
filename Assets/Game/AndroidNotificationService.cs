@@ -8,7 +8,6 @@ namespace EchoLocation.Game
     public sealed class AndroidNotificationService : INotificationService
     {
         private const string Channel = "releases";
-        private const int Id = 1;
         // Added to the app by Editor/NotificationsBuildStep.
         private const string Icon = "release_star";
 
@@ -42,14 +41,13 @@ namespace EchoLocation.Game
             done?.Invoke();
         }
 
-        public void Schedule(DateTime when, string title, string text)
+        public void Schedule(int id, DateTime when, string title, string text)
         {
-            Cancel();
             var notification = new AndroidNotification(title, text, when) { SmallIcon = Icon, ShouldAutoCancel = true };
-            AndroidNotificationCenter.SendNotificationWithExplicitID(notification, Channel, Id);
+            AndroidNotificationCenter.SendNotificationWithExplicitID(notification, Channel, id);
         }
 
-        public void Cancel() => AndroidNotificationCenter.CancelScheduledNotification(Id);
+        public void CancelAll() => AndroidNotificationCenter.CancelAllScheduledNotifications();
 
         public void OpenSettings() => AndroidNotificationCenter.OpenNotificationSettings();
     }
