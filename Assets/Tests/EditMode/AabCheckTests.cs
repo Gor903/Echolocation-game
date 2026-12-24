@@ -17,6 +17,9 @@ namespace EchoLocation.Tests
         const string FullDex =
             "Lcom/google/android/gms/ads/MobileAds; Lcom/google/android/ump/UserMessagingPlatform; Lcom/google/unity/ads/ Lcom/google/android/gms/internal/ads/zza;";
 
+        const string StoreEntry = "base/assets/bin/Data/0a1b2c";
+        const string PlayStore = "BillingMode {\"androidStore\":\"GooglePlay\"}";
+
         string _path;
 
         [SetUp]
@@ -39,9 +42,17 @@ namespace EchoLocation.Tests
         [Test]
         public void AllPresent_NoProblems()
         {
-            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex));
+            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex), (StoreEntry, PlayStore));
 
             Assert.IsEmpty(AabCheck.Problems(_path));
+        }
+
+        [Test]
+        public void NoStoreChoice_ReportsFakeStore()
+        {
+            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex));
+
+            Assert.That(string.Join("\n", AabCheck.Problems(_path)), Does.Contain("fake store"));
         }
 
         [Test]

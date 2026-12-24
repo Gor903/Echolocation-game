@@ -11,6 +11,7 @@ namespace EchoLocation.EditorTools
     {
         const string ManifestEntry = "base/manifest/AndroidManifest.xml";
         const string DexPrefix = "base/dex/";
+        const string DataPrefix = "base/assets/bin/Data/";
         const string TestPublisher = "ca-app-pub-3940256099942544";
 
         static readonly string[] ManifestMarkers =
@@ -61,6 +62,9 @@ namespace EchoLocation.EditorTools
                 string dexText = dex.ToString();
                 foreach (string marker in DexMarkers.Where(m => !dexText.Contains(m)))
                     problems.Add($"Bundle dex lacks {marker}.");
+
+                if (!zip.Entries.Any(e => e.FullName.StartsWith(DataPrefix) && Read(e).Contains(BillingStoreBuildStep.Content)))
+                    problems.Add("Bundle does not choose Google Play as its store (BillingMode.json); purchases would go to Unity's fake store.");
             }
 
             return problems;

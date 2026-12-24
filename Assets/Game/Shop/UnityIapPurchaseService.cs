@@ -126,13 +126,6 @@ namespace EchoLocation.Game
                 return;
             }
             _restoreDone += done;
-            // RestoreTransactions is Apple's step (sign in, then restore) and always fails on Google Play,
-            // which simply answers what the account owns.
-            if (Application.platform == RuntimePlatform.Android)
-            {
-                _store.FetchPurchases();
-                return;
-            }
             _store.RestoreTransactions((ok, error) =>
             {
                 if (!ok)
