@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Copies the downloadable levels for publishing (.github/workflows/publish.yml).
 
-    publish_levels.py <cloud/levels> <target> yes|no
+    publish_levels.py <cloud/levels> <target>
 
-"no" leaves unreleased packs out: the online packs-test.json becomes a copy of packs.json,
-and only level files that packs.json or index.json (old builds) list are copied. The project's
-own cloud/levels keeps everything, for Unity and the tests.
+Copies packs.json, index.json (old builds) and the level files they list. Version 13 and
+older read packs-test.json in test mode, so it is published as a copy of packs.json.
 """
 import json
 import re
@@ -19,20 +18,17 @@ def levels_in(path):
     return [level for pack in json.loads(text)["packs"] for level in pack["levels"]]
 
 
-def main(source, target, test_packs):
-    if test_packs not in ("yes", "no"):
-        sys.exit(f"test packs must be yes or no, not {test_packs!r}")
+def main(source, target):
     source, target = Path(source), Path(target)
-    lists = {"index.json": "index.json", "packs.json": "packs.json",
-             "packs-test.json": "packs-test.json" if test_packs == "yes" else "packs.json"}
     target.mkdir(parents=True)
     levels = set()
-    for name, copy_of in lists.items():
-        shutil.copy(source / copy_of, target / name)
-        levels.update(levels_in(source / copy_of))
+    for name in ("index.json", "packs.json"):
+        shutil.copy(source / name, target / name)
+        levels.update(levels_in(source / name))
+    shutil.copy(source / "packs.json", target / "packs-test.json")
     for level in levels:
         shutil.copy(source / f"{level}.json", target)
-    print(f"{len(levels)} level files published, test packs: {test_packs}")
+    print(f"{len(levels)} level files published")
 
 
 if __name__ == "__main__":
