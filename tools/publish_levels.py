@@ -19,6 +19,8 @@ def public(pack):
     """The pack as phones get it."""
     announced = pack.pop("announced", None)
     if pack.pop("online", True):
+        if announced:
+            sys.exit(f'{pack["id"]}: "announced" is only for "online": false; set "release"')
         return pack
     shown = {"id": pack["id"], "size": pack["size"], "levels": []}
     if announced:

@@ -31,7 +31,8 @@
 //   Unity and the tests have it, phones say "Coming soon". Gor (24 Dec)
 //   names each day by hand, long before it: "announced": "2027-01-14" puts
 //   only the day online. Before that day take both lines out and set the
-//   same "release" day, so the levels are online in time. BEFORE THE PUBLIC RELEASE ask for the real days.
+//   same "release" day, so the levels are online in time.
+//   Never set a day without Gor. Unity's "release" days here are not real.
 // This is the only list, for test mode and Unity too (Gor, 24 Dec).
 // CloudLevelFileTests checks every file here like the shipped levels.
 {
