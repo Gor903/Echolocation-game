@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using EchoLocation.Core;
 using EchoLocation.Game;
 
 namespace EchoLocation.Tests
@@ -55,6 +56,7 @@ namespace EchoLocation.Tests
             yield return null;
             yield return null;
             Assert.AreEqual($"DOOR {Mathf.CeilToInt(plate.Seconds)}", Countdown().text, "full while standing on it");
+            Assert.AreEqual(EchoAudio.ColorOf(new LockColors(_level.Level).Doors[door]), Countdown().color, "in the door's colour");
 
             DebugSeams.ForcePlayerAt(_player, _level.Level.Spawn.ToUnity());
             Time.timeScale = 4f;

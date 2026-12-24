@@ -4,8 +4,8 @@ using EchoLocation.Core;
 
 namespace EchoLocation.Game
 {
-    // Something on the floor: the exit (warm square, heartbeat light), a key (small
-    // pink diamond) or a pressure plate (teal square). Like a wall, it is
+    // Something on the floor: the exit (warm square, heartbeat light), a key (a small
+    // key) or a pressure plate (square), both in the colour of their door (Core.LockColors). Like a wall, it is
     // dark until a wave reaches it with a clear line from the press point;
     // then it lights (with a soft chime from where it is), holds, fades,
     // and leaves a faint trail like the walls' memory. It never blocks the
@@ -13,7 +13,6 @@ namespace EchoLocation.Game
     public class FloorMarker : MonoBehaviour
     {
         public static readonly Color ExitColour = new Color(1f, 0.93f, 0.72f, 1f);
-        public static readonly Color PlateColour = new Color(0.45f, 0.95f, 0.85f, 1f);
 
         private Vec2 _center;
         private Color _colour;
@@ -64,7 +63,7 @@ namespace EchoLocation.Game
 
         public static FloorMarker CreateGoal(Transform parent, Vec2 center, float size, TuningAsset tuning, RoomBuilder room, Transform listener)
         {
-            var marker = Create("Exit", parent, center, size, ExitColour, diamond: false, chimePitch: 1f, tuning, room);
+            var marker = Create("Exit", parent, center, size, ExitColour, chimePitch: 1f, tuning, room);
             marker.IsGoal = true;
             marker.BeaconOn = true;
             marker._listener = listener;
@@ -83,19 +82,20 @@ namespace EchoLocation.Game
         }
 
         public static FloorMarker Create(string name, Transform parent, Vec2 center, float size, Color colour,
-            bool diamond, float chimePitch, TuningAsset tuning, RoomBuilder room, Sprite icon = null)
+            float chimePitch, TuningAsset tuning, RoomBuilder room, Sprite icon = null, bool roundGlow = false)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = center.ToUnity();
-            if (diamond) go.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
             var marker = go.AddComponent<FloorMarker>();
             marker._center = center;
             marker._colour = colour;
             marker._tuning = tuning;
             marker._room = room;
 
-            marker._glow = MakeSprite(go.transform, "Glow", ProceduralSprites.SquareGlow(), size * 1.8f, 4);
+            marker._glow = roundGlow
+                ? MakeHintSprite(go.transform, "Glow", ProceduralSprites.SoftGlow(), size * 2.4f, 4)
+                : MakeSprite(go.transform, "Glow", ProceduralSprites.SquareGlow(), size * 1.8f, 4);
             marker._frame = MakeSprite(go.transform, "Frame", icon != null ? icon : ProceduralSprites.SquareFrame(), size, 5);
 
             marker._chime = go.AddComponent<AudioSource>();

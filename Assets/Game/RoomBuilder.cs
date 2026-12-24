@@ -212,6 +212,7 @@ namespace EchoLocation.Game
             int next = 0;
             foreach (var src in _segmentSources) next += src.Points.Length;
 
+            var colors = new LockColors(level);
             for (int d = 0; d < level.Doors.Count; d++)
             {
                 var door = level.Doors[d];
@@ -221,7 +222,7 @@ namespace EchoLocation.Game
                 var pts = new Vector2[door.Points.Length];
                 for (int i = 0; i < door.Points.Length; i++) pts[i] = door.Points[i].ToUnity();
                 poly.SetPath(0, pts);
-                AddObjectSegments((Vec2[])door.Points.Clone(), (int)LevelObjectKind.Door);
+                AddObjectSegments((Vec2[])door.Points.Clone(), EchoAudio.DoorMaterial(colors.Doors[d]));
                 Doors.Add(go);
                 _doorFirstSegment.Add(next);
                 _doorOpen.Add(false);

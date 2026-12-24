@@ -67,6 +67,21 @@ namespace EchoLocation.Tests
                 new Vector2(-4f, -2.6f), new Vector2(-1.8f, 2.4f), new Vector2(2.8f, 3.4f), new Vector2(2.8f, -3f));
         }
 
+        // Doors in the colour of their key or plate (Gor, 24 Dec), and the
+        // keys on screen. Its own category too, to run it alone.
+        [Category("DoorColours")]
+        [UnityTest]
+        public IEnumerator DoorColours()
+        {
+            yield return Shot("o_level_17_doors", "17-the-key", zoomOut: true,
+                new Vector2(4.4f, 0f), new Vector2(0f, 0f), new Vector2(-2.5f, 0f), new Vector2(3.5f, 2.7f),
+                new Vector2(-2.2f, -2f), new Vector2(-4.9f, 1.9f));
+            yield return OnCamera();
+            Save(Camera.main, "o_level_17_keys_on_screen");
+            yield return Shot("p_level_20_doors", "20-locked-hotel", zoomOut: true,
+                new Vector2(1.2f, -4.2f), new Vector2(3.6f, 3.4f), new Vector2(-3.6f, 3.4f), new Vector2(-1.2f, 4f), new Vector2(-3.6f, -2f));
+        }
+
         // The level select with a red tile in each state: 10 passed, 20 next,
         // 30 and 40 locked.
         [UnityTest]

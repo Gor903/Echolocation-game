@@ -13,7 +13,8 @@ namespace EchoLocation.Game
         public TuningAsset tuning;
 
         // index 0 = wall; 1..5 = Box, Table, Pillar, Chair, Shelf (RoomBuilder's enum order);
-        // 6 = Door (Core.LevelObjectKind.Door).
+        // 6 = Door (Core.LevelObjectKind.Door); 6..9 = a door in each LockColor (DoorMaterial),
+        // all sounding like 6.
         private static readonly float[] MaterialReflectivity = { 1.0f, 0.8f, 0.7f, 0.9f, 0.5f, 0.6f, 0.9f };
         private static readonly float[] MaterialPitch = { 1.0f, 0.9f, 0.95f, 1.15f, 1.3f, 1.05f, 0.8f };
         // Same index convention - index 0 is never actually drawn with this
@@ -28,11 +29,23 @@ namespace EchoLocation.Game
             new Color(0.60f, 0.60f, 0.65f, 1f),
             new Color(0.55f, 0.35f, 0.85f, 1f),
             new Color(0.35f, 0.75f, 0.45f, 1f),
-            new Color(1.0f, 0.45f, 0.75f, 1f), // door: same as DoorColor
         };
 
-        // Doors and the keys that open them share this pink.
-        public static readonly Color DoorColor = new Color(1.0f, 0.45f, 0.75f, 1f);
+        // A door and the key or plate that opens it, by Core.LockColor.
+        // Far apart from each other, the cyan walls, red and the exit;
+        // purple is the chairs'.
+        private static readonly Color[] LockColour =
+        {
+            new Color(0.35f, 1f, 0.30f, 1f), // green
+            new Color(1f, 0.55f, 0.82f, 1f), // pink
+            new Color(0.35f, 0.52f, 1f, 1f), // blue
+            new Color(0.75f, 0.78f, 0.82f, 1f), // clock doors: pale grey, nothing opens them
+        };
+
+        public static Color ColorOf(LockColor color) => LockColour[(int)color];
+
+        // The material id of a door's edges: which door colour they show.
+        public static int DoorMaterial(LockColor color) => (int)LevelObjectKind.Door + (int)color;
 
         private AudioSource[] _pool;
         private AudioClip[] _clipVariants;
@@ -52,7 +65,9 @@ namespace EchoLocation.Game
         // edge, materialId 0, uses tuning.revealColor instead - see the
         // mesh COLOR channel comment on SurfaceMemoryGpu.ColorFor).
         public static Color ColorOf(int materialId) =>
-            MaterialColor[Mathf.Clamp(materialId, 0, MaterialColor.Length - 1)];
+            materialId >= (int)LevelObjectKind.Door
+                ? LockColour[Mathf.Min(materialId - (int)LevelObjectKind.Door, LockColour.Length - 1)]
+                : MaterialColor[Mathf.Max(materialId, 0)];
 
         public void Awake()
         {
