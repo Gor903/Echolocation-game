@@ -366,13 +366,10 @@ the same way (Gor, 24 Dec).
 | 79 | `79-short-cuts` | Short cuts (one that guesses) |
 | 80 | `80-everything` | **Boss:** Everything (30 waves; everything) |
 
-`41-mirror-key`, `42-clock-and-red` and `43-drip-plate` stay only for old builds
-that read `index.json`.
-
 ## Downloaded level packs (41 and on)
 
 Levels after the shipped forty reach installed games without a store update
-(Gor, 18 Dec). They live in `cloud/levels/` in this repo: `index.json` lists
+(Gor, 18 Dec). They live in `cloud/levels/` in this repo: `packs.json` lists
 the packs in order, and each level is a world file in the same format as
 above. The game reads a public copy of them from the
 `Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). Merging
@@ -448,7 +445,7 @@ Google's test unit, so the developer never sees a live ad. Each ten levels from
 21 on still ask for their ad, so the ad can be tested.
 
 The packs are the same ones every player gets: there is no separate test list
-(Gor, 24 Dec). While the game is not public, new packs go into `packs.json` as
-soon as they are merged. Before the public release, ask Gor for the real
-"release" days. `publish_levels.py` still puts a copy of `packs.json` online as
-`packs-test.json`, for version 13 and older in test mode.
+(Gor, 24 Dec). A pack marked `"online": false` in `packs.json` stays in this
+repository: Unity and the tests have it, but phones say "Coming soon"
+(`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
+line out and set its "release" day. 41-80 is offline since 24 Dec.

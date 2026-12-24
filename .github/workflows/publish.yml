@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test -s cloud/levels/packs.json && test -s cloud/levels/index.json
+          test -s cloud/levels/packs.json
           test -s docs/publishing/privacy/index.html
           python3 - <<'PY'
           import glob, json, re

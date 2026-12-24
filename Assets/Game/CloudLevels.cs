@@ -30,8 +30,7 @@ namespace EchoLocation.Game
             "https://raw.githubusercontent.com/Gor903/Echolocation/main/cloud/levels/",
         };
 
-        // The pack list with release dates and products. index.json next to it
-        // is the older list, kept unchanged for builds from before paid packs.
+        // The pack list with release dates and products.
         public const string IndexFile = "packs.json";
 
         // For Gor's own phone: tap the start screen's title 7 times. Opens
