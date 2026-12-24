@@ -1,0 +1,31 @@
+name: free disk
+# Runners of a private repository have a 72 GB disk (public ones 145 GB), about 33 GB of it free: too little
+# for a Unity editor image and its work. Stops at once, not after half an hour, if there is still too little.
+description: Make room for a Unity editor image
+inputs:
+  need-gb:
+    description: Free space the job needs, in GB
+    default: "48"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NEED_GB: ${{ inputs.need-gb }}
+      run: |
+        df -h /
+        for d in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache \
+                 /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+                 /usr/local/julia* /usr/lib/google-cloud-sdk /opt/az /opt/microsoft /opt/google /opt/pipx \
+                 /usr/lib/firefox /usr/lib/llvm-* /usr/share/miniconda /usr/local/lib/node_modules \
+                 /home/linuxbrew /usr/local/aws-cli /usr/local/aws-sam-cli; do
+          sudo rm -rf "$d" &
+        done
+        docker system prune -af >/dev/null &
+        wait
+        df -h /
+        free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+        if [ "$free" -lt "$NEED_GB" ]; then
+          sudo du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -40
+          echo "::error::only $free GB free; this job needs about $NEED_GB"; exit 1
+        fi

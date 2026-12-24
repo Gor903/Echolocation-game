@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Free disk for the editor image
+        uses: ./.github/actions/free-disk
+
       # No Library cache here: on 20 Dec, both runs that restored a cached
       # Library had the editor killed two seconds after start, while the run
       # without one worked. A fresh import costs a few minutes.
