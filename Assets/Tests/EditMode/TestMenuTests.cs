@@ -33,5 +33,17 @@ namespace EchoLocation.Tests
             Assert.AreEqual(0, LevelSession.FirstUnpassed());
             Assert.AreEqual(0, LevelSession.CurrentIndex);
         }
+
+        [Test]
+        public void PassLevel40_IsReadyForTheNextPack_ButOpensNoneOfIt()
+        {
+            TestMenu.PassLevel40();
+            Assert.AreEqual(40, LevelSession.Count);
+            Assert.AreEqual(40, LevelSession.PassedInARow());
+            Assert.IsTrue(LevelSession.ReadyForNextPack);
+            Assert.AreEqual(39, LevelSession.CurrentIndex);
+            Assert.IsFalse(LevelUnlocks.IsLevelOpen(40), "41-50 still need their ad");
+            Assert.IsTrue(InstallDates.Of(InstallDates.Game).HasValue);
+        }
     }
 }
