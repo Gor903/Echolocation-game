@@ -158,6 +158,31 @@ namespace EchoLocation.Tests
             }
         }
 
+        internal static LevelData Load(string id) =>
+            LevelParser.Parse(File.ReadAllText(Path.Combine(CloudDir, id + ".json")), id);
+
+        // The levels after 40 in order, from the list that has them all.
+        internal static List<string> TestPackLevels()
+        {
+            var ids = new List<string>();
+            foreach (var pack in Packs("packs-test.json")) ids.AddRange(pack.Levels);
+            return ids;
+        }
+
+        // Gor, 24 Dec: 41-50 are about hunters. 50 shows the next chapter's
+        // new thing, a hunter that hears the player's waves.
+        [Test]
+        public void Levels41To50_HaveHunters_AndOnly50HasOneThatListens()
+        {
+            var ids = TestPackLevels();
+            for (int i = 0; i < 10; i++)
+            {
+                var level = Load(ids[i]);
+                Assert.IsTrue(level.Hunters.Exists(h => h.Kind == HunterKind.Patrol), ids[i]);
+                Assert.AreEqual(i == 9, level.Hunters.Exists(h => h.Kind == HunterKind.Noise), ids[i]);
+            }
+        }
+
         [Test]
         public void EveryDoor_Matters()
         {

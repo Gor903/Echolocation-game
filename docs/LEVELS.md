@@ -225,11 +225,11 @@ packs honest (no red before 20, no moving walls before 30, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-40 follow it:
+chapter's new thing. Levels 1-50 follow it:
 `LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
 out the fewest waves each needs (`LevelWaves`) and holds the star limits
 close to it. They were drawn with `tools/levels/chapter1.py` to
-`chapter4.py` (Python + shapely; the drawing kit is `plans.py`), which
+`chapter5.py` (Python + shapely; the drawing kit is `plans.py`), which
 cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
 
@@ -282,6 +282,26 @@ next door): it can shut behind the player.
 | 38 | `38-red-rhythm` | Catch the beat (a timed plate) |
 | 39 | `39-orchestra` | The pistons |
 | 40 | `40-last-echo` | **Boss:** The night watch (26 waves; the first hunter) |
+
+41-50 are in `cloud/levels` (next section), not in the build. They are redesigned
+the same way (Gor, 24 Dec); 51-80 are still the older drafts.
+
+| # | File | Name |
+| --- | --- | --- |
+| | **41-50: hunters** | |
+| 41 | `41-footsteps` | Footsteps |
+| 42 | `42-side-pockets` | Side pockets |
+| 43 | `43-two-of-them` | Two of them |
+| 44 | `44-the-guard` | The guard (round hall) |
+| 45 | `45-night-shift` | Night shift |
+| 46 | `46-city-blocks` | City blocks |
+| 47 | `47-take-the-key` | Take the key |
+| 48 | `48-behind-its-back` | Behind its back (a timed plate) |
+| 49 | `49-long-tunnels` | Long tunnels |
+| 50 | `50-it-hears-you` | **Boss:** It hears you (28 waves; the first hunter that listens) |
+
+`41-mirror-key`, `42-clock-and-red` and `43-drip-plate` stay only for old builds
+that read `index.json`.
 
 ## Downloaded level packs (41 and on)
 
@@ -362,7 +382,7 @@ phone before players get it (Gor, 20 Dec). Tapping the start screen's title
 instead of `packs.json`, a fresh install can pick any level (each ten from 21
 on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
 the developer never sees a live ad. It holds the full 41-80 pack
-(format 2, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
+(format 3, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
 rooms for testing how a second pack is bought and loaded (Gor, 24 Dec). Both are
 in the paid week, so MORE LEVELS shows BUY; set "earlyAccessDays" to 0 to test
 the free way with ads instead. When the real 81-120 come, give their files other

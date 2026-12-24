@@ -139,3 +139,7 @@ def slide(x, y, w, h, *path, speed=1.0, wait=0.8, red=False):
     """A sliding wall (or, red, a block that kills) and the places it slides to."""
     return {"kind": "box" if red else "wall", **({"type": "silent"} if red else {}), "at": [x, y], "size": [w, h],
             "path": [list(p) for p in path], "speed": speed, "wait": wait}
+
+def patrol(*path, speed=1.3, every=0.7, loop=True):
+    """A hunter that walks from place to place: round and round, or (loop=False) there and back."""
+    return {"kind": "patrol", "at": list(path[0]), "path": [list(p) for p in path[1:]], **({"loop": True} if loop else {}), "speed": speed, "every": every}
