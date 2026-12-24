@@ -338,15 +338,15 @@ open for good after one rewarded ad (Gor, 22 Dec; `Core/LevelBlocks`,
 - The free download waits until the last level before the pack is passed (40
   for 41-80, 80 for 81-120...); buying loads any released pack, one after the
   other, at any time (Gor, 23 Dec). Loaded levels still open in order. A
-  player who installs late gets each pack free two weeks after the one before
-  it (one week for those levels, one paid week).
+  player who installs late sees every pack that is out, and gets each one free
+  a week after installing the levels before it (Gor, 24 Dec).
 - Progress from test versions up to 1.0 (12) opens nothing by itself: the
   first start of a newer version asks for every ad again
   (`LevelUnlocks.AskAgainOnce`). Stars and bought packs stay.
 
 To try it in Unity: menu EchoLocation > "Skip to level 20", then START; after
 level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
-new player", "No internet", "Levels 41-80 are out", "Two weeks later".
+new player", "No internet", "Levels 41-80 are out", "One week later".
 
 The level select shows forty levels a page, with `<` and `>` at the sides.
 Ten levels play without internet, the next ten need it (Gor, 23 Dec;

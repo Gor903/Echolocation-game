@@ -8,17 +8,17 @@ namespace EchoLocation.Game
     // The one popup for everything about new levels (Gor, 23 Dec: "any kind
     // of information should look the same"): buying, waiting, downloading, no
     // internet. The box and the places in it never change, only the words and
-    // which buttons show: title, headline, a line under it, up to two rows,
+    // which buttons show: title, headline, a line under it, up to four rows,
     // one main button beside OK, and a small button under them.
     public class InfoPopup : MonoBehaviour
     {
-        public const int MaxRows = 2;
+        public const int MaxRows = 4;
         private const float BoxWidth = 1240f;
         private const float BoxHeight = 660f;
         private const float RowWidth = 1040f;
-        private const float RowPitch = 58f;
+        private const float RowPitch = 44f;
         private const float RowSpacing = 0.18f;
-        private const float ButtonsY = -170f;
+        private const float ButtonsY = -188f;
         private const float HeadlineY = 160f;
         private const float StarSize = 44f;
         private const float StarGap = 26f;
@@ -82,14 +82,14 @@ namespace EchoLocation.Game
 
             for (int i = 0; i < MaxRows; i++)
             {
-                float y = 47f - i * RowPitch;
-                var half = new Vector2(RowWidth * 0.5f, 56f);
+                float y = 54f - i * RowPitch;
+                var half = new Vector2(RowWidth * 0.5f, RowPitch);
                 var row = new Row
                 {
                     Line = SonarStyle.MakeImage(rect, $"RowLine{i}", ProceduralSprites.White(),
                         new Color(SonarStyle.Ink.r, SonarStyle.Ink.g, SonarStyle.Ink.b, 0.15f), new Vector2(RowWidth, 2f), new Vector2(0f, y)),
-                    Left = SonarStyle.MakeText(rect, $"RowLeft{i}", new Vector2(0.5f, 0.5f), new Vector2(-half.x, y - 30f), half, TextAnchor.MiddleLeft),
-                    Right = SonarStyle.MakeText(rect, $"RowRight{i}", new Vector2(0.5f, 0.5f), new Vector2(half.x, y - 30f), half, TextAnchor.MiddleRight),
+                    Left = SonarStyle.MakeText(rect, $"RowLeft{i}", new Vector2(0.5f, 0.5f), new Vector2(-half.x, y - RowPitch * 0.5f), half, TextAnchor.MiddleLeft),
+                    Right = SonarStyle.MakeText(rect, $"RowRight{i}", new Vector2(0.5f, 0.5f), new Vector2(half.x, y - RowPitch * 0.5f), half, TextAnchor.MiddleRight),
                 };
                 SonarStyle.Label(row.Left, SonarStyle.LabelFontSize, SonarStyle.Ink, RowSpacing);
                 SonarStyle.Label(row.Right, SonarStyle.LabelFontSize, SonarStyle.Muted, RowSpacing);
@@ -103,8 +103,8 @@ namespace EchoLocation.Game
             SonarStyle.StyleButton(okButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Ok), OkWidth, new Vector2(0f, ButtonsY));
             okButton.onClick.AddListener(Close);
             smallButton = SettingsScreen.Clone(template, rect, "Small");
-            SonarStyle.StyleButton(smallButton, SonarStyle.Kind.Plain, "", MainWidth, new Vector2(0f, -270f));
-            smallButton.GetComponent<RectTransform>().sizeDelta = new Vector2(MainWidth, 84f);
+            SonarStyle.StyleButton(smallButton, SonarStyle.Kind.Plain, "", MainWidth, new Vector2(0f, -275f));
+            smallButton.GetComponent<RectTransform>().sizeDelta = new Vector2(MainWidth, 68f);
             smallButton.onClick.AddListener(() => _onSmall?.Invoke());
 
             Say("", "");

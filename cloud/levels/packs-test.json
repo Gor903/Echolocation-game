@@ -5,7 +5,7 @@
 // and 121-160 has a day, so MORE LEVELS shows the next one after each.
 // 81-120 holds placeholders: small rooms to test buying and loading a second
 // pack, not real levels. A pack is in the
-// player's paid time for 14 days after the game first asked for this list; to
+// player's paid time for 7 days after the game first asked for this list; to
 // test the ads instead, set "earlyAccessDays" to 0.
 {
   "format": 1,
