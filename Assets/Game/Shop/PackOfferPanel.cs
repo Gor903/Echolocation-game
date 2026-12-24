@@ -184,13 +184,19 @@ namespace EchoLocation.Game
             if (!upcoming && !ready)
                 _popup.SetRow(row++, Strings.Format(StringKey.PassLevelToStart, LevelSession.Count),
                     Strings.Format(StringKey.PassedOf, LevelSession.PassedInARow(), LevelSession.Count), SonarStyle.Gold);
-            // One row for all the other packs that are out ("Levels 81-160"),
-            // one for the next release day.
+            // A row for each other pack that is out (Gor, 24 Dec), and the last
+            // one for the next release day. Packs that don't fit show up once
+            // the ones before them are loaded.
             var coming = later.Find(p => CloudLevels.StateOf(p) == PackState.Upcoming);
             later.Remove(coming);
-            if (later.Count > 0)
-                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, PackAccess.JoinRanges(RangeOf(later[0]), RangeOf(later[later.Count - 1]))),
-                    Strings.Format(StringKey.PackOutAfter, range), SonarStyle.Ink);
+            int rowsForOut = InfoPopup.MaxRows - (coming != null ? 1 : 0);
+            string before = range;
+            for (int i = 0; i < later.Count && row < rowsForOut; i++)
+            {
+                string laterRange = RangeOf(later[i]);
+                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, laterRange), Strings.Format(StringKey.PackOutAfter, before), SonarStyle.Ink);
+                before = laterRange;
+            }
             if (coming != null)
                 _popup.SetRow(row, Strings.Format(StringKey.PackLevels, RangeOf(coming)), ComingText(coming), SonarStyle.Echo);
 

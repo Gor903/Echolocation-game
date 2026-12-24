@@ -209,7 +209,7 @@ namespace EchoLocation.Tests
             yield return Open(-29, -15, -1, 13);
             StringAssert.Contains($"OUT SINCE {Day(-29)} · FREE WITH IN 7 DAYS", Shown);
             StringAssert.Contains("PASS LEVEL 40 TO START THIS PACK|0 OF 40", Shown);
-            StringAssert.Contains("LEVELS 81-160|OUT NOW · AFTER 41-80", Shown);
+            StringAssert.Contains("LEVELS 81-120|OUT NOW · AFTER 41-80|LEVELS 121-160|OUT NOW · AFTER 81-120", Shown);
             StringAssert.Contains("LEVELS 161-200|COMING " + Day(13), Shown);
             StringAssert.Contains("|BUY|", Shown);
 
@@ -220,8 +220,13 @@ namespace EchoLocation.Tests
 
             SavedProgress.Pass(40);
             Panel.Refresh();
-            StringAssert.Contains("LEVELS 81-160|OUT NOW · AFTER 41-80", Shown);
+            StringAssert.Contains("LEVELS 81-120|OUT NOW · AFTER 41-80|LEVELS 121-160|OUT NOW · AFTER 81-120", Shown);
             StringAssert.Contains("|GET LEVELS 41-80|", Shown);
+
+            // More packs than rows: the next release day keeps the last one.
+            SavedProgress.Pass(0);
+            yield return Open(-57, -43, -29, -15, -1, 13);
+            StringAssert.Contains("LEVELS 121-160|OUT NOW · AFTER 81-120|LEVELS 241-280|COMING " + Day(13), Shown);
         }
 
         // Gor, 23 Dec: every kind of news in the same popup, before and after a

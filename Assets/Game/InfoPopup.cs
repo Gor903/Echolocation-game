@@ -8,17 +8,17 @@ namespace EchoLocation.Game
     // The one popup for everything about new levels (Gor, 23 Dec: "any kind
     // of information should look the same"): buying, waiting, downloading, no
     // internet. The box and the places in it never change, only the words and
-    // which buttons show: title, headline, a line under it, up to three rows,
+    // which buttons show: title, headline, a line under it, up to four rows,
     // one main button beside OK, and a small button under them.
     public class InfoPopup : MonoBehaviour
     {
-        public const int MaxRows = 3;
+        public const int MaxRows = 4;
         private const float BoxWidth = 1240f;
         private const float BoxHeight = 660f;
         private const float RowWidth = 1040f;
-        private const float RowPitch = 52f;
+        private const float RowPitch = 44f;
         private const float RowSpacing = 0.18f;
-        private const float ButtonsY = -180f;
+        private const float ButtonsY = -188f;
         private const float HeadlineY = 160f;
         private const float StarSize = 44f;
         private const float StarGap = 26f;
@@ -82,7 +82,7 @@ namespace EchoLocation.Game
 
             for (int i = 0; i < MaxRows; i++)
             {
-                float y = 49f - i * RowPitch;
+                float y = 54f - i * RowPitch;
                 var half = new Vector2(RowWidth * 0.5f, RowPitch);
                 var row = new Row
                 {
@@ -103,8 +103,8 @@ namespace EchoLocation.Game
             SonarStyle.StyleButton(okButton, SonarStyle.Kind.Secondary, Strings.Get(StringKey.Ok), OkWidth, new Vector2(0f, ButtonsY));
             okButton.onClick.AddListener(Close);
             smallButton = SettingsScreen.Clone(template, rect, "Small");
-            SonarStyle.StyleButton(smallButton, SonarStyle.Kind.Plain, "", MainWidth, new Vector2(0f, -270f));
-            smallButton.GetComponent<RectTransform>().sizeDelta = new Vector2(MainWidth, 74f);
+            SonarStyle.StyleButton(smallButton, SonarStyle.Kind.Plain, "", MainWidth, new Vector2(0f, -275f));
+            smallButton.GetComponent<RectTransform>().sizeDelta = new Vector2(MainWidth, 68f);
             smallButton.onClick.AddListener(() => _onSmall?.Invoke());
 
             Say("", "");

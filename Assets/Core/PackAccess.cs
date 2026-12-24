@@ -107,10 +107,6 @@ namespace EchoLocation.Core
             return $"{levelsBefore + 1}-{levelsBefore + size}";
         }
 
-        // "81-120" and "121-160" are "81-160" together.
-        public static string JoinRanges(string first, string last) =>
-            $"{first.Split('-')[0]}-{last.Split('-')[1]}";
-
         // Packs are fixed blocks of level numbers (Gor, 20 Dec: "1-40,
         // 41-80, 81-120"), so a pack's range comes from where it sits in the
         // server's list, not from how many levels the phone has: a phone

@@ -85,13 +85,6 @@ namespace EchoLocation.Tests
         }
 
         [Test]
-        public void PacksThatAreOut_ShareOneLine()
-        {
-            Assert.AreEqual("81-160", PackAccess.JoinRanges("81-120", "121-160"));
-            Assert.AreEqual("81-120", PackAccess.JoinRanges("81-120", "81-120"));
-        }
-
-        [Test]
         public void Notification_IsAtNoon_ButNeverBeforeThePackIsOut()
         {
             Assert.AreEqual(new DateTime(2027, 1, 5, 12, 0, 0), PackAccess.NotifyAt(Release, TimeSpan.FromHours(4)));
