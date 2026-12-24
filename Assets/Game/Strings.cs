@@ -212,7 +212,7 @@ namespace EchoLocation.Game
             { StringKey.LevelsAreOut, "Levels {0} are out!" },
             { StringKey.LevelsOutTomorrow, "New levels will be available tomorrow" },
             { StringKey.LevelsOutInDays, "New levels will be available in {0} days" },
-            // The notification for someone who hasn't played for a long time; {0} the next level.
+            // The notification every few days without playing; {0} the next level.
             { StringKey.ComeBack, "Come back! Level {0} is waiting for you" },
             { StringKey.Notifications, "Notifications" },
             { StringKey.NotificationChannel, "New levels and reminders" },

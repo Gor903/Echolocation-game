@@ -507,13 +507,12 @@ namespace EchoLocation.Tests
 
         // Gor, 24 Dec: someone who stops playing is asked to come back.
         [Test]
-        public void ComeBackMessage_CountsFromTheLastPlay_AndNeverSharesADay()
+        public void ComeBackMessage_EveryThreeDays_NeverOnAReleaseMessagesDay()
         {
             SavedProgress.Pass(13);
             SaveList(_dir);
             ReleaseNotifications.Sync();
-            Assert.AreEqual(1, _phone.Planned.Count);
-            Assert.AreEqual(14, (_phone.Planned[0].When.Date - DateTime.Now.Date).Days);
+            CollectionAssert.AreEqual(new[] { 3, 6, 9, 12, 15, 18, 21, 24, 27, 30 }, _phone.Planned.ConvertAll(m => (m.When.Date - DateTime.Now.Date).Days));
             Assert.AreEqual("Come back! Level 14 is waiting for you", _phone.Planned[0].Text);
 
             SavedProgress.Pass(40);
@@ -524,7 +523,7 @@ namespace EchoLocation.Tests
             SaveList(_dir, 15);
             ReleaseNotifications.Sync();
             Assert.AreEqual(5, _phone.Release.Count);
-            CollectionAssert.AllItemsAreUnique(_phone.Planned.ConvertAll(m => m.When.Date), "14 and 15 days ahead are taken");
+            CollectionAssert.AllItemsAreUnique(_phone.Planned.ConvertAll(m => m.When.Date), "12 and 15 days ahead are taken");
 
             ReleaseNotifications.Toggle(null);
             Assert.IsEmpty(_phone.Planned, "switched off in Settings");
