@@ -301,7 +301,7 @@ namespace EchoLocation.Tests
             var view = GameObject.Find("Sleeper_1").GetComponent<SleeperView>();
             var start = _boot.Level.HunterPosition(0);
             DebugSeams.ForcePlayerAt(_player, new Vector2(-1.2f, -1.2f));
-            float brightest = 0f;
+            float brightest = 0f, shownFor = 0f;
             for (int i = 1; i <= 3; i++)
             {
                 Assert.IsFalse(_boot.Level.Sleeper(0).Awake);
@@ -310,6 +310,7 @@ namespace EchoLocation.Tests
                 while (Time.time < next && !_boot.Level.Dead)
                 {
                     brightest = Mathf.Max(brightest, view.Shown);
+                    if (i == 1 && view.Shown > 0.5f) shownFor += Time.deltaTime;
                     yield return null;
                 }
                 Assert.AreEqual(i, _boot.Level.Sleeper(0).Heard);
@@ -317,6 +318,7 @@ namespace EchoLocation.Tests
                 if (i < 3) Assert.Less(Vec2.Distance(start, _boot.Level.HunterPosition(0)), 1e-3f, "asleep");
             }
             Assert.Greater(brightest, 0.5f, "its ring and marks show when it stirs");
+            Assert.Greater(shownFor, 0.9f, "long enough to read (Gor, 24 Dec)");
             float until = Time.time + 4f;
             while (Time.time < until && !_boot.Level.Dead) yield return null;
             Assert.AreEqual(LevelRunner.LossReason.Caught, _boot.Level.Loss);

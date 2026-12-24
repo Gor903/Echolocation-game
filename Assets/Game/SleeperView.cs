@@ -5,11 +5,14 @@ namespace EchoLocation.Game
 {
     // What shows round a sleeper (Gor, 24 Dec): how far it hears (a faint
     // dashed ring) and how many waves it has heard (marks under it, one
-    // lights for each). Seen only for a moment, together with the light of
-    // its own breath or growl, so only when that reaches the player in plain
-    // sight. Gone once it is awake.
+    // lights for each). They light with its own breath or growl, so only when
+    // that reaches the player in plain sight, and stay a while longer than its
+    // light, long enough to read the ring (Gor, 24 Dec). Gone once it runs.
     public class SleeperView : MonoBehaviour
     {
+        // Full brightness, then a fade: 2 s of its 3 s breath.
+        private const float HoldSeconds = 1f;
+        private const float FadeSeconds = 1f;
         private const float MarkSize = 0.13f;
         private const float MarkGap = 0.22f;
         private const float RingAlpha = 0.4f;
@@ -44,7 +47,7 @@ namespace EchoLocation.Game
         public void Show(SleeperMind mind)
         {
             Lit = mind.Heard;
-            Paint(mind.Awake ? 0f : _voice.Light);
+            Paint(mind.Chasing ? 0f : Mathf.Clamp01(1f - (_voice.SinceFlash - HoldSeconds) / FadeSeconds));
         }
 
         private void Paint(float light)

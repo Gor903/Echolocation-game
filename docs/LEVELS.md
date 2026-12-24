@@ -262,7 +262,8 @@ It hears only waves sent within `hears` metres of it (default 2.5, from 1 to
 runs after the player wherever they go, faster than the player (default 2.6
 m/s, at most 3; the player walks 2.2). It never sleeps again. While it snores
 or stirs in plain sight of the player, a dashed ring shows how far it hears and
-the marks under it how many waves it has heard. Touching it kills, asleep too.
+the marks under it how many waves it has heard. They stay for 1 s, then fade
+over another. Touching it kills, asleep too.
 
 ```jsonc
 // Decoy bells. The player touches one (0.45 m, like a key) and it counts down
