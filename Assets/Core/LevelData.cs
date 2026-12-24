@@ -64,9 +64,9 @@ namespace EchoLocation.Core
 
     // What a sound source sounds like. Each has its own pitch and colour.
     // Step and Growl are the hunters', Scrape and Buzz the sliding walls'
-    // and moving red blocks', Throb and Strike the dead zones'; a world
-    // file's sources can't use them.
-    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz, Throb, Strike }
+    // and moving red blocks', Throb and Strike the dead zones', Snore the
+    // sleepers'; a world file's sources can't use them.
+    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz, Throb, Strike, Snore }
 
     // A sound source: something in the room that makes a noise on a
     // schedule (every Every seconds, the first one Offset seconds into the
@@ -122,7 +122,8 @@ namespace EchoLocation.Core
         // 3 (22 Dec): things that move ("movers", "hunters").
         // 4 (24 Dec): the "predictor" hunter.
         // 5 (24 Dec): dead zones ("zones").
-        public const int FormatVersion = 5;
+        // 6 (24 Dec): the "sleeper" hunter and decoy bells ("bells").
+        public const int FormatVersion = 6;
         // The format the file declared (1 when it says nothing).
         public int Format = 1;
 
@@ -141,6 +142,7 @@ namespace EchoLocation.Core
         public List<LevelMover> Movers = new List<LevelMover>();
         public List<LevelHunter> Hunters = new List<LevelHunter>();
         public List<LevelZone> Zones = new List<LevelZone>();
+        public List<LevelBell> Bells = new List<LevelBell>();
         // Danger stage: touching a red (silent) wall or object kills.
         public bool RedKills;
         public Vec2 Spawn;
@@ -224,6 +226,7 @@ namespace EchoLocation.Core
             ParseMovers(obj, level, id);
             ParseHunters(obj, level, id);
             ParseZones(obj, level, id);
+            ParseBells(obj, level, id);
             ParseStars(obj, level, id);
             ParseWaveLimit(obj, level, id);
             if (level.Format < 2 && UsesFormat2(root))
@@ -234,6 +237,8 @@ namespace EchoLocation.Core
                 throw new LevelFormatException($"{id}: a predictor needs \"format\": 4 at the top of the file");
             if (level.Format < 5 && level.Zones.Count > 0)
                 throw new LevelFormatException($"{id}: zones need \"format\": 5 at the top of the file");
+            if (level.Format < 6 && (level.Bells.Count > 0 || level.Hunters.Exists(h => h.Kind == HunterKind.Sleeper)))
+                throw new LevelFormatException($"{id}: bells and sleepers need \"format\": 6 at the top of the file");
             if (obj.TryGetValue("redKills", out var redKills) && redKills != null)
             {
                 if (!(redKills is bool b)) throw new LevelFormatException($"{id}: redKills must be true or false");
@@ -583,9 +588,11 @@ namespace EchoLocation.Core
         }
 
         // "hunters": "kind" "patrol" (walks its "path"), "noise" (goes to
-        // where the player last sent a wave) or "predictor" (goes "lead"
-        // metres past it, the way the last two waves lead). A 0.25 m circle,
-        // a predictor a triangle, unless the file gives a shape.
+        // where the player last sent a wave), "predictor" (goes "lead"
+        // metres past it, the way the last two waves lead) or "sleeper"
+        // ("wakes" waves sent within "hears" metres wake it, then it runs
+        // after the player). A 0.25 m circle, a predictor a triangle, a
+        // sleeper a square, unless the file gives a shape.
         private static void ParseHunters(Dictionary<string, object> obj, LevelData level, string id)
         {
             var hunters = OptionalList(obj, "hunters", id);
@@ -595,15 +602,21 @@ namespace EchoLocation.Core
                 var h = hunters[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
                 string kindName = Text(h, "kind", where) ?? "patrol";
                 bool predictor = kindName.Equals("predictor", StringComparison.OrdinalIgnoreCase);
-                bool listens = predictor || kindName.Equals("noise", StringComparison.OrdinalIgnoreCase);
+                bool sleeper = kindName.Equals("sleeper", StringComparison.OrdinalIgnoreCase);
+                bool listens = predictor || sleeper || kindName.Equals("noise", StringComparison.OrdinalIgnoreCase);
                 if (!listens && !kindName.Equals("patrol", StringComparison.OrdinalIgnoreCase))
-                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use patrol, noise or predictor)");
+                    throw new LevelFormatException($"{where}: unknown kind \"{kindName}\" (use patrol, noise, predictor or sleeper)");
                 var hunter = new LevelHunter
                 {
-                    Kind = predictor ? HunterKind.Predictor : listens ? HunterKind.Noise : HunterKind.Patrol,
+                    Kind = predictor ? HunterKind.Predictor : sleeper ? HunterKind.Sleeper : listens ? HunterKind.Noise : HunterKind.Patrol,
                     Every = Number(h, "every", where, required: false, fallback: 0.8f),
                     Lead = Number(h, "lead", where, required: false, fallback: 2.5f),
+                    Hears = Number(h, "hears", where, required: false, fallback: 2.5f),
                 };
+                float wakes = Number(h, "wakes", where, required: false, fallback: 3f);
+                hunter.Wakes = (int)wakes;
+                if (hunter.Wakes != wakes || hunter.Wakes < 1 || hunter.Wakes > 5) throw new LevelFormatException($"{where}: wakes must be a whole number from 1 to 5");
+                if (hunter.Hears < 1f || hunter.Hears > 6f) throw new LevelFormatException($"{where}: hears must be from 1 to 6 metres");
                 if (hunter.Lead < 0.5f || hunter.Lead > 6f) throw new LevelFormatException($"{where}: lead must be from 0.5 to 6 metres");
                 if (hunter.Every < 0.3f) throw new LevelFormatException($"{where}: every must be 0.3 seconds or more");
                 if (!h.ContainsKey("size") && !h.ContainsKey("circle") && !h.ContainsKey("sides"))
@@ -614,19 +627,24 @@ namespace EchoLocation.Core
                         h["sides"] = 3.0;
                         h["radius"] = 0.32;
                     }
+                    else if (sleeper)
+                    {
+                        h["size"] = new List<object> { 0.5, 0.5 };
+                    }
                     else
                     {
                         h["circle"] = 0.25;
                     }
                 }
-                ParseBody(h, hunter, LevelObjectKind.Wall, listens ? 1.5f : 1.2f, where);
-                if (listens && hunter.Stops.Length > 1) throw new LevelFormatException($"{where}: a {kindName} hunter has no \"path\"; it goes where the waves are");
+                // A sleeper is meant to be faster than the player (Gor, 24 Dec): once awake, only being near the exit helps.
+                ParseBody(h, hunter, LevelObjectKind.Wall, sleeper ? 2.6f : listens ? 1.5f : 1.2f, where, maxSpeed: sleeper ? 3f : 2f);
+                if (listens && hunter.Stops.Length > 1) throw new LevelFormatException($"{where}: a {kindName} hunter has no \"path\"; it finds its own way");
                 if (!listens && hunter.Stops.Length < 2) throw new LevelFormatException($"{where}: \"path\" must list at least one [x, y] to walk to");
                 level.Hunters.Add(hunter);
             }
         }
 
-        private static void ParseBody(Dictionary<string, object> o, LevelBody body, LevelObjectKind kind, float defaultSpeed, string where)
+        private static void ParseBody(Dictionary<string, object> o, LevelBody body, LevelObjectKind kind, float defaultSpeed, string where, float maxSpeed = 2f)
         {
             // A body is moved by its centre and pushes the player: plain
             // convex shapes only.
@@ -653,7 +671,7 @@ namespace EchoLocation.Core
                     throw new LevelFormatException($"{where}: two stops in a row are the same place");
             }
             // Faster than 2 m/s the player (2.2 m/s) can't get away.
-            if (body.Speed <= 0f || body.Speed > 2f) throw new LevelFormatException($"{where}: speed must be above 0 and at most 2");
+            if (body.Speed <= 0f || body.Speed > maxSpeed) throw new LevelFormatException($"{where}: speed must be above 0 and at most {maxSpeed.ToString(CultureInfo.InvariantCulture)}");
             if (body.Wait < 0f) throw new LevelFormatException($"{where}: wait must be 0 or more");
             body.Stops = stops.ToArray();
         }
@@ -677,6 +695,24 @@ namespace EchoLocation.Core
                 if (zone.Warn < 1f) throw new LevelFormatException($"{where}: warn must be 1 second or more");
                 if (zone.Rest < 0f) throw new LevelFormatException($"{where}: rest must be 0 or more");
                 level.Zones.Add(zone);
+            }
+        }
+
+        // "bells": decoy bells. "at", and "seconds" from the touch to the ring.
+        private static void ParseBells(Dictionary<string, object> obj, LevelData level, string id)
+        {
+            var bells = OptionalList(obj, "bells", id);
+            for (int i = 0; i < bells.Count; i++)
+            {
+                string where = $"{id}: bell {i + 1}";
+                var b = bells[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
+                var bell = new LevelBell
+                {
+                    Position = Point(Required(b, "at", where), $"{where}: at"),
+                    Seconds = Number(b, "seconds", where, required: false, fallback: 3f),
+                };
+                if (bell.Seconds < 1f || bell.Seconds > 9f) throw new LevelFormatException($"{where}: seconds must be from 1 to 9");
+                level.Bells.Add(bell);
             }
         }
 

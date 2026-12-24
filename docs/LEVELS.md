@@ -209,14 +209,16 @@ stays where the hunter was when the wave was sent, and fades like a wall's.
   // 2.5) past the last wave, the way the last two waves lead, sliding along
   // walls as the player would. After one wave, or two from the same spot, it
   // goes to the wave itself. A triangle, so it can be told from the others.
-  { "kind": "predictor", "at": [3.4, 0], "speed": 1.5, "lead": 2.5 }
+  { "kind": "predictor", "at": [3.4, 0], "speed": 1.5, "lead": 2.5 },
+  // Needs "format": 6; for levels from 81 on (Gor, 24 Dec). See below.
+  { "kind": "sleeper", "at": [0, 0], "hears": 2.5, "wakes": 3, "speed": 2.6 }
 ]
 ```
 
 `LevelCheck` refuses a mover or patrol whose way crosses a wall or object, a
 mover that blocks the exit at every stop, and a hunter within 1 m of the
 spawn. Level 30 has the first sliding wall, 31-40 are about them, and 40 has the
-first hunter. The five moving test levels are in
+first hunter. The moving test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
@@ -247,6 +249,33 @@ The player walks 2.2 m/s, so 2.1 s is 4.6 m at the very best. `LevelCheck`
 refuses a level where the quickest way through a zone leaves less than 0.4 s
 to spare, and a spawn inside a zone. Test level: EchoLocation > Moving test
 levels > 6 Dead zones.
+
+## Sleepers and decoy bells (format 6)
+
+For levels from 81 on; 1-80 use neither (Gor, 24 Dec), which a test checks. A
+file with either must start with `"format": 6`.
+
+A **sleeper** is a hunter (a red square) that lies still and snores every 3 s.
+It hears only waves sent within `hears` metres of it (default 2.5, from 1 to
+6), through walls too. Each one makes it stir, and it never forgets one. The
+`wakes`-th (default 3, at most 5) wakes it: it roars, gets up for 0.7 s, then
+runs after the player wherever they go, faster than the player (default 2.6
+m/s, at most 3; the player walks 2.2). It never sleeps again. While it snores
+or stirs in plain sight of the player, a dashed ring shows how far it hears and
+the marks under it how many waves it has heard. They stay for 1 s, then fade
+over another. Touching it kills, asleep too.
+
+```jsonc
+// Decoy bells. The player touches one (0.45 m, like a key) and it counts down
+// "seconds" (default 3, from 1 to 9), then rings. It can be used again after
+// stepping away. Dark until a wave reaches it, and the ring lights no walls.
+"bells": [{ "at": [0, 2.6], "seconds": 3 }]
+```
+
+Who reacts to a ring (Gor, 24 Dec): a listener goes to the bell, however far.
+A predictor does too, and forgets the way it thought the player was going. A
+patrol hears nothing. A sleeper with the bell inside its ring wakes at once.
+Test levels: EchoLocation > Moving test levels > 7 Sleeper and 8 Decoy bell.
 
 ## Shipped levels
 

@@ -11,6 +11,8 @@ namespace EchoLocation.Game
     // player; the exit itself lights when the ring touches them directly
     // (FloorMarker.UpdateOwnWave).
     //
+    // A decoy bell's ring (Gor, 24 Dec) is drawn the same way, in gold.
+    //
     // Its own mesh and renderer, so the player's waves (WaveSystem,
     // WaveRendererGpu) and their counts stay exactly as they were. The
     // ring animation uses the shader globals WaveRendererGpu sets every
@@ -23,7 +25,10 @@ namespace EchoLocation.Game
 
         private static readonly int RingColorId = Shader.PropertyToID("_RingColor");
 
-        private FloorMarker _exit;
+        private FloorMarker _exit; // null for a bell
+        private Vec2 _center;
+        private RoomBuilder _room;
+        private float _strength;
         private TuningAsset _tuning;
         private Mesh _mesh;
         private MeshRenderer _renderer;
@@ -38,17 +43,30 @@ namespace EchoLocation.Game
 
         public static ExitWaves Attach(FloorMarker exit, TuningAsset tuning, WaveRendererGpu playerWaves)
         {
-            if (exit == null || tuning == null || playerWaves == null || playerWaves.material == null) return null;
-            var go = new GameObject("ExitWaves");
-            go.transform.SetParent(exit.transform, false);
+            if (exit == null) return null;
+            var waves = Create("ExitWaves", exit.transform, exit.Center, FloorMarker.ExitColour, Strength, exit.Room, tuning, playerWaves);
+            if (waves == null) return null;
+            waves._exit = exit;
+            exit.BeaconPinged += waves.Emit;
+            return waves;
+        }
+
+        public static ExitWaves Create(string name, Transform parent, Vec2 center, Color colour, float strength, RoomBuilder room,
+            TuningAsset tuning, WaveRendererGpu playerWaves)
+        {
+            if (tuning == null || playerWaves == null || playerWaves.material == null) return null;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
             // Mesh vertices are in world space, like the player's waves.
             go.transform.position = Vector3.zero;
             go.transform.rotation = Quaternion.identity;
             go.layer = playerWaves.gameObject.layer;
             var waves = go.AddComponent<ExitWaves>();
-            waves._exit = exit;
+            waves._center = center;
+            waves._room = room;
+            waves._strength = strength;
             waves._tuning = tuning;
-            waves._mesh = new Mesh { name = "ExitWaveMesh" };
+            waves._mesh = new Mesh { name = name + "Mesh" };
             go.GetComponent<MeshFilter>().mesh = waves._mesh;
             waves._renderer = go.GetComponent<MeshRenderer>();
             waves._renderer.sharedMaterial = playerWaves.material;
@@ -61,10 +79,9 @@ namespace EchoLocation.Game
             waves._renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             waves._renderer.receiveShadows = false;
             var block = new MaterialPropertyBlock();
-            block.SetColor(RingColorId, FloorMarker.ExitColour);
+            block.SetColor(RingColorId, colour);
             waves._renderer.SetPropertyBlock(block);
             waves._renderer.enabled = false;
-            exit.BeaconPinged += waves.Emit;
             return waves;
         }
 
@@ -74,13 +91,13 @@ namespace EchoLocation.Game
             if (_mesh != null) Destroy(_mesh);
         }
 
-        // One ring from the exit: its visibility fan, rebuilt once per
-        // twinkle (every 2.5 s), never per frame.
+        // One ring: its visibility fan, rebuilt once per ring (the exit:
+        // every 2.5 s), never per frame.
         public void Emit()
         {
-            if (_exit == null || _exit.Room == null) return;
+            if (_room == null) return;
             float life = _tuning.LifeDistance;
-            var poly = Visibility.Compute(_exit.Center, _exit.Room.Segments, life, _intervals);
+            var poly = Visibility.Compute(_center, _room.Segments, life, _intervals);
             var fan = poly.Vertices;
             int n = fan.Length;
             if (n < 3) return;
@@ -91,11 +108,11 @@ namespace EchoLocation.Game
             _uv0.Clear();
             _tris.Clear();
             _verts.Add(new Vector3(o.X, o.Y, 0f));
-            _uv0.Add(new Vector4(o.X, o.Y, now, Strength));
+            _uv0.Add(new Vector4(o.X, o.Y, now, _strength));
             for (int i = 0; i < n; i++)
             {
                 _verts.Add(new Vector3(fan[i].X, fan[i].Y, 0f));
-                _uv0.Add(new Vector4(o.X, o.Y, now, Strength));
+                _uv0.Add(new Vector4(o.X, o.Y, now, _strength));
             }
             for (int i = 1; i < n; i++)
             {

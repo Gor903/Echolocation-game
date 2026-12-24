@@ -256,6 +256,25 @@ namespace EchoLocation.Game
             return sprite;
         }
 
+        // A decoy bell: a hand bell with a clapper.
+        public static Sprite BellIcon()
+        {
+            if (_ui.TryGetValue("bell", out var cached) && cached != null) return cached;
+            var sprite = MakeAlphaSprite(128, (u, v) =>
+            {
+                float x = Mathf.Abs(u);
+                if (x < 0.1f && v > 0.62f && v < 0.92f) return 1f; // handle
+                if (u * u + (v + 0.72f) * (v + 0.72f) < 0.15f * 0.15f) return 1f; // clapper
+                if (v < -0.5f || v > 0.66f) return 0f;
+                if (v < -0.36f) return x < 0.74f ? 1f : 0f; // rim
+                float half = v > 0.2f ? 0.42f * Mathf.Sqrt(Mathf.Clamp01(1f - (v - 0.2f) * (v - 0.2f) / (0.46f * 0.46f)))
+                    : Mathf.Lerp(0.58f, 0.42f, (v + 0.36f) / 0.56f);
+                return x < half ? 1f : 0f;
+            });
+            _ui["bell"] = sprite;
+            return sprite;
+        }
+
         // Ad sign: a small screen with a play mark, square corners.
         public static Sprite AdIcon()
         {
