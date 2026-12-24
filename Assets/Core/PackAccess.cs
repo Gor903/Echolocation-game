@@ -18,12 +18,11 @@ namespace EchoLocation.Core
     // download it and one rewarded ad opens each ten of its levels. "Now" is the server's clock (the Date header
     // of the index download), so changing the phone's clock skips nothing.
     //
-    // The paid week is each player's own (Gor, 23 Dec): the levels before the
-    // pack (the game itself for 41-80) get a week of their own first, so it
-    // starts a week after those were installed, or on the release day if that
-    // is later. A player who comes late gets each pack free two weeks after
-    // the one before; one who keeps up follows the release days. Buying is
-    // possible from the release day on, whatever the week.
+    // The paid week is each player's own (Gor, 24 Dec): it starts on the
+    // release day, or on the day the levels before the pack were installed
+    // (the game itself for 41-80) if that is later. So a player who comes late
+    // gets each pack free a week after the one before; one who keeps up
+    // follows the release days. Buying is possible from the release day on.
     public static class PackAccess
     {
         public const int DefaultEarlyAccessDays = 7;
@@ -39,11 +38,7 @@ namespace EchoLocation.Core
         public static DateTime AdUnlockFrom(CloudPack pack, DateTime? previousInstalledUtc = null)
         {
             DateTime from = pack.Release.Value;
-            if (previousInstalledUtc.HasValue)
-            {
-                var weekOver = previousInstalledUtc.Value.AddDays(pack.EarlyAccessDays);
-                if (weekOver > from) from = weekOver;
-            }
+            if (previousInstalledUtc > from) from = previousInstalledUtc.Value;
             return from.AddDays(pack.EarlyAccessDays);
         }
 
@@ -67,17 +62,16 @@ namespace EchoLocation.Core
             return outAt > noon ? outAt : noon;
         }
 
-        // The packs MORE LEVELS lists under the one it offers: the pack after
-        // it if that is out, and the next one still to come.
+        // The packs MORE LEVELS lists under the one it offers: every later
+        // pack that is out, and then the next one still to come.
         public static List<CloudPack> ListedAfter(IList<CloudPack> notInstalled, DateTime serverNowUtc)
         {
             var result = new List<CloudPack>();
             if (notInstalled.Count == 0 || IsUpcoming(notInstalled[0], serverNowUtc)) return result;
             for (int i = 1; i < notInstalled.Count; i++)
             {
-                bool upcoming = IsUpcoming(notInstalled[i], serverNowUtc);
-                if (i == 1 || upcoming) result.Add(notInstalled[i]);
-                if (upcoming) break;
+                result.Add(notInstalled[i]);
+                if (IsUpcoming(notInstalled[i], serverNowUtc)) break;
             }
             return result;
         }

@@ -81,7 +81,7 @@ namespace EchoLocation.Game
         DeadZoneOnLevel,
         DeadZoneDetail,
         PackFree,
-        PackAfterPrevious,
+        PackOutAfter,
         BuyPack,
         BuyPackNoPrice,
         GetLevels,
@@ -200,7 +200,7 @@ namespace EchoLocation.Game
             { StringKey.PassedOf, "{0} of {1}" },
             { StringKey.PackFree, "Free" },
             // {0} "Out since 2 Feb", {1} the levels before it "41-80".
-            { StringKey.PackAfterPrevious, "{0} · after {1}" },
+            { StringKey.PackOutAfter, "Out now · after {0}" },
             // {0} store price "$2.99".
             { StringKey.BuyPack, "Buy {0}" },
             { StringKey.BuyPackNoPrice, "Buy" },
