@@ -33,17 +33,17 @@ namespace EchoLocation.Tests
             Assert.IsTrue(PackAccess.MayInstall(PackState.AdUnlock), "downloads free; LevelBlocks asks for the ads");
         }
 
-        // Gor, 23 Dec: installs the game 4 weeks after release -> buys 41-80 or
-        // waits two weeks (one for 1-40, one paid), and the same again for each pack until they catch up.
+        // Gor, 24 Dec: installs the game after releases -> buys 41-80 or waits
+        // a week, and the same again for each pack until they catch up.
         [Test]
         public void PaidWeek_CountsFromInstallingTheLevelsBefore_ForALatePlayer()
         {
             var pack = Paid("41-a");
             var installed = Release.AddDays(14);
             Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed, false, installed));
-            Assert.AreEqual(12, PackAccess.DaysUntil(PackAccess.AdUnlockFrom(pack, installed), installed.AddDays(2)));
-            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed.AddDays(14).AddSeconds(-1), false, installed));
-            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, installed.AddDays(14), false, installed));
+            Assert.AreEqual(5, PackAccess.DaysUntil(PackAccess.AdUnlockFrom(pack, installed), installed.AddDays(2)));
+            Assert.AreEqual(PackState.EarlyAccess, PackAccess.StateOf(pack, installed.AddDays(7).AddSeconds(-1), false, installed));
+            Assert.AreEqual(PackState.AdUnlock, PackAccess.StateOf(pack, installed.AddDays(7), false, installed));
         }
 
         [Test]
@@ -74,14 +74,21 @@ namespace EchoLocation.Tests
         }
 
         [Test]
-        public void MoreLevels_ListsThePackAfter_AndTheNextReleaseDay()
+        public void MoreLevels_ListsEveryPackThatIsOut_AndTheNextReleaseDay()
         {
             var all = new List<CloudPack> { Out("a", 0), Out("b", 14), Out("c", 28), Out("d", 42, false), Out("e", 56, false) };
             string Listed(double day) => string.Join(",", PackAccess.ListedAfter(all, Release.AddDays(day)).ConvertAll(p => p.Id));
             Assert.AreEqual("", Listed(-1), "only the next release day");
             Assert.AreEqual("b", Listed(0));
             Assert.AreEqual("b,c", Listed(14));
-            Assert.AreEqual("b,d", Listed(28), "never more than two lines");
+            Assert.AreEqual("b,c,d", Listed(28), "all that are out, and only the next day");
+        }
+
+        [Test]
+        public void PacksThatAreOut_ShareOneLine()
+        {
+            Assert.AreEqual("81-160", PackAccess.JoinRanges("81-120", "121-160"));
+            Assert.AreEqual("81-120", PackAccess.JoinRanges("81-120", "81-120"));
         }
 
         [Test]

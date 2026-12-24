@@ -22,10 +22,10 @@ namespace EchoLocation.EditorTools
         private const string Skip50 = "EchoLocation/Skip to level 50 (after getting 41-80)";
         private const string NoInternet = "EchoLocation/No internet";
         private const string TestPacks = "EchoLocation/Levels 41-80 are out";
-        private const string WeeksLater = "EchoLocation/Two weeks later";
+        private const string WeekLater = "EchoLocation/One week later";
 
         private const string NoInternetKey = "EchoLocation.NoInternet";
-        private const string WeeksLaterKey = "EchoLocation.WeeksLater";
+        private const string WeekLaterKey = "EchoLocation.WeekLater";
         private const string ScenePath = "Assets/Scenes/Game.unity";
 
         // Pressing Play reloads scripts, which would forget the check marks.
@@ -40,7 +40,7 @@ namespace EchoLocation.EditorTools
         private static void Apply()
         {
             ConnectionPrompt.DebugOffline = SessionState.GetBool(NoInternetKey, false);
-            CloudLevels.DebugDayOffset = SessionState.GetBool(WeeksLaterKey, false) ? 14 : 0;
+            CloudLevels.DebugDayOffset = SessionState.GetBool(WeekLaterKey, false) ? 7 : 0;
         }
 
         [MenuItem(NewPlayer, false, 1)]
@@ -57,7 +57,7 @@ namespace EchoLocation.EditorTools
         public static void ClearEverything()
         {
             SessionState.EraseBool(NoInternetKey);
-            SessionState.EraseBool(WeeksLaterKey);
+            SessionState.EraseBool(WeekLaterKey);
             Apply();
             PlayerPrefs.DeleteAll();
             CloudLevels.ClearForTests();
@@ -117,7 +117,7 @@ namespace EchoLocation.EditorTools
         [MenuItem(NoInternet, true)]
         private static bool CheckNoInternet() => Check(NoInternet, SessionState.GetBool(NoInternetKey, false));
 
-        // The test packs: 41-80 are out and 81-120 have a day. Seven taps on a
+        // The test packs: 41-80 and 81-120 are out and 121-160 have a day. Seven taps on a
         // phone's title do the same and also open every level.
         [MenuItem(TestPacks, false, 42)]
         private static void OnTestPacks()
@@ -129,18 +129,18 @@ namespace EchoLocation.EditorTools
         [MenuItem(TestPacks, true)]
         private static bool CheckTestPacks() => Check(TestPacks, CloudLevels.TestMode);
 
-        // The two weeks after installing are over: once level 40 is passed,
+        // The week after installing is over: once level 40 is passed,
         // MORE LEVELS has GET LEVELS instead of BUY.
-        [MenuItem(WeeksLater, false, 43)]
-        private static void OnWeeksLater()
+        [MenuItem(WeekLater, false, 43)]
+        private static void OnWeekLater()
         {
-            Toggle(WeeksLaterKey);
+            Toggle(WeekLaterKey);
             // MORE LEVELS shows it when opened again.
             if (EditorApplication.isPlaying) GameBootstrap.ShowMenu();
         }
 
-        [MenuItem(WeeksLater, true)]
-        private static bool CheckWeeksLater() => Check(WeeksLater, SessionState.GetBool(WeeksLaterKey, false));
+        [MenuItem(WeekLater, true)]
+        private static bool CheckWeekLater() => Check(WeekLater, SessionState.GetBool(WeekLaterKey, false));
 
         private static void Toggle(string key)
         {

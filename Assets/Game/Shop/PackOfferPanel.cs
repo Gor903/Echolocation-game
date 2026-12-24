@@ -182,21 +182,17 @@ namespace EchoLocation.Game
             var later = PackAccess.ListedAfter(packs, CloudLevels.ServerNowUtc);
             int row = 0;
             if (!upcoming && !ready)
-            {
                 _popup.SetRow(row++, Strings.Format(StringKey.PassLevelToStart, LevelSession.Count),
                     Strings.Format(StringKey.PassedOf, LevelSession.PassedInARow(), LevelSession.Count), SonarStyle.Gold);
-                // Room for one more: the next release day.
-                if (later.Count > 1) later.RemoveAt(0);
-            }
-            for (int i = 0; i < later.Count && row < InfoPopup.MaxRows; i++)
-            {
-                bool coming = CloudLevels.StateOf(later[i]) == PackState.Upcoming;
-                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, RangeOf(later[i])),
-                    coming ? ComingText(later[i])
-                        : later[i].Release.HasValue ? Strings.Format(StringKey.PackAfterPrevious, OutText(later[i]), range)
-                        : Strings.Get(StringKey.PackFree),
-                    coming ? SonarStyle.Echo : SonarStyle.Muted);
-            }
+            // One row for all the other packs that are out ("Levels 81-160"),
+            // one for the next release day.
+            var coming = later.Find(p => CloudLevels.StateOf(p) == PackState.Upcoming);
+            later.Remove(coming);
+            if (later.Count > 0)
+                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, PackAccess.JoinRanges(RangeOf(later[0]), RangeOf(later[later.Count - 1]))),
+                    Strings.Format(StringKey.PackOutAfter, range), SonarStyle.Ink);
+            if (coming != null)
+                _popup.SetRow(row, Strings.Format(StringKey.PackLevels, RangeOf(coming)), ComingText(coming), SonarStyle.Echo);
 
             if (upcoming) return;
             if (_state == PackState.EarlyAccess || freeLater)

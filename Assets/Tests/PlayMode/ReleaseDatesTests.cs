@@ -166,9 +166,9 @@ namespace EchoLocation.Tests
         {
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-2));
             yield return Open(-16, -2, 12);
-            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 12 DAYS", Shown);
+            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 5 DAYS", Shown);
             StringAssert.Contains("|BUY|", Shown);
-            StringAssert.Contains($"LEVELS 81-120|OUT SINCE {Day(-2)} · AFTER 41-80", Shown);
+            StringAssert.Contains("LEVELS 81-120|OUT NOW · AFTER 41-80", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
         }
 
@@ -180,9 +180,9 @@ namespace EchoLocation.Tests
             SavedProgress.Pass(23);
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-2));
             yield return Open(-16, -2, 12);
-            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 12 DAYS", Shown);
+            StringAssert.Contains($"OUT SINCE {Day(-16)} · FREE WITH IN 5 DAYS", Shown);
             StringAssert.Contains("PASS LEVEL 40 TO START THIS PACK|23 OF 40", Shown);
-            StringAssert.DoesNotContain("LEVELS 81-120", Shown);
+            StringAssert.Contains("LEVELS 81-120|OUT NOW · AFTER 41-80", Shown);
             StringAssert.Contains("LEVELS 121-160|COMING " + Day(12), Shown);
             StringAssert.Contains("|BUY|", Shown);
 
@@ -196,6 +196,31 @@ namespace EchoLocation.Tests
             SavedProgress.Pass(40);
             Panel.Refresh();
             StringAssert.DoesNotContain("PASS LEVEL", Shown);
+            StringAssert.Contains("|GET LEVELS 41-80|", Shown);
+        }
+
+        // Gor, 24 Dec: three packs are out before the game is installed. The
+        // player sees all of them from level 1 and gets the first free after a week.
+        [UnityTest]
+        public IEnumerator ThreePacksOut_AreAllShown_AndFreeAfterAWeek()
+        {
+            SavedProgress.Pass(0);
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow);
+            yield return Open(-29, -15, -1, 13);
+            StringAssert.Contains($"OUT SINCE {Day(-29)} · FREE WITH IN 7 DAYS", Shown);
+            StringAssert.Contains("PASS LEVEL 40 TO START THIS PACK|0 OF 40", Shown);
+            StringAssert.Contains("LEVELS 81-160|OUT NOW · AFTER 41-80", Shown);
+            StringAssert.Contains("LEVELS 161-200|COMING " + Day(13), Shown);
+            StringAssert.Contains("|BUY|", Shown);
+
+            InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-8));
+            Panel.Refresh();
+            StringAssert.Contains("FREE WITH AFTER LEVEL 40", Shown);
+            StringAssert.Contains("|BUY|", Shown);
+
+            SavedProgress.Pass(40);
+            Panel.Refresh();
+            StringAssert.Contains("LEVELS 81-160|OUT NOW · AFTER 41-80", Shown);
             StringAssert.Contains("|GET LEVELS 41-80|", Shown);
         }
 
