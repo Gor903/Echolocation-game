@@ -182,21 +182,23 @@ namespace EchoLocation.Game
             var later = PackAccess.ListedAfter(packs, CloudLevels.ServerNowUtc);
             int row = 0;
             if (!upcoming && !ready)
-            {
                 _popup.SetRow(row++, Strings.Format(StringKey.PassLevelToStart, LevelSession.Count),
                     Strings.Format(StringKey.PassedOf, LevelSession.PassedInARow(), LevelSession.Count), SonarStyle.Gold);
-                // Room for one more: the next release day.
-                if (later.Count > 1) later.RemoveAt(0);
-            }
-            for (int i = 0; i < later.Count && row < InfoPopup.MaxRows; i++)
+            // A row for each other pack that is out (Gor, 24 Dec), and the last
+            // one for the next release day. Packs that don't fit show up once
+            // the ones before them are loaded.
+            var coming = later.Find(p => CloudLevels.StateOf(p) == PackState.Upcoming);
+            later.Remove(coming);
+            int rowsForOut = InfoPopup.MaxRows - (coming != null ? 1 : 0);
+            string before = range;
+            for (int i = 0; i < later.Count && row < rowsForOut; i++)
             {
-                bool coming = CloudLevels.StateOf(later[i]) == PackState.Upcoming;
-                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, RangeOf(later[i])),
-                    coming ? ComingText(later[i])
-                        : later[i].Release.HasValue ? Strings.Format(StringKey.PackAfterPrevious, OutText(later[i]), range)
-                        : Strings.Get(StringKey.PackFree),
-                    coming ? SonarStyle.Echo : SonarStyle.Muted);
+                string laterRange = RangeOf(later[i]);
+                _popup.SetRow(row++, Strings.Format(StringKey.PackLevels, laterRange), Strings.Format(StringKey.PackOutAfter, before), SonarStyle.Ink);
+                before = laterRange;
             }
+            if (coming != null)
+                _popup.SetRow(row, Strings.Format(StringKey.PackLevels, RangeOf(coming)), ComingText(coming), SonarStyle.Echo);
 
             if (upcoming) return;
             if (_state == PackState.EarlyAccess || freeLater)

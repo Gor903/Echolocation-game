@@ -151,6 +151,8 @@ namespace EchoLocation.Tests
 
         // Every screen on an iPhone 17 Pro (Gor, 23 Dec), whose safe area
         // leaves out the camera cutout and the home bar.
+        // Some thirty pictures: a slow CI machine needs more than the usual three minutes.
+        [Timeout(600000)]
         [UnityTest]
         public IEnumerator IPhoneScreens()
         {
@@ -192,6 +194,9 @@ namespace EchoLocation.Tests
                     ("release_4_late_player", -2, new[] { -16, -2, 12 }, 40),
                     ("pass_1_first_week", -2, new[] { -3, 11 }, 23),
                     ("pass_2_after_the_week", -21, new[] { -14, 7 }, 23),
+                    ("late_1_first_day", 0, new[] { -29, -15, -1, 13 }, 0),
+                    ("late_2_week_over_passed", -8, new[] { -36, -22, -8, 6 }, 40),
+                    ("late_3_week_over_not_passed", -8, new[] { -36, -22, -8, 6 }, 25),
                 })
                 {
                     Object.DestroyImmediate(Object.FindFirstObjectByType<PackOfferPanel>().gameObject);
