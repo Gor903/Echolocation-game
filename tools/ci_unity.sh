@@ -206,7 +206,7 @@ shots() {
   # kept apart from the store screenshots.
   local category="${SHOTS_CATEGORY:-StoreShots}"
   local out="$ECHOLOCATION_ARTIFACTS/store-art/screenshots"
-  [ "$category" = "LevelShots" ] && out="$ECHOLOCATION_ARTIFACTS/store-art/level-shots"
+  [ "$category" != "StoreShots" ] && out="$ECHOLOCATION_ARTIFACTS/store-art/level-shots"
   rm -rf "$out"; mkdir -p "$out"
   rm -f "$RESULTS_DIR/shots.xml"
   xvfb-run -a -s "-screen 0 1920x1080x24" "$UNITY_BIN" -batchmode -projectPath "$PROJECT_ROOT" \
