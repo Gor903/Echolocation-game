@@ -29,9 +29,7 @@ namespace EchoLocation.Game
         public int Plays { get; private set; }
         // Times the light flashed: the wave reached the player in sight.
         public int Flashes { get; private set; }
-        // How bright that light is now, 1 to 0.
-        public float Light => Mathf.Exp(-SinceFlash * 2.5f);
-        // Seconds since it last flashed.
+        // Seconds since the last one.
         public float SinceFlash => Time.time - _flashAt;
 
         public static Color ColourOf(SourceSound sound)
@@ -180,7 +178,7 @@ namespace EchoLocation.Game
 
         private void Apply()
         {
-            float f = Light;
+            float f = Mathf.Exp(-SinceFlash * 2.5f);
             var c = _colour;
             _dot.color = new Color(c.r, c.g, c.b, 0.95f * f);
             _glow.color = new Color(c.r, c.g, c.b, 0.5f * f);
