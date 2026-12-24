@@ -220,6 +220,34 @@ first hunter. The five moving test levels are in
 `Assets/Editor/Resources/Levels` (never in a build), opened from the Unity
 menu EchoLocation > Moving test levels.
 
+## Dead zones (format 5)
+
+A stretch of floor, usually a whole room, that strikes (Gor, 24 Dec). A file
+with `zones` must start with `"format": 5`. The moment the player steps in, a
+low hum starts, the zone's edge glows weak red, and three beats follow, each
+louder and sooner than the one before. Then red fills all of it for half a
+second and kills whoever is inside (TOO SLOW). There is nowhere to hide:
+corners and the back of furniture are in the zone too, so the player has to
+know the way out before going in. A warning that has started always ends in a
+strike, even when the player has stepped back out.
+
+```jsonc
+"zones": [
+  // Shape as for doors: "at" + "size", "points", "circle", "sides".
+  // Draw it from wall face to wall face, and leave the doorways out: they
+  // are where the player stands to listen.
+  // "warn": seconds from stepping in to the strike (default 2.1, at least 1).
+  // "rest": seconds after a strike before stepping in starts it again
+  // (default 1).
+  { "at": [-2.35, 0], "size": [2.9, 7], "warn": 2.1, "rest": 1 }
+]
+```
+
+The player walks 2.2 m/s, so 2.1 s is 4.6 m at the very best. `LevelCheck`
+refuses a level where the quickest way through a zone leaves less than 0.4 s
+to spare, and a spawn inside a zone. Test level: EchoLocation > Moving test
+levels > 6 Dead zones.
+
 ## Shipped levels
 
 Forty levels in four packs of ten (Gor, 18 Dec). Files keep their old
@@ -230,11 +258,11 @@ packs honest (no red before 20, no moving walls before 30, and so on).
 
 Every chapter of ten is getting the same shape (Gor, 22 Dec): 1-3 teach,
 4-5 warn, 6-9 are very hard, and 10 is the hardest and shows the next
-chapter's new thing. Levels 1-40 follow it:
+chapter's new thing. Levels 1-80 follow it:
 `LevelFileTests.Chapter_GetsHarder_AndThreeStarsArePossibleButTight` works
 out the fewest waves each needs (`LevelWaves`) and holds the star limits
 close to it. They were drawn with `tools/levels/chapter1.py` to
-`chapter4.py` (Python + shapely; the drawing kit is `plans.py`), which
+`chapter8.py` (Python + shapely; the drawing kit is `plans.py`), which
 cut uneven walls and join them without cracks; change a level there and
 run it again, or edit the JSON by hand and leave the script behind.
 
@@ -287,6 +315,59 @@ next door): it can shut behind the player.
 | 38 | `38-red-rhythm` | Catch the beat (a timed plate) |
 | 39 | `39-orchestra` | The pistons |
 | 40 | `40-last-echo` | **Boss:** The night watch (26 waves; the first hunter) |
+
+41-80 are in `cloud/levels` (next section), not in the build. They are redesigned
+the same way (Gor, 24 Dec).
+
+| # | File | Name |
+| --- | --- | --- |
+| | **41-50: hunters** | |
+| 41 | `41-footsteps` | Footsteps |
+| 42 | `42-side-pockets` | Side pockets |
+| 43 | `43-two-of-them` | Two of them |
+| 44 | `44-the-guard` | The guard (round hall) |
+| 45 | `45-night-shift` | Night shift |
+| 46 | `46-city-blocks` | City blocks |
+| 47 | `47-take-the-key` | Take the key |
+| 48 | `48-behind-its-back` | Behind its back (a timed plate) |
+| 49 | `49-long-tunnels` | Long tunnels |
+| 50 | `50-it-hears-you` | **Boss:** It hears you (28 waves; the first hunter that listens) |
+| | **51-60: hunters that listen** | |
+| 51 | `51-call-and-go` | Call and go |
+| 52 | `52-let-it-pass` | Let it pass |
+| 53 | `53-walls-have-ears` | Walls have ears |
+| 54 | `54-both-sides` | Both sides (two listeners) |
+| 55 | `55-two-doorways` | Two doorways |
+| 56 | `56-lure-it-out` | Lure it out (six-sided) |
+| 57 | `57-no-time-to-hide` | No time to hide (a timed plate) |
+| 58 | `58-the-office` | The office |
+| 59 | `59-rings` | Rings |
+| 60 | `60-it-guesses` | **Boss:** It guesses (28 waves; the first hunter that guesses) |
+| | **61-70: hunters that guess** | |
+| 61 | `61-point-it-wrong` | Point it wrong |
+| 62 | `62-change-sides` | Change sides |
+| 63 | `63-same-spot` | Same spot |
+| 64 | `64-zigzag` | Zigzag |
+| 65 | `65-round-the-pillars` | Round the pillars (round hall) |
+| 66 | `66-in-the-pen` | In the pen |
+| 67 | `67-two-minds` | Two minds (a listener too) |
+| 68 | `68-hurry` | Hurry (a timed plate) |
+| 69 | `69-the-burrow` | The burrow (two that guess) |
+| 70 | `70-dont-stay` | **Boss:** Don't stay (28 waves; the first dead zone) |
+| | **71-80: dead zones** | |
+| 71 | `71-listen-then-run` | Listen, then run |
+| 72 | `72-the-wrong-door` | The wrong door |
+| 73 | `73-one-by-one` | One by one |
+| 74 | `74-grab-it` | Grab it (the key is in one) |
+| 75 | `75-the-clockface` | The clockface (round hall) |
+| 76 | `76-nine-rooms` | Nine rooms |
+| 77 | `77-both-at-once` | Both at once (a listener too) |
+| 78 | `78-double-time` | Double time (a timed plate) |
+| 79 | `79-short-cuts` | Short cuts (one that guesses) |
+| 80 | `80-everything` | **Boss:** Everything (30 waves; everything) |
+
+`41-mirror-key`, `42-clock-and-red` and `43-drip-plate` stay only for old builds
+that read `index.json`.
 
 ## Downloaded level packs (41 and on)
 
@@ -367,7 +448,7 @@ phone before players get it (Gor, 20 Dec). Tapping the start screen's title
 instead of `packs.json`, a fresh install can pick any level (each ten from 21
 on still ask for their ad, so the ad can be tested), and the rewarded ad is Google's test unit, so
 the developer never sees a live ad. It holds the full 41-80 pack
-(format 2, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
+(format 3, bosses at 50, 60, 70, 80) and 81-120, which are placeholders: small
 rooms for testing how a second pack is bought and loaded (Gor, 24 Dec). Both are
 in the paid week, so MORE LEVELS shows BUY; set "earlyAccessDays" to 0 to test
 the free way with ads instead. When the real 81-120 come, give their files other

@@ -188,24 +188,31 @@ namespace EchoLocation.Tests
         // Gor (22 Dec): in every chapter 1-3 teach (clean rooms), 4-5 warn,
         // 6-9 are very hard, and 10 is harder still. The measure is the fewest
         // waves that show the way (LevelWaves); three stars must be possible,
-        // with little to spare. Chapters 1 to 4 are redesigned so far.
+        // with little to spare. Chapters 1 to 5 are redesigned so far;
+        // from 41 on they are in cloud/levels.
         [TestCase(1)]
         [TestCase(2)]
         [TestCase(3)]
         [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
         public void Chapter_GetsHarder_AndThreeStarsArePossibleButTight(int chapter)
         {
             var order = LevelOrder();
+            bool downloaded = (chapter - 1) * 10 >= order.Count;
+            if (downloaded) order.AddRange(CloudLevelFileTests.TestPackLevels());
             var fewest = new int[10];
             for (int i = 0; i < 10; i++)
             {
                 string id = order[(chapter - 1) * 10 + i];
-                var level = Load(id);
+                var level = downloaded ? CloudLevelFileTests.Load(id) : Load(id);
                 fewest[i] = new LevelWaves(level).Fewest();
                 Assert.Greater(fewest[i], 0, $"{id}: the exit is never seen");
                 Assert.GreaterOrEqual(level.ThreeStarWaves, fewest[i], $"{id}: three stars must be possible");
                 Assert.LessOrEqual(level.ThreeStarWaves, fewest[i] + 2, $"{id}: three stars must not come by themselves");
-                if (i < 3) Assert.IsFalse(level.Objects.Exists(o => o.Reflectivity != 0f), $"{id}: the teaching levels are clean (red is what 21-23 teach)");
+                if (i < 3) Assert.IsFalse(level.Objects.Exists(o => o.Reflectivity != 0f && o.Kind != LevelObjectKind.Wall), $"{id}: the teaching levels are clean (only walls, and red in 21-23)");
             }
             string all = string.Join(", ", fewest);
             for (int i = 0; i < 3; i++) Assert.LessOrEqual(fewest[i], 3, $"1-3 teach: {all}");

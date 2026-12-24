@@ -64,8 +64,9 @@ namespace EchoLocation.Core
 
     // What a sound source sounds like. Each has its own pitch and colour.
     // Step and Growl are the hunters', Scrape and Buzz the sliding walls'
-    // and moving red blocks'; a world file's sources can't use them.
-    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz }
+    // and moving red blocks', Throb and Strike the dead zones'; a world
+    // file's sources can't use them.
+    public enum SourceSound { Drip, Bell, Tick, Hum, Step, Growl, Scrape, Buzz, Throb, Strike }
 
     // A sound source: something in the room that makes a noise on a
     // schedule (every Every seconds, the first one Offset seconds into the
@@ -120,7 +121,8 @@ namespace EchoLocation.Core
         // must say "format": 2, so older games skip it ("Update the game").
         // 3 (22 Dec): things that move ("movers", "hunters").
         // 4 (24 Dec): the "predictor" hunter.
-        public const int FormatVersion = 4;
+        // 5 (24 Dec): dead zones ("zones").
+        public const int FormatVersion = 5;
         // The format the file declared (1 when it says nothing).
         public int Format = 1;
 
@@ -138,6 +140,7 @@ namespace EchoLocation.Core
         public List<LevelSource> Sources = new List<LevelSource>();
         public List<LevelMover> Movers = new List<LevelMover>();
         public List<LevelHunter> Hunters = new List<LevelHunter>();
+        public List<LevelZone> Zones = new List<LevelZone>();
         // Danger stage: touching a red (silent) wall or object kills.
         public bool RedKills;
         public Vec2 Spawn;
@@ -220,6 +223,7 @@ namespace EchoLocation.Core
             ParseSources(obj, level, id);
             ParseMovers(obj, level, id);
             ParseHunters(obj, level, id);
+            ParseZones(obj, level, id);
             ParseStars(obj, level, id);
             ParseWaveLimit(obj, level, id);
             if (level.Format < 2 && UsesFormat2(root))
@@ -228,6 +232,8 @@ namespace EchoLocation.Core
                 throw new LevelFormatException($"{id}: movers and hunters need \"format\": 3 at the top of the file");
             if (level.Format < 4 && level.Hunters.Exists(h => h.Kind == HunterKind.Predictor))
                 throw new LevelFormatException($"{id}: a predictor needs \"format\": 4 at the top of the file");
+            if (level.Format < 5 && level.Zones.Count > 0)
+                throw new LevelFormatException($"{id}: zones need \"format\": 5 at the top of the file");
             if (obj.TryGetValue("redKills", out var redKills) && redKills != null)
             {
                 if (!(redKills is bool b)) throw new LevelFormatException($"{id}: redKills must be true or false");
@@ -650,6 +656,28 @@ namespace EchoLocation.Core
             if (body.Speed <= 0f || body.Speed > 2f) throw new LevelFormatException($"{where}: speed must be above 0 and at most 2");
             if (body.Wait < 0f) throw new LevelFormatException($"{where}: wait must be 0 or more");
             body.Stops = stops.ToArray();
+        }
+
+        // "zones": dead zones. Shape as for doors ("at" + "size", "points",
+        // "circle"...), "warn" and "rest" seconds.
+        private static void ParseZones(Dictionary<string, object> obj, LevelData level, string id)
+        {
+            var zones = OptionalList(obj, "zones", id);
+            for (int i = 0; i < zones.Count; i++)
+            {
+                string where = $"{id}: zone {i + 1}";
+                var z = zones[i] as Dictionary<string, object> ?? throw new LevelFormatException($"{where} must be {{ ... }}");
+                var zone = new LevelZone
+                {
+                    Points = Shape(z, LevelObjectKind.Wall, where),
+                    Warn = Number(z, "warn", where, required: false, fallback: 2.1f),
+                    Rest = Number(z, "rest", where, required: false, fallback: 1f),
+                };
+                // Less than a second is no warning at all.
+                if (zone.Warn < 1f) throw new LevelFormatException($"{where}: warn must be 1 second or more");
+                if (zone.Rest < 0f) throw new LevelFormatException($"{where}: rest must be 0 or more");
+                level.Zones.Add(zone);
+            }
         }
 
         private static void ParseStars(Dictionary<string, object> obj, LevelData level, string id)

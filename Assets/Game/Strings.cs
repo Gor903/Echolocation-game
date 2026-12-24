@@ -77,6 +77,9 @@ namespace EchoLocation.Game
         Caught,
         CaughtOnLevel,
         CaughtDetail,
+        DeadZone,
+        DeadZoneOnLevel,
+        DeadZoneDetail,
         PackFree,
         PackOutAfter,
         BuyPack,
@@ -227,6 +230,10 @@ namespace EchoLocation.Game
             { StringKey.Caught, "It caught you" },
             { StringKey.CaughtOnLevel, "A hunter touched you · Level {0:00}" },
             { StringKey.CaughtDetail, "A hunter touched you" },
+            // Still inside a dead zone when it struck. {0} level number.
+            { StringKey.DeadZone, "Too slow" },
+            { StringKey.DeadZoneOnLevel, "The room struck · Level {0:00}" },
+            { StringKey.DeadZoneDetail, "The room struck" },
             // Start menu: closes the game (not shown on iOS).
             { StringKey.QuitGame, "Quit" },
         };

@@ -7,7 +7,7 @@ using EchoLocation.Core;
 namespace EchoLocation.Tests
 {
     // Sliding walls and hunters (Gor, 22 Dec): their world file format, the
-    // way they walk, and the five test levels in Editor/Resources.
+    // way they walk, and the test levels in Editor/Resources.
     public class MoversTests
     {
         private const string Head = "\"spawn\": [-3, 0], \"exit\": [3, 0], \"room\": [[-4,-2],[4,-2],[4,2],[-4,2]], ";
@@ -189,6 +189,21 @@ namespace EchoLocation.Tests
             Assert.Less(Vec2.Distance(chase.Position, new Vec2(3, 1)), 0.2f);
         }
 
+        // Level 50 can be won because a wave sent by the key leads the
+        // listener away from the last door.
+        [Test]
+        public void Level50_AWaveByTheKey_ClearsTheLastDoor()
+        {
+            var level = CloudLevelFileTests.Load("50-it-hears-you");
+            Assert.AreEqual(HunterKind.Noise, level.Hunters[0].Kind);
+            var chase = new NoiseChase(level.Hunters[0], level);
+            chase.Hear(level.Keys[0].Position, 5f);
+            Run(level, chase, 10f);
+            Assert.AreEqual(1, chase.Heard);
+            Assert.IsFalse(chase.Moving);
+            Assert.Greater(LevelCheck.DistanceToLoop(level.Doors[1].Points, chase.Position), 5f);
+        }
+
         [Test]
         public void NoiseHunter_StopsAtAShutDoor()
         {
@@ -305,9 +320,9 @@ namespace EchoLocation.Tests
                 string id = Path.GetFileNameWithoutExtension(path);
                 var level = LevelParser.Parse(File.ReadAllText(path), id);
                 Assert.IsEmpty(LevelCheck.Problems(level, 0.3f), id);
-                Assert.Greater(level.Movers.Count + level.Hunters.Count, 0, id);
+                Assert.Greater(level.Movers.Count + level.Hunters.Count + level.Zones.Count, 0, id);
             }
-            Assert.AreEqual(5, count);
+            Assert.AreEqual(6, count);
         }
     }
 }

@@ -158,6 +158,43 @@ namespace EchoLocation.Tests
             }
         }
 
+        internal static LevelData Load(string id) =>
+            LevelParser.Parse(File.ReadAllText(Path.Combine(CloudDir, id + ".json")), id);
+
+        // The levels after 40 in order, from the list that has them all.
+        internal static List<string> TestPackLevels()
+        {
+            var ids = new List<string>();
+            foreach (var pack in Packs("packs-test.json")) ids.AddRange(pack.Levels);
+            return ids;
+        }
+
+        // Gor, 24 Dec: 41-50 are about hunters that walk, 51-60 about ones
+        // that listen, 61-70 about ones that guess and 71-80 about dead zones.
+        // The last level of each ten shows the next one's new thing first.
+        [Test]
+        public void Levels41To80_ShowEachNewThing_OneChapterAtATime()
+        {
+            var ids = TestPackLevels();
+            for (int i = 0; i < 40; i++)
+            {
+                var level = Load(ids[i]);
+                bool Has(HunterKind kind) => level.Hunters.Exists(h => h.Kind == kind);
+                int number = 41 + i;
+                if (number <= 50) Assert.IsTrue(Has(HunterKind.Patrol), $"{ids[i]}: walks");
+                AssertFrom(50, 60, number, Has(HunterKind.Noise), $"{ids[i]}: listens");
+                AssertFrom(60, 70, number, Has(HunterKind.Predictor), $"{ids[i]}: guesses");
+                AssertFrom(70, 80, number, level.Zones.Count > 0, $"{ids[i]}: dead zone");
+            }
+        }
+
+        // Not before level `first`, then in every level up to `last`.
+        private static void AssertFrom(int first, int last, int number, bool has, string what)
+        {
+            if (number < first) Assert.IsFalse(has, what);
+            else if (number <= last) Assert.IsTrue(has, what);
+        }
+
         [Test]
         public void EveryDoor_Matters()
         {

@@ -17,7 +17,7 @@ namespace EchoLocation.EditorTools
         public static readonly string[] Ids =
         {
             "test-moving-1-sliding-wall", "test-moving-2-red-block", "test-moving-3-patrol", "test-moving-4-noise-hunter",
-            "test-moving-5-predictor",
+            "test-moving-5-predictor", "test-moving-6-dead-zone",
         };
 
         private const string PendingKey = "EchoLocation.MovingTestLevel";
@@ -44,6 +44,9 @@ namespace EchoLocation.EditorTools
 
         [MenuItem("EchoLocation/Moving test levels/5 Predicting hunter", false, 65)]
         public static void Predictor() => Open(Ids[4]);
+
+        [MenuItem("EchoLocation/Moving test levels/6 Dead zones", false, 66)]
+        public static void DeadZones() => Open(Ids[5]);
 
         private static void Open(string id)
         {

@@ -293,5 +293,36 @@ namespace EchoLocation.Tests
             Assert.Less(Vec2.Distance(new Vec2(-1.3f, 2.6f), _boot.Level.HunterPosition(0)), 0.4f, "2.5 m past the second wave");
             Assert.IsFalse(_boot.Level.Dead);
         }
+
+        [UnityTest]
+        public IEnumerator DeadZone_WarnsThenKills_EvenBehindFurniture()
+        {
+            yield return Load("test-moving-6-dead-zone");
+            var view = GameObject.Find("DeadZone_1").GetComponent<DeadZoneView>();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(ZoneClock.Phase.Quiet, _boot.Level.Zone(0).Now, "nobody in it");
+            Assert.AreEqual(0f, view.Fill);
+
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-2.4f, -3.2f)); // behind the box
+            yield return new WaitForSeconds(1.7f);
+            Assert.AreEqual(ZoneClock.Phase.Warning, _boot.Level.Zone(0).Now);
+            Assert.IsFalse(_boot.Level.Dead, "still being warned");
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(LevelRunner.LossReason.DeadZone, _boot.Level.Loss);
+            Assert.Greater(view.Fill, 0.5f, "the red that killed the player stays");
+        }
+
+        [UnityTest]
+        public IEnumerator DeadZone_StrikesAnEmptyRoom_WhenThePlayerGotOut()
+        {
+            yield return Load("test-moving-6-dead-zone");
+            DebugSeams.ForcePlayerAt(_player, new Vector2(-2.4f, 0f));
+            yield return new WaitForSeconds(1f);
+            DebugSeams.ForcePlayerAt(_player, new Vector2(0f, 1.5f));
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(1, _boot.Level.Zone(0).Strikes);
+            Assert.AreEqual(ZoneClock.Phase.Quiet, _boot.Level.Zone(1).Now, "the other room heard nothing");
+            Assert.IsFalse(_boot.Level.Dead);
+        }
     }
 }
