@@ -1,7 +1,7 @@
 name: tests
 
-# By hand only: this repository is private and has about 2,000 free minutes a month, and a
-# full run takes most of 15. One run per change, when it is ready to merge (docs/REPOSITORIES.md).
+# By hand only: all Unity jobs share one licence queue, and a full run takes about 18 minutes.
+# One run per change, when it is ready to merge (docs/REPOSITORIES.md).
 on:
   workflow_dispatch:
     inputs:
