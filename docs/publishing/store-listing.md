@@ -120,25 +120,32 @@ games to be eligible for its larger showcase formats). Uploaded in this order:
 
 | File | What is on the frame |
 | --- | --- |
-| `03_pillar_hall.png` | Level 7: a wave among square pillars, the hall half remembered |
-| `05_the_key.png` | Level 17: the key, the locked door and the room around them |
-| `06_deadly_red.png` | Level 24: red blocks show up only beside the wave |
-| `07_night_watch.png` | Level 40: the middle room of The night watch |
-| `04_furniture.png` | Level 5: furniture lit by two waves |
-| `08_crossing.png` | Level 30: the hall of The crossing |
-| `09_level_complete.png` | Level complete, with stars, over the blurred room |
-| `02_level_select.png` | The 40-level picker with stars |
+| `key_27_guarded.png` | Level 27: a key next to a red block |
+| `opens_31_sliding_door.png` | Level 31 as it opens: its name and hint, and the moving wall |
+| `key_17_closed_doors.png` | Level 17: doors in the color of their key or button |
+| `red_25_pillars.png` | Level 25: red pillars among grey ones |
+| `guard_40_night_watch.png` | Level 40: the guard on its round |
+| `level_complete.png` | Level complete, with stars, over the blurred room |
+| `levels_1_40.png` | The 40-level picker with stars |
+| `more_levels_coming_soon.png` | MORE LEVELS: 41-80, coming soon |
 
-`01_start_screen.png` is captured too but not uploaded: store
-screenshots of a title screen sell nothing.
+The first release has levels 1-40, so the set shows nothing else as
+playable (Gor, 25 Dec 2026). `predictor_64_zigzag.png`,
+`predictor_65_pillars.png`, `opens_61_point_it_wrong.png` and
+`levels_41_80.png` are captured too, for when 41-80 are out;
+`key_12_the_key.png`, `opens_12_the_key.png` and `red_24_slalom.png` are spares.
 
-Captured from the real game by `Assets/Tests/PlayMode/ScreenshotCapture.cs`
-(category `StoreShots`), which `tools/ci_unity.sh shots` runs in GitHub
-Actions under Xvfb with software OpenGL. The `store screenshots` workflow
-(run by hand) publishes the PNGs
-as a pre-release asset named `shots-<commit>`. Levels, positions and
-timings are at the top of `ScreenshotCapture.Gameplay`: edit there, not
-in the images. The touch controls are not drawn in editor captures.
+Captured from the real game by `Assets/Tests/PlayMode/ScreenshotCapture.cs`,
+which `tools/ci_unity.sh shots` runs in GitHub Actions under Xvfb with
+software OpenGL. Run the `store screenshots` workflow by hand:
+
+- category `StoreDrafts`: the pictures in a pre-release named
+  `levelshots-<commit>`, to look at and upload from;
+- category `StoreShots`: the same in `shots-<commit>`, which the next
+  publish run also puts on the public site.
+
+Levels, positions and timings are in `ScreenshotCapture`: edit there, not
+in the images.
 
 ## Additional locales
 
