@@ -74,6 +74,7 @@ namespace EchoLocation.Tests
             _saved.Restore();
             ReleaseNotifications.ClearForTests();
             ReleaseNotifications.Service = null;
+            GameVersion.ForgetForTests();
             Monetization.Override(null, null);
             GameBootstrap.OpenMenu = true;
             Time.timeScale = 1f;
@@ -561,6 +562,49 @@ namespace EchoLocation.Tests
 
             ReleaseNotifications.Toggle(null);
             Assert.IsEmpty(_phone.Planned, "switched off in Settings");
+        }
+
+        // Gor, 25 Dec: writes a message in the cloud; the game downloads it and the phone shows it on its days.
+        [UnityTest]
+        public IEnumerator CloudMessage_IsPlanned_OnlyForOlderGames()
+        {
+            SavedProgress.Pass(13);
+            SaveList(_dir);
+            string server = Path.Combine(_dir, "server");
+            Directory.CreateDirectory(server);
+            CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
+            var today = DateTime.Now.Date;
+
+            IEnumerator Publish(string messages)
+            {
+                File.WriteAllText(Path.Combine(server, CloudMessages.FileName), messages);
+                bool answered = false;
+                CloudMessages.Check(() => answered = true);
+                for (float until = Time.realtimeSinceStartup + 25f; !answered && Time.realtimeSinceStartup < until;) yield return null;
+                Assert.IsTrue(answered);
+            }
+
+            List<int> Days(string text) => _phone.Planned.FindAll(m => m.Text == text).ConvertAll(m => (m.When.Date - today).Days);
+
+            GameVersion.Code = 17;
+            string update = $"{{ \"messages\": [ {{ \"text\": \"Update the game\", \"first\": \"{today.AddDays(3):yyyy-MM-dd}\", \"last\": \"{today.AddDays(7):yyyy-MM-dd}\", \"everyDays\": 2, \"olderThan\": 18 }} ] }}";
+            yield return Publish(update);
+            CollectionAssert.AreEqual(new[] { 3, 5, 7 }, Days("Update the game"));
+            CollectionAssert.DoesNotContain(Days("Come back! Level 14 is waiting for you"), 3, "one message a day");
+
+            yield return Publish("{ \"messages\": [ { \"text\": \"\" } ] }");
+            Assert.AreEqual(3, Days("Update the game").Count, "a broken file changes nothing");
+
+            GameVersion.Code = 18;
+            ReleaseNotifications.Sync();
+            Assert.IsEmpty(Days("Update the game"), "updated already");
+
+            GameVersion.Code = 17;
+            ReleaseNotifications.Toggle(null);
+            Assert.IsEmpty(_phone.Planned, "switched off in Settings");
+            ReleaseNotifications.Toggle(null);
+            yield return Publish("{ \"messages\": [] }");
+            Assert.IsEmpty(Days("Update the game"), "taken back");
         }
 
         [UnityTest]

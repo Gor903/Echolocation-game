@@ -19,11 +19,13 @@ namespace EchoLocation.EditorTools
         private const string ReleaseApplicationId = "com.gor903.echolocation"; // docs/DECISIONS.md #2 - fixed forever by the first upload
         private static string OutputDir => ArtifactPaths.Dir("Build");
         // LevelSession and SonarStyle load these via Resources.Load; anything else under Resources is dead weight.
-        // AdUnitIds.json is written by AdIdsBuildStep; BillingMode.json is Unity IAP's chosen Android store.
+        // AdUnitIds.json is written by AdIdsBuildStep; BillingMode.json is Unity IAP's chosen Android store;
+        // VersionCode.txt is written by VersionBuildStep.
         private static readonly string[] AllowedResourceEntries =
         {
             "Levels", "Levels.meta", "Fonts", "Fonts.meta",
             AdSettings.ResourceName + ".json", AdSettings.ResourceName + ".json.meta", "BillingMode.json", "BillingMode.json.meta",
+            GameVersion.ResourceName + ".txt", GameVersion.ResourceName + ".txt.meta",
         };
 
         private const string EnvKeystore = "ECHO_MVP_KEYSTORE";

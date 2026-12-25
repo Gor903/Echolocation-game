@@ -3,7 +3,7 @@
 
     publish_levels.py <cloud/levels> <target>
 
-Copies release-dates.json, packs.json and the level files it lists. A pack with
+Copies release-dates.json, messages.json, packs.json and the level files it lists. A pack with
 "online": false, or with no day yet, goes online without its levels.
 The published packs.json also gets each day as "release": games up to version 14 read it
 there. Newer ones read release-dates.json only.
@@ -50,6 +50,29 @@ def is_day(text):
         return False
 
 
+def messages(folder):
+    """messages.json, checked: the game ignores the whole file if one message is wrong."""
+    content = parse((Path(folder) / "messages.json").read_text(encoding="utf-8"))
+    numbers = {"everyDays": (1, 365), "hour": (0, 23), "olderThan": (1, 2**31 - 1)}
+    for message in content["messages"]:
+        text = message.get("text")
+        if not isinstance(text, str) or not text.strip():
+            sys.exit(f"A message has no text: {message}")
+        first = message.get("first")
+        last = message.get("last", first)
+        if not is_day(first) or not is_day(last) or last < first:
+            sys.exit(f'{text!r}: "first" and "last" must be days like "2027-02-01", in order.')
+        for name, value in message.items():
+            if name in ("text", "first", "last"):
+                continue
+            if name not in numbers:
+                sys.exit(f"{text!r}: unknown setting {name!r}.")
+            least, most = numbers[name]
+            if type(value) is not int or not least <= value <= most:
+                sys.exit(f"{text!r}: {name} must be a whole number from {least} to {most}.")
+    return content
+
+
 def public(pack, day):
     """The pack as phones get it."""
     online = pack.pop("online", True)
@@ -64,9 +87,10 @@ def main(source, target):
     index, days = load(source)
     index["packs"] = [public(pack, days[label(pack)]) for pack in index["packs"]]
     dates = {"format": 1, "dates": {name: day or "soon" for name, day in days.items()}}
+    texts = messages(source)
     target.mkdir(parents=True)
-    for name, content in (("packs.json", index), ("release-dates.json", dates)):
-        (target / name).write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+    for name, content in (("packs.json", index), ("release-dates.json", dates), ("messages.json", texts)):
+        (target / name).write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     levels = [level for pack in index["packs"] for level in pack["levels"]]
     for level in levels:
         shutil.copy(source / f"{level}.json", target)

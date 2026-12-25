@@ -95,7 +95,7 @@ No account, no sign-in, no banners and no surprise ads. Levels 1-20 are free wit
 > well-known game's name through a listing is what triggers impersonation
 > takedowns, and `KEYWORD_CAPS` in `check-listing.py` counts it.
 
-## Release notes — en-US, 1.0 (16)
+## Release notes — en-US, 1.0 (17)
 
 The console presents this field already wrapped in `<en-US>` tags. Paste
 the text between them and leave the tags alone; they are how the console
@@ -107,7 +107,7 @@ app.
 ### Release notes
 
 ```
-More levels shows the right release day, also when you have already bought the pack.
+The game can now send you news about updates and new levels as phone notifications. You can turn them off in Settings.
 ```
 
 No version number in the text. The console shows it beside the notes

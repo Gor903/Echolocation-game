@@ -5,7 +5,8 @@ using EchoLocation.Core;
 namespace EchoLocation.Game
 {
     // Every time the game opens, or comes back after an hour or more, asks
-    // the server for the release days (CloudLevels.CheckList). Without an
+    // the server for the release days (CloudLevels.CheckList) and Gor's
+    // messages (CloudMessages). Without an
     // answer it asks again when the connection is back, on any screen (Gor,
     // 24 Dec). Whenever the phone's copy changes, the planned notifications
     // follow it.
@@ -57,7 +58,11 @@ namespace EchoLocation.Game
             _nextLook = Time.unscaledTime + LookEverySeconds;
             if (!_timer.Due(Time.realtimeSinceStartupAsDouble, ConnectionPrompt.HasInternet)) return;
             _timer.Start();
-            CloudLevels.CheckList(outcome => Finish(outcome != CloudLevels.Outcome.Offline));
+            CloudLevels.CheckList(outcome =>
+            {
+                Finish(outcome != CloudLevels.Outcome.Offline);
+                if (outcome != CloudLevels.Outcome.Offline) CloudMessages.Check();
+            });
         }
 
         private void Finish(bool answered)
