@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace EchoLocation.Core
 {
-    // A notification Gor writes in the cloud (25 Dec), for the days he chooses.
+    // A notification Gor writes in the cloud (25 Dec), for chosen days.
     public sealed class PlayerMessage
     {
         public string Text;

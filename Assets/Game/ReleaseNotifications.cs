@@ -92,7 +92,7 @@ namespace EchoLocation.Game
             }
         }
 
-        // The messages Gor writes in the cloud, on the days he chose.
+        // The messages Gor writes in the cloud, on their days.
         private static void PlanCloud(HashSet<DateTime> taken)
         {
             int id = FirstCloudId;
