@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using EchoLocation.Core;
 
@@ -7,7 +8,8 @@ namespace EchoLocation.Game
     // low-pass come from Core.EchoAudioMath; direction/distance perception
     // comes from Unity's built-in spatialBlend panner (docs/CONTRACT.md §5 -
     // the deliberate Steam-Audio simplification), via the listener rig on
-    // CameraRig.
+    // CameraRig. Core.EchoMix keeps all of them together, and the own voice,
+    // as loud as one near wall.
     public class EchoAudio : MonoBehaviour
     {
         public TuningAsset tuning;
@@ -51,6 +53,22 @@ namespace EchoLocation.Game
         private AudioClip[] _clipVariants;
         private AudioSource _ownVoiceSource;
         private AudioClip _ownVoiceClip;
+
+        private readonly EchoMix _mix = new EchoMix();
+        private readonly List<Echo> _single = new List<Echo>(1);
+        private readonly List<float> _volumes = new List<float>();
+        private const float OwnVoiceVolume = 0.8f;
+
+        // One wall's answer. Reflectivity is the surface's own (the per-edge
+        // value for a wall, ReflectivityOf(materialId) for an object), the
+        // same value its visual reveal uses.
+        public struct Echo
+        {
+            public Vector2 Position;
+            public float Distance;
+            public int MaterialId;
+            public float Reflectivity;
+        }
 
         public int EventsPlayed { get; private set; }
 
@@ -136,23 +154,41 @@ namespace EchoLocation.Game
                 _clipVariants[v] = BuildEchoClip(sound, echo, EchoAudioMath.BakedCutoffsHz[v]);
             }
             _ownVoiceClip = BuildCallClip(sound);
+            _mix.SetClip(echo, SampleRate);
         }
 
         public void PlayOwnVoice()
         {
             _ownVoiceSource.pitch = 1f;
-            _ownVoiceSource.volume = 0.8f;
+            _ownVoiceSource.volume = OwnVoiceVolume;
             _ownVoiceSource.Play();
+            _mix.Add(ClockDriver.EchoClock.Now, OwnVoiceVolume);
         }
 
-        // reflectivity is the surface's own (the per-edge value for a wall,
-        // ReflectivityOf(materialId) for an object), the same value its
-        // visual reveal uses.
         public void TriggerEcho(Vector2 position, float distance, int materialId, float reflectivity)
         {
+            _single.Clear();
+            _single.Add(new Echo { Position = position, Distance = distance, MaterialId = materialId, Reflectivity = reflectivity });
+            TriggerEchoes(_single);
+        }
+
+        // The echoes that reach the player in this frame, all at once: they
+        // have to share their loudness (EchoMix).
+        public void TriggerEchoes(List<Echo> echoes)
+        {
+            if (echoes.Count == 0) return;
             float life = tuning.LifeDistance;
-            float volume = EchoAudioMath.Volume(distance, life, reflectivity, tuning.distanceFadeStart, tuning.audioFadeGamma);
-            if (volume < 0.01f) return;
+            _volumes.Clear();
+            foreach (var e in echoes)
+                _volumes.Add(EchoAudioMath.Volume(e.Distance, life, e.Reflectivity, tuning.distanceFadeStart, tuning.audioFadeGamma));
+            _mix.Fit(ClockDriver.EchoClock.Now, _volumes);
+            for (int i = 0; i < echoes.Count; i++)
+                if (_volumes[i] > 0f) Play(echoes[i].Position, echoes[i].Distance, echoes[i].MaterialId, _volumes[i]);
+        }
+
+        private void Play(Vector2 position, float distance, int materialId, float volume)
+        {
+            float life = tuning.LifeDistance;
 
             int slot = FindVoiceSlot(volume);
             if (slot < 0) return;

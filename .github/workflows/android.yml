@@ -1,6 +1,6 @@
 name: android release bundle
 
-# The signed bundle goes to a GitHub pre-release of this private repository, not to the Actions
+# The signed bundle goes to a GitHub pre-release of this repository, not to the Actions
 # artifact service: artifacts share 500 MB and old bundles nearly fill it.
 
 on:

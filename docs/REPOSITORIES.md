@@ -1,25 +1,29 @@
 # The two repositories
 
-Since the split Gor asked for on 23 Dec 2026:
+Since the split Gor asked for on 23 Dec 2026. This one was private until
+25 Dec, when Gor made it public so that CI is free:
 
 | Repository | Visible to | Holds |
 | --- | --- | --- |
-| `Gor903/Echolocation-game` (this one) | Gor only | the code, all levels, tests, docs, signed builds |
+| `Gor903/Echolocation-game` (this one) | everyone | the code, all levels, tests, docs, signed builds |
 | `Gor903/Echolocation` | everyone | the levels that `cloud/levels/packs.json` lists, the privacy page, store pictures, and this repository as the `game` submodule |
 
-The public one keeps the old name because installed games, Play Console and
+`Gor903/Echolocation` keeps the old name because installed games, Play Console and
 the store listing use `gor903.github.io/Echolocation/` and
 `raw.githubusercontent.com/Gor903/Echolocation/main/cloud/levels/`.
 Never rename it, make it private or turn its Pages off.
 
-**Edit everything here.** The public copies are overwritten by `publish`.
-The public repository has no secrets and cannot read this one.
+**Edit everything here.** The copies in `Echolocation` are
+overwritten by `publish`. That repository has no secrets.
+
+Everybody can read this repository, its CI logs and its pre-releases with the
+signed builds. Never commit or print a password, a key or private details.
 
 ## Workflows
 
-All of them run here, on this repository's free minutes (Gor, 23 Dec: no
-code CI in the public repository). GitHub gives about 2,000 a month and
-stops CI until the next month when they are used up.
+All of them run here. GitHub's standard runners are free for a public
+repository. If this one is made private again, it has about 2,000 free
+minutes a month, and CI stops when they are used up.
 
 | Workflow | Starts | About |
 | --- | --- | --- |
@@ -29,7 +33,7 @@ stops CI until the next month when they are used up.
 | `level-packs.yml` (upload date, upload pack) | by hand | 1 min |
 | `publish.yml` | a merge to main that changes levels, the privacy page or store art | 1 min |
 
-To stay inside the free minutes:
+To keep the one Unity licence queue short:
 
 - One full test run per change, just before it is merged. Nothing starts on
   a push. Put small fixes together in one run.

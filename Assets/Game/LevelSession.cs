@@ -174,6 +174,10 @@ namespace EchoLocation.Game
 
         public static int FirstUnpassed() => LevelProgress.FirstUnpassed(Count, IsPassed, LevelUnlocks.IsOpen);
 
+        // The level the start menu names, the one START plays; once every
+        // level is passed, the last one chosen.
+        public static int NextToPlay => PassedInARow() >= Count ? CurrentIndex : FirstUnpassed();
+
         // The start menu calls this: if the saved choice is a locked level
         // (it could be picked freely before the level select), choose the
         // first level not yet passed instead.

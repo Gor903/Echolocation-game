@@ -255,7 +255,6 @@ namespace EchoLocation.Game
                 BlockAd.ShiftX(line.rectTransform, half - width * 0.5f);
             });
             cover.onClick.AddListener(ad.Watch);
-            ad.OfferRestore(rect, new Vector2(CoverWidth * 0.5f - 210f, 0f), 400f);
             covers[block] = cover;
         }
 
