@@ -460,6 +460,14 @@ level 20, NEXT LEVEL plays the editor's pretend ad. The other items: "Start as a
 new player", "Level 40 passed" (then MORE LEVELS), "No internet", and Day: today, the release
 days, or a week after 41-80.
 
+**EchoLocation > Player stories** (Gor, 25 Dec) goes through every way a player
+meets the cloud, step by step: joined before or after a release, or after five
+of them; payments, ads and internet that fail; and files that change or break
+online. Each step sets the day, the player and a pretend cloud in `Library`, and
+says what to press and what must appear. The steps are in
+`Assets/Editor/Stories/StoryList.cs`, and `PlayerStoriesTests` plays them all.
+A new rule about packs needs its step there.
+
 The level select shows forty levels a page, with `<` and `>` at the sides.
 Ten levels play without internet, the next ten need it (Gor, 23 Dec;
 OfflinePlay): 11, 21, 31... ask for a connection the first time, then those ten

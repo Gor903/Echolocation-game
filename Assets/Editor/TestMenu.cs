@@ -43,6 +43,14 @@ namespace EchoLocation.EditorTools
         {
             ConnectionPrompt.DebugOffline = SessionState.GetBool(NoInternetKey, false);
             CloudLevels.DebugDayOffset = DaysAhead(SessionState.GetString(DayKey, DayToday)) ?? 0;
+            PlayerStories.Apply();
+        }
+
+        public static void SetOffline(bool offline)
+        {
+            SessionState.SetBool(NoInternetKey, offline);
+            Apply();
+            if (offline) OfflineReminder.ForgetForTests();
         }
 
         // How far ahead a Day item is; null while its pack has no day ("soon").
@@ -79,6 +87,7 @@ namespace EchoLocation.EditorTools
         // Like the first start after installing the game.
         public static void ClearEverything()
         {
+            PlayerStories.Leave();
             SessionState.EraseBool(NoInternetKey);
             SessionState.EraseString(DayKey);
             Apply();
@@ -123,6 +132,7 @@ namespace EchoLocation.EditorTools
 
         private static void Skip(int level, int stars = 2)
         {
+            LeaveStory();
             SkipTo(level, stars);
             OpenStartMenu();
         }
@@ -131,6 +141,7 @@ namespace EchoLocation.EditorTools
         // items. Forgets 41-80, so they can be loaded again every time.
         public static void PassLevel40()
         {
+            LeaveStory();
             CloudLevels.ClearForTests();
             InstallDates.ClearForTests();
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow);
@@ -195,7 +206,7 @@ namespace EchoLocation.EditorTools
         private static void GoTo(string day)
         {
             SessionState.SetString(DayKey, day);
-            Apply();
+            LeaveStory();
             // MORE LEVELS shows it when opened again.
             if (EditorApplication.isPlaying) GameBootstrap.ShowMenu();
         }
@@ -218,7 +229,14 @@ namespace EchoLocation.EditorTools
             return true;
         }
 
-        private static void OpenStartMenu()
+        // The other items are about the real levels and days.
+        private static void LeaveStory()
+        {
+            PlayerStories.Leave();
+            Apply();
+        }
+
+        public static void OpenStartMenu()
         {
             if (EditorApplication.isPlaying)
             {
