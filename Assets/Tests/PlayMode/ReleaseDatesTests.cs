@@ -356,6 +356,13 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator Download_ShowsItsProgress_AndOkClosesIt()
         {
+            // The project's own levels, out today whatever their real day is.
+            string server = Path.Combine(_dir, "server");
+            Directory.CreateDirectory(server);
+            foreach (var file in Directory.GetFiles(new Uri(CloudLevels.BaseUrls[0]).LocalPath, "*.json"))
+                File.Copy(file, Path.Combine(server, Path.GetFileName(file)));
+            SaveDates(server, 0, null);
+            CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
             PackOwnership.GrantProduct("pack_41_80");
             TestScenes.LoadMenu();
             yield return null;
