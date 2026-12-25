@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using EchoLocation.Core;
 using EchoLocation.Game;
 
 namespace EchoLocation.Tests
@@ -46,6 +48,32 @@ namespace EchoLocation.Tests
 
             audio.TriggerEcho(Vector2.zero, distance: 3f, materialId: 0, reflectivity: 1f);
             Assert.AreEqual(1, audio.EventsPlayed, "a fully reflective wall at the same distance must still play");
+
+            Object.Destroy(go);
+            Object.Destroy(tuning);
+        }
+
+        // Gor, 25 Dec: near many walls the echoes hurt.
+        [UnityTest]
+        public IEnumerator ManyWallsAtOnce_AreNoLouderThanOneNearWall()
+        {
+            var tuning = ScriptableObject.CreateInstance<TuningAsset>();
+            tuning.lifeSeconds = 5f;
+            var go = new GameObject("TestAudio");
+            go.SetActive(false);
+            var audio = go.AddComponent<EchoAudio>();
+            audio.tuning = tuning;
+            go.SetActive(true);
+            yield return null;
+
+            var walls = new List<EchoAudio.Echo>();
+            for (int i = 0; i < 12; i++) walls.Add(new EchoAudio.Echo { Position = Vector2.right, Distance = 1f, Reflectivity = 1f });
+            audio.TriggerEchoes(walls);
+            float sum = 0f;
+            foreach (var source in go.GetComponentsInChildren<AudioSource>())
+                if (source.spatialBlend > 0f && source.isPlaying) sum += source.volume;
+            Assert.AreEqual(12, audio.EventsPlayed, "every wall still answers");
+            Assert.LessOrEqual(sum, EchoMix.Loudest + 0.001f);
 
             Object.Destroy(go);
             Object.Destroy(tuning);

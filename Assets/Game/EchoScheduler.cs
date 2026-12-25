@@ -44,6 +44,7 @@ namespace EchoLocation.Game
         // vertices it owns (SurfaceMemoryGpu.SuppressChunk).
         private readonly List<SurfaceMemoryGpu.ChunkAddress> _revealChunks = new List<SurfaceMemoryGpu.ChunkAddress>();
         private readonly List<AudioEvent> _audioEvents = new List<AudioEvent>();
+        private readonly List<EchoAudio.Echo> _echoesNow = new List<EchoAudio.Echo>();
         private readonly List<VisibleInterval> _scratchPlayerIntervals = new List<VisibleInterval>();
 
         // The player's own visibility polygon, recomputed only once the
@@ -153,6 +154,7 @@ namespace EchoLocation.Game
                 }
             }
 
+            _echoesNow.Clear();
             for (int i = _audioEvents.Count - 1; i >= 0; i--)
             {
                 var entry = _audioEvents[i];
@@ -161,8 +163,12 @@ namespace EchoLocation.Game
 
                 if (!SightCheck.Sees(_scratchPlayerIntervals, entry.SegmentId, entry.T)) continue;
                 if (!RevealGate.PassesReflectivity(entry.Reflectivity)) continue;
-                echoAudio.TriggerEcho(entry.Point, entry.Distance, entry.MaterialId, entry.Reflectivity);
+                _echoesNow.Add(new EchoAudio.Echo
+                {
+                    Position = entry.Point, Distance = entry.Distance, MaterialId = entry.MaterialId, Reflectivity = entry.Reflectivity,
+                });
             }
+            echoAudio.TriggerEchoes(_echoesNow);
         }
 
         private bool AnythingDue(float now)
