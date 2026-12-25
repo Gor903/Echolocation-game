@@ -93,10 +93,12 @@ namespace EchoLocation.Tests
         }
 
         [Test]
-        public void Owned_WinsOverEveryDate()
+        public void Owned_OpensFromTheReleaseDay()
         {
-            Assert.AreEqual(PackState.Owned, PackAccess.StateOf(Paid("41-a"), Release.AddDays(-30), owned: true));
-            Assert.AreEqual(PackState.Owned, PackAccess.StateOf(Paid("41-a"), Release.AddDays(2), owned: true));
+            Assert.AreEqual(PackState.Owned, PackAccess.StateOf(Paid("41-a"), Release, owned: true));
+            Assert.AreEqual(PackState.Owned, PackAccess.StateOf(Paid("41-a"), Release.AddDays(400), owned: true));
+            Assert.AreEqual(PackState.Upcoming, PackAccess.StateOf(Paid("41-a"), Release.AddSeconds(-1), owned: true), "the day moved after it was bought");
+            Assert.AreEqual(PackState.Upcoming, PackAccess.StateOf(Paid(), Release.AddDays(2), owned: true), "its levels are not online");
         }
 
         [Test]

@@ -154,6 +154,19 @@ namespace EchoLocation.Tests
             Assert.IsFalse(Panel.restoreButton.gameObject.activeSelf);
         }
 
+        // Gor, 25 Dec: 41-80 were bought, then got a later day. The popup said
+        // "Out today" with GET LEVELS.
+        [UnityTest]
+        public IEnumerator BoughtPack_WithALaterDay_ShowsOnlyItsDay()
+        {
+            PackOwnership.GrantProduct("pack_41_80");
+            yield return Open(21, 26);
+            StringAssert.Contains("LEVELS 41-80|COMING " + Day(21), Shown);
+            StringAssert.DoesNotContain("OUT TODAY", Shown);
+            StringAssert.DoesNotContain("PASS LEVEL", Shown);
+            Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
+        }
+
         [UnityTest]
         public IEnumerator ReleaseDay_Sells_AndShowsTheNextDay()
         {
