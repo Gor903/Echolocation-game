@@ -58,7 +58,7 @@ def radial_mask(size, cx, cy, r_full, r_zero):
 
 
 def scene(size, centre, scale, walls, exit_at):
-    """The motif: a star calling out, rings spreading, walls lit as far as the echo reached."""
+    """The motif: the player calling out, rings spreading, walls lit as far as the echo reached."""
     w, h = size[0] * SS, size[1] * SS
     cx, cy = centre[0] * SS, centre[1] * SS
     s = scale * SS
@@ -79,7 +79,7 @@ def scene(size, centre, scale, walls, exit_at):
     # Rings: the wave front and the two before it.
     ring_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(ring_layer)
-    for r, a, wd in ((0.55, 235, 0.05), (0.95, 150, 0.04), (1.35, 80, 0.032)):
+    for r, a, wd in ((0.44, 255, 0.058), (0.71, 165, 0.05), (0.98, 90, 0.042)):
         rr = r * s
         d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=CYAN + (a,), width=max(1, int(wd * s)))
     base = Image.alpha_composite(base, glow(ring_layer, 0.05 * s))
@@ -91,14 +91,13 @@ def scene(size, centre, scale, walls, exit_at):
         ImageDraw.Draw(ex_layer).polygon(star_points(ex, ey, 0.17 * s, 0.05 * s), fill=GOLD + (255,))
         base = Image.alpha_composite(base, glow(ex_layer, 0.08 * s))
 
-    # The player: a four-pointed star with a halo.
-    halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    hr = 0.32 * s
-    ImageDraw.Draw(halo).ellipse((cx - hr, cy - hr, cx + hr, cy + hr), fill=CYAN + (120,))
-    base = Image.alpha_composite(base, halo.filter(ImageFilter.GaussianBlur(0.16 * s)))
-    st = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(st).polygon(star_points(cx, cy, 0.3 * s, 0.075 * s), fill=TEXT + (255,))
-    base = Image.alpha_composite(base, glow(st, 0.04 * s))
+    # The player: the icon's white circle with a halo.
+    pr = 0.2 * s
+    halo = Image.new("RGBA", (w, h), (200, 240, 250, 0))
+    hr = 1.75 * pr
+    ImageDraw.Draw(halo).ellipse((cx - hr, cy - hr, cx + hr, cy + hr), fill=(200, 240, 250, 75))
+    base = Image.alpha_composite(base, halo.filter(ImageFilter.GaussianBlur(0.07 * s)))
+    ImageDraw.Draw(base).ellipse((cx - pr, cy - pr, cx + pr, cy + pr), fill=(255, 255, 255, 255))
     return base
 
 
