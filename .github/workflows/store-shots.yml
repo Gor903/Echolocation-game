@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       category:
-        description: StoreShots (Play listing), LevelShots (levels to check by eye) or one group of them (DoorColours)
+        description: StoreShots (Play listing), StoreDrafts (the same pictures, to look at first), LevelShots (levels to check by eye) or one group of them (DoorColours)
         default: StoreShots
 
 permissions:
