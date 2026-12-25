@@ -33,21 +33,6 @@ namespace EchoLocation.Game
         // The pack list with release dates and products.
         public const string IndexFile = "packs.json";
 
-        // For Gor's own phone: tap the start screen's title 7 times. Opens
-        // every level and asks for Google's test ads; the packs are the ones
-        // every player gets (Gor, 24 Dec: no separate test packs).
-        private const string TestModeKey = "cloud.testPacks";
-
-        public static bool TestMode
-        {
-            get => PlayerPrefs.GetInt(TestModeKey, 0) == 1;
-            set
-            {
-                PlayerPrefs.SetInt(TestModeKey, value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
-        }
-
         // Tests and the editor can point somewhere else (a file:// folder works).
         public static string BaseUrlOverride;
 

@@ -20,6 +20,8 @@ namespace EchoLocation.Tests
         const string StoreEntry = "base/assets/bin/Data/0a1b2c";
         const string PlayStore = "BillingMode {\"androidStore\":\"GooglePlay\"}";
 
+        const string IconEntry = "base/res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png";
+
         string _path;
 
         [SetUp]
@@ -42,7 +44,7 @@ namespace EchoLocation.Tests
         [Test]
         public void AllPresent_NoProblems()
         {
-            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex), (StoreEntry, PlayStore));
+            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex), (StoreEntry, PlayStore), (IconEntry, "png"));
 
             Assert.IsEmpty(AabCheck.Problems(_path));
         }
@@ -53,6 +55,14 @@ namespace EchoLocation.Tests
             Write((ManifestEntry, LiveManifest), (DexEntry, FullDex));
 
             Assert.That(string.Join("\n", AabCheck.Problems(_path)), Does.Contain("fake store"));
+        }
+
+        [Test]
+        public void NoIconForeground_ReportsUnityLogo()
+        {
+            Write((ManifestEntry, LiveManifest), (DexEntry, FullDex), (StoreEntry, PlayStore));
+
+            Assert.That(string.Join("\n", AabCheck.Problems(_path)), Does.Contain("Unity logo"));
         }
 
         [Test]

@@ -95,7 +95,7 @@ No account, no sign-in, no banners and no surprise ads. Levels 1-20 are free wit
 > well-known game's name through a listing is what triggers impersonation
 > takedowns, and `KEYWORD_CAPS` in `check-listing.py` counts it.
 
-## Release notes — en-US, 1.0 (14)
+## Release notes — en-US, 1.0 (15)
 
 The console presents this field already wrapped in `<en-US>` tags. Paste
 the text between them and leave the tags alone; they are how the console
@@ -107,7 +107,7 @@ app.
 ### Release notes
 
 ```
-Doors now match the color of their key or button, and keys look like keys. More levels: buying and restoring now go through Google Play. The game checks for new levels as soon as your internet is back.
+Echoes are softer in rooms with many near walls. The start screen names the level that START plays. The game and its notifications have a new icon.
 ```
 
 No version number in the text. The console shows it beside the notes

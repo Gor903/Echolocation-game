@@ -465,16 +465,17 @@ play offline too. Opened offline, the game only says so once (OfflineReminder).
 
 Every tenth level needs 18 stars from the nine levels before it (Gor, 23 Dec;
 Core/StarGate, StarPopup): 1-9 for level 10, 11-19 for level 20, in downloaded
-packs too. One that was already passed stays open. Test mode ignores it. To see
+packs too. One that was already passed stays open. To see
 it in Unity: EchoLocation > "Skip to level 10 with too few stars".
 
-## Test mode (Gor's phone)
+## Trying it on a phone
 
-Tapping the start screen's title 7 times switches test mode on (TEST MODE ON
-shows top left) or off (`CloudLevels.TestMode`). Then any level can be picked
-without passing the ones before it or having the stars, and the rewarded ad is
-Google's test unit, so the developer never sees a live ad. Each ten levels from
-21 on still ask for their ad, so the ad can be tested.
+There is no test mode in the game since 25 Dec (Gor): a phone plays by the real
+rules and a release build asks for real ads. To try ads safely, use Unity (a
+pretend ad) or the APK of the "android build check" workflow: it installs beside
+the Play version, with its own progress, and shows Google's test ads.
+
+## Putting a pack online
 
 The packs are the same ones every player gets: there is no separate test list
 (Gor, 24 Dec). A pack marked `"online": false` in `packs.json` stays in this

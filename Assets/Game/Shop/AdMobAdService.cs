@@ -15,7 +15,6 @@ namespace EchoLocation.Game
         const int LoadTimeoutMs = 12000;
 
         readonly AdSettings settings = AdSettings.Load();
-        // By ad unit, so switching test mode never shows an ad loaded from the other unit.
         readonly Dictionary<string, RewardedAd> rewarded = new Dictionary<string, RewardedAd>();
         readonly HashSet<string> loading = new HashSet<string>();
         Action<bool> onConsent;
@@ -62,7 +61,7 @@ namespace EchoLocation.Game
         // The SDK calls back on its own threads; the game's UI and state are main-thread only.
         static void OnMain(Action action) => MobileAdsEventExecutor.ExecuteInUpdate(action);
 
-        string UnitFor(RewardedPlacement placement) => settings.RewardedId(placement, CloudLevels.TestMode);
+        string UnitFor(RewardedPlacement placement) => settings.RewardedId(placement);
 
         void StartIfAllowed()
         {

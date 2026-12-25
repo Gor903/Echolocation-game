@@ -145,9 +145,8 @@ namespace EchoLocation.Game
         }
 
         // A new pack starts after the last level on the phone (Gor, 23 Dec):
-        // until that is passed, only money loads the pack. Test mode on a
-        // phone skips this, as it opens every level.
-        public static bool ReadyForNextPack => (CloudLevels.TestMode && TestModeOpensLevels) || PassedInARow() >= Count;
+        // until that is passed, only money loads the pack.
+        public static bool ReadyForNextPack => PassedInARow() >= Count;
 
         // Stars won in the nine levels before a tenth level (Core.StarGate).
         public static int StarsBefore(int index) => StarGate.Have(index, StarsAt);
@@ -159,18 +158,7 @@ namespace EchoLocation.Game
 
         private static bool HasStars(int index) => StarGate.IsOpen(index, StarsAt);
 
-        // Test mode (start screen title tapped 7x) lets a fresh install try any
-        // level (Gor, 20 Dec); ten levels that need an ad still ask for it, so
-        // the ad can be tested there too. Unity's menu turns this off
-        // (Editor/TestMenu), so Unity plays by the real rules.
-        public static bool TestModeOpensLevels = true;
-
-        public static LevelState StateOf(int index)
-        {
-            LevelState state = LevelProgress.StateOf(index, IsPassed, LevelUnlocks.IsOpen, HasStars);
-            if ((state != LevelState.Locked && state != LevelState.StarLocked) || !CloudLevels.TestMode || !TestModeOpensLevels || index < 0 || index >= Count) return state;
-            return LevelUnlocks.IsLevelOpen(index) ? LevelState.Open : LevelState.AdLocked;
-        }
+        public static LevelState StateOf(int index) => LevelProgress.StateOf(index, IsPassed, LevelUnlocks.IsOpen, HasStars);
 
         public static int FirstUnpassed() => LevelProgress.FirstUnpassed(Count, IsPassed, LevelUnlocks.IsOpen);
 

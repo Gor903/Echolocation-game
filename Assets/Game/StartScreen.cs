@@ -75,18 +75,6 @@ namespace EchoLocation.Game
                 titleText.text = SonarStyle.Caps(Strings.Get(StringKey.Title));
                 SonarStyle.Title(titleText, 78, SonarStyle.Ink);
                 Place(titleText.rectTransform, new Vector2(0f, 95f), new Vector2(1800f, 130f));
-                // Seven taps on the title switch test mode on or off
-                // (CloudLevels.TestMode: every level open, Google's test ads).
-                var taps = titleText.gameObject.AddComponent<Button>();
-                taps.transition = Selectable.Transition.None;
-                titleText.raycastTarget = true;
-                taps.onClick.AddListener(OnTitleTapped);
-            }
-            if (parent != null)
-            {
-                _testLabel = SonarStyle.MakeText(parent, "TestMode", new Vector2(0f, 1f), new Vector2(50f, -50f), new Vector2(600f, 50f), TextAnchor.MiddleLeft);
-                SonarStyle.Label(_testLabel, SonarStyle.LabelFontSize, SonarStyle.Gold);
-                ShowTestLabel();
             }
             if (headphonesText != null)
             {
@@ -141,25 +129,6 @@ namespace EchoLocation.Game
 
         public Button quitButton;
         public BlockAd startAd;
-
-        private Text _testLabel;
-        private int _titleTaps;
-        private float _lastTitleTap;
-
-        private void OnTitleTapped()
-        {
-            _titleTaps = Time.unscaledTime - _lastTitleTap < 1f ? _titleTaps + 1 : 1;
-            _lastTitleTap = Time.unscaledTime;
-            if (_titleTaps < 7) return;
-            _titleTaps = 0;
-            CloudLevels.TestMode = !CloudLevels.TestMode;
-            ShowTestLabel();
-        }
-
-        private void ShowTestLabel()
-        {
-            if (_testLabel != null) _testLabel.text = CloudLevels.TestMode ? "TEST MODE ON" : "";
-        }
 
         // Closes the game on the phone; does nothing in the Unity editor.
         private static void QuitGame() => Application.Quit();
