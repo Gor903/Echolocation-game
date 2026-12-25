@@ -51,21 +51,18 @@ namespace EchoLocation.Tests
         }
 
         private SavedProgress _saved;
-        private bool _savedTestMode;
         private string _dir;
         private FakeAds _ads;
 
         [SetUp]
         public void SetUp()
         {
-            _savedTestMode = CloudLevels.TestMode;
             _dir = Path.Combine(Application.temporaryCachePath, "block-ad-tests");
             if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
             CloudLevels.Dir = _dir;
             LevelSession.Refresh();
             _saved = new SavedProgress();
 
-            CloudLevels.TestMode = false;
             PackOwnership.ClearForTests();
             LevelUnlocks.AskAgainOnce();
             _ads = new FakeAds();
@@ -77,7 +74,6 @@ namespace EchoLocation.Tests
         {
             ConnectionPrompt.DebugOffline = false;
             CloudLevels.BaseUrlOverride = null;
-            CloudLevels.TestMode = _savedTestMode;
             CloudLevels.Dir = null;
             LevelSession.Refresh();
             _saved.Restore();

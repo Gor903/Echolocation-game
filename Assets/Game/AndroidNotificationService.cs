@@ -43,7 +43,7 @@ namespace EchoLocation.Game
 
         public void Schedule(int id, DateTime when, string title, string text)
         {
-            var notification = new AndroidNotification(title, text, when) { SmallIcon = Icon, ShouldAutoCancel = true };
+            var notification = new AndroidNotification(title, text, when) { SmallIcon = Icon, Color = SonarStyle.Echo, ShouldAutoCancel = true };
             AndroidNotificationCenter.SendNotificationWithExplicitID(notification, Channel, id);
         }
 

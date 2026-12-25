@@ -12,6 +12,8 @@ namespace EchoLocation.EditorTools
         const string ManifestEntry = "base/manifest/AndroidManifest.xml";
         const string DexPrefix = "base/dex/";
         const string DataPrefix = "base/assets/bin/Data/";
+        // Unity's own foreground, the Unity logo, comes only in mdpi; ours comes in every size.
+        const string IconForeground = "base/res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png";
         const string TestPublisher = "ca-app-pub-3940256099942544";
 
         static readonly string[] ManifestMarkers =
@@ -65,6 +67,9 @@ namespace EchoLocation.EditorTools
 
                 if (!zip.Entries.Any(e => e.FullName.StartsWith(DataPrefix) && Read(e).Contains(BillingStoreBuildStep.Content)))
                     problems.Add("Bundle does not choose Google Play as its store (BillingMode.json); purchases would go to Unity's fake store.");
+
+                if (zip.GetEntry(IconForeground) == null)
+                    problems.Add($"Bundle has no {IconForeground}; the app icon would show the Unity logo.");
             }
 
             return problems;

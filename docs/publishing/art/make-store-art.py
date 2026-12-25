@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Store icon, feature graphic and launcher icons in the game's Sonar look.
+"""Store icon, feature graphic, launcher and notification icons in the game's Sonar look.
 
 Needs Pillow. Run from the repo root:  python3 docs/publishing/art/make-store-art.py
 Writes the store art to the artifacts folder (ECHOLOCATION_ARTIFACTS, else
 ~/Desktop/games/game-artifacts/EchoLocation) and the launcher icons to Assets/Icons
-(same paths StoreArtTool wires into Player Settings).
+(wired in ProjectSettings.asset; an adaptive icon lists its background first,
+and without the foreground Unity puts its own logo there).
 """
 
 import math
@@ -117,6 +118,20 @@ FEATURE_WALLS = [
 ]
 
 
+def notification_icon(size):
+    """The star inside its first ring. Android keeps only the alpha, so it is plain white."""
+    n = size * 8
+    c = n / 2
+    alpha = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(alpha)
+    r = 0.96 * c
+    d.ellipse((c - r, c - r, c + r, c + r), outline=255, width=int(0.11 * c))
+    d.polygon(star_points(c, c, 0.66 * c, 0.19 * c), fill=255)
+    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    out.putalpha(alpha.resize((size, size), Image.LANCZOS))
+    return out
+
+
 def save(img, path, size, opaque=True):
     out = img.resize(size, Image.LANCZOS)
     if opaque:
@@ -147,6 +162,9 @@ def main():
     fg = scene((432, 432), (216, 216), 74, ICON_WALLS, (1.0, -1.0), transparent=True)
     save(fg, ICONS / "adaptive-foreground.png", (432, 432), opaque=False)
     save(Image.new("RGBA", (432, 432), GROUND + (255,)), ICONS / "adaptive-background.png", (432, 432), opaque=False)
+
+    # The small picture in a notification.
+    save(notification_icon(96), ICONS / "notification-star.png", (96, 96), opaque=False)
 
     # Feature graphic: the motif on the left, the name on the right.
     w, h = 1024, 500

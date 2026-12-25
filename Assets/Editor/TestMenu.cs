@@ -31,11 +31,6 @@ namespace EchoLocation.EditorTools
         // Pressing Play reloads scripts, which would forget the check marks.
         static TestMenu()
         {
-            // Unlike on a phone: Gor plays the levels in order, with their
-            // padlocks, signs and stars (23 Dec).
-            LevelSession.TestModeOpensLevels = false;
-            // Left on by the old "Levels 41-80 are out" item.
-            if (CloudLevels.TestMode) CloudLevels.TestMode = false;
             Apply();
         }
 

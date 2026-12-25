@@ -112,7 +112,7 @@ Assets/
   Editor/
     SceneBuilder.cs       builds the scenes from code (scenes are now also hand-edited: diff first)
     ReleaseTool.cs        Apply/Verify/Build, menu + CLI entry points
-    StoreArtTool.cs, CaptureTool.cs
+    CaptureTool.cs
   Tests/
 ```
 

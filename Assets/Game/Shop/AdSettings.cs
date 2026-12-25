@@ -29,21 +29,6 @@ namespace EchoLocation.Game
         public string AndroidRewardedPack = TestAndroidRewardedId;
         public string IosRewardedPack = TestIosRewardedId;
 
-        // Test mode (title tapped 7x) asks for Google's sample unit, so the developer's phone never sees a live ad.
-        public static string TestRewardedId
-        {
-            get
-            {
-#if UNITY_IOS
-                return TestIosRewardedId;
-#else
-                return TestAndroidRewardedId;
-#endif
-            }
-        }
-
-        public string RewardedId(RewardedPlacement placement, bool testAds) => testAds ? TestRewardedId : RewardedId(placement);
-
         public string RewardedId(RewardedPlacement placement)
         {
             switch (placement)

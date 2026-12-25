@@ -41,7 +41,6 @@ namespace EchoLocation.Tests
         }
 
         private SavedProgress _saved;
-        private bool _savedTestMode;
         private string _dir;
         private FakePhone _phone;
 
@@ -50,9 +49,7 @@ namespace EchoLocation.Tests
         [SetUp]
         public void SetUp()
         {
-            _savedTestMode = CloudLevels.TestMode;
             _saved = new SavedProgress();
-            CloudLevels.TestMode = false;
             SavedProgress.Pass(40);
             _dir = Path.Combine(Application.temporaryCachePath, "release-dates-tests");
             if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
@@ -72,7 +69,6 @@ namespace EchoLocation.Tests
         {
             ConnectionPrompt.DebugOffline = false;
             CloudLevels.BaseUrlOverride = null;
-            CloudLevels.TestMode = _savedTestMode;
             CloudLevels.Dir = null;
             LevelSession.Refresh();
             _saved.Restore();
