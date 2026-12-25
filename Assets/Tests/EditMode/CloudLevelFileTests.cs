@@ -86,7 +86,7 @@ namespace EchoLocation.Tests
             foreach (var path in Directory.GetFiles(CloudDir, "*.json"))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
-                if (id == "packs" || id == "release-dates") continue;
+                if (id == "packs" || id == "release-dates" || id == "messages") continue;
                 Assert.IsTrue(listed.Contains(id), $"cloud/levels/{id}.json is not in packs.json");
             }
         }

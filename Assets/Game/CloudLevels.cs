@@ -23,7 +23,7 @@ namespace EchoLocation.Game
         // GitHub Pages serves a public copy of cloud/levels (its `publish`
         // workflow, docs/REPOSITORIES.md): free, on a CDN, made for this.
         // raw.githubusercontent.com is the fallback while Pages is off or down.
-        // Each address must hold packs.json, release-dates.json and <level>.json side by side.
+        // Each address must hold packs.json, release-dates.json, messages.json and <level>.json side by side.
         public static readonly string[] DefaultBaseUrls =
         {
             "https://gor903.github.io/Echolocation/levels/",
@@ -279,6 +279,9 @@ namespace EchoLocation.Game
         // Whether the game's server answers at all (being told "not found" counts).
         public static void CheckOnline(Action<bool> done) =>
             Get(IndexFile, (ok, text) => done(ok || text == NotFound));
+
+        // Any other file beside the pack list; null if it couldn't be read.
+        public static void GetText(string file, Action<string> done) => Get(file, (ok, text) => done(ok ? text : null));
 
         private static List<CloudPack> _installedCopy() => new List<CloudPack>(Installed);
 

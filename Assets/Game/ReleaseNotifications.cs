@@ -10,7 +10,8 @@ namespace EchoLocation.Game
     // shows them by itself, without a server: the game plans them from the pack
     // list and plans them again whenever the list changes. A "come
     // back" message too (Gor, 24 Dec), every three days without playing;
-    // leaving the game plans them again. iPhones and Android 13+ first
+    // leaving the game plans them again. And the messages Gor writes in the
+    // cloud (25 Dec, CloudMessages). iPhones and Android 13+ first
     // ask the player, once, when MORE LEVELS first shows a release
     // day, or on the start menu after five levels.
     public static class ReleaseNotifications
@@ -22,6 +23,7 @@ namespace EchoLocation.Game
         private const int ComeBackLastDay = 30;
         private const int ComeBackHour = 18;
         private const int FirstComeBackId = 10;
+        private const int FirstCloudId = 100;
 
         private static INotificationService _service;
 
@@ -65,6 +67,7 @@ namespace EchoLocation.Game
             if (!On) return;
             var taken = new HashSet<DateTime>();
             PlanRelease(taken);
+            PlanCloud(taken);
             PlanComeBack(taken);
         }
 
@@ -85,6 +88,17 @@ namespace EchoLocation.Game
                     : days == 1 ? Strings.Get(StringKey.LevelsOutTomorrow)
                     : Strings.Format(StringKey.LevelsOutInDays, days);
                 Service.Schedule(i + 1, when, Strings.Get(StringKey.Title), text);
+                taken.Add(when.Date);
+            }
+        }
+
+        // The messages Gor writes in the cloud, on the days he chose.
+        private static void PlanCloud(HashSet<DateTime> taken)
+        {
+            int id = FirstCloudId;
+            foreach (var (when, text) in CloudMessages.Planned(DateTime.Now))
+            {
+                Service.Schedule(id++, when, Strings.Get(StringKey.Title), text);
                 taken.Add(when.Date);
             }
         }

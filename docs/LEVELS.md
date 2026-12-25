@@ -525,3 +525,27 @@ Both are choices of the `level packs` workflow (GitHub > Actions > level packs >
 Run workflow) and commands of `tools/packs.py`: the first changes the pack's line
 in `release-dates.json`, the second takes `"online": false` out of `packs.json`.
 A new pack needs a line in `release-dates.json` and in that workflow's list.
+
+## Sending players a message
+
+`cloud/levels/messages.json` holds notifications Gor writes (25 Dec), for games from
+version code 17 on. They appear only as phone notifications, never inside the game.
+Merging the file to main publishes it; no game update is needed.
+
+```jsonc
+{
+  "text": "A new version is out. Update the game to play levels 41-80!",
+  "first": "2027-01-10",
+  "last": "2027-01-16",   // left out: only the first day
+  "everyDays": 3,         // 10, 13 and 16 January; left out: every day
+  "hour": 18,             // the player's own time; left out: 18
+  "olderThan": 18         // only games with a version code under 18; left out: everyone
+}
+```
+
+- A phone learns a message when the game is opened with internet, and then shows it
+  by itself. So publish it well before its first day. Showings already past are skipped.
+- Taking a message out, or changing it, reaches a phone the same way: when the game is opened.
+- "Come back!" isn't shown on a day that has a message. The Settings switch turns off all of them.
+- A player who updates but hasn't opened the game since still gets the "update" message.
+- `publish_levels.py` refuses a file with a mistake; the game would ignore it and keep the old one.

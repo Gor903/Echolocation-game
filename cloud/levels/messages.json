@@ -1,0 +1,15 @@
+// Notifications to players, written by Gor (docs/LEVELS.md, "Sending players a message").
+// A phone learns them when the game is opened, so put a message here well before its first day.
+//
+//   {
+//     "text": "A new version is out. Update the game to play levels 41-80!",
+//     "first": "2027-01-10",   the first day
+//     "last": "2027-01-16",    the last day (leave out: only the first day)
+//     "everyDays": 3,          here 10, 13 and 16 January (leave out: every day)
+//     "hour": 18,              the player's own time (leave out: 18)
+//     "olderThan": 18          only games with a version code under 18 (leave out: everyone)
+//   }
+{
+  "format": 1,
+  "messages": []
+}
