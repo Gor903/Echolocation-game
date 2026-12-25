@@ -121,9 +121,8 @@ Gor approved pictures of every screen on an iPhone, for both platforms. A
 plain back arrow replaces BACK and CLOSE on every screen but the start menu,
 and Android's back gesture does the same thing (`BackKey`). Everything a
 finger needs fits the iPhone's safe area; backdrops cover the whole screen.
-RESTORE PURCHASES is only where packs are sold: under BUY, and beside the ad
-of a pack the store sells, because the BUY page is gone after the pack's
-first week. QUIT stays on Android. iOS asks its tracking question between the
+RESTORE PURCHASES is only in MORE LEVELS, under BUY or GET LEVELS (25 Dec: no
+longer beside the ads; the store gives a purchase back when the game starts). QUIT stays on Android. iOS asks its tracking question between the
 consent form and the first ad (`TrackingPrompt`); no iOS build has been made
 yet, so that part has never been compiled or run. The iOS target is iPhone
 only. The shared rules are in `unity/_shared/CROSS-PLATFORM.md` on Gor's

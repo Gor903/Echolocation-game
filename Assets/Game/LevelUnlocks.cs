@@ -17,14 +17,6 @@ namespace EchoLocation.Game
             return pack != null && (!pack.IsPaid || PackOwnership.Owns(pack));
         }
 
-        // Part of a pack sold in the store, so a buyer on a new phone may
-        // meet its ad and needs RESTORE PURCHASES beside it.
-        public static bool IsSold(int block)
-        {
-            var pack = PackAt(LevelBlocks.FirstLevel(block));
-            return pack != null && pack.IsPaid;
-        }
-
         public static bool IsLevelOpen(int index) => IsOpen(LevelBlocks.Of(index));
 
         public static void Open(int block) => PackOwnership.GrantBlock(block);

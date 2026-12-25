@@ -12,8 +12,7 @@ namespace EchoLocation.Game
     //  - NOTIFICATIONS: ON/OFF: the message on the day new levels come out
     //    (ReleaseNotifications); OFF too when the phone blocks them;
     //  - PRIVACY: the ad consent form (or the privacy policy).
-    // RESTORE PURCHASES is only where packs are sold or opened with an ad
-    // (Gor, 23 Dec). The back arrow closes it. Built at runtime over whatever opened it,
+    // RESTORE PURCHASES is only in MORE LEVELS (Gor, 25 Dec). The back arrow closes it. Built at runtime over whatever opened it,
     // like LevelSelect: no scene of its own.
     public class SettingsScreen : MonoBehaviour
     {

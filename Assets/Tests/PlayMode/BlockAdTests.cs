@@ -336,42 +336,29 @@ namespace EchoLocation.Tests
         private static string MenuLevel() =>
             Object.FindFirstObjectByType<StartScreen>().levelButton.GetComponentInChildren<Text>(true).text;
 
-        // Gor, 23 Dec: RESTORE PURCHASES only where packs are sold or opened with an ad.
+        // Gor, 25 Dec: no RESTORE PURCHASES beside the ads; a purchase the
+        // store gives back meanwhile still opens the levels without one.
         [UnityTest]
-        public IEnumerator Restore_IsBesideTheAdOfASoldPack_AndOpensItForABuyer()
+        public IEnumerator SoldPack_ShowsOnlyTheAd_AndABuyerWatchesNone()
         {
             InstallPack();
-            var store = new FakeStore();
-            Monetization.Override(_ads, store);
+            Monetization.Override(_ads, new FakeStore());
             for (int block = 2; block < 4; block++) LevelUnlocks.Open(block);
             SavedProgress.Pass(40);
             TestScenes.LoadMenu();
             yield return null;
             yield return null;
-            LevelSession.CurrentIndex = 40;
             var select = OpenLevelSelect();
             yield return null;
-            var ad = select.covers[4].GetComponentInChildren<BlockAd>();
-            Assert.IsNotNull(ad.restoreButton, "41-50 are in a pack the store sells");
+            Assert.AreEqual(1, select.Page, "opens on 41-80, where START goes");
+            var cover = select.covers[4];
+            Assert.AreEqual(0, cover.GetComponentsInChildren<Button>(true).Length - 1, "no second button on the row");
 
-            ad.restoreButton.onClick.Invoke();
-            Assert.AreEqual("NO PURCHASES FOUND", Line(ad));
-            Assert.IsFalse(LevelUnlocks.IsOpen(4));
-
-            store.Bought = "pack_41_80";
-            ad.restoreButton.onClick.Invoke();
+            PackOwnership.GrantProduct("pack_41_80");
+            cover.onClick.Invoke();
             yield return null;
-            Assert.IsTrue(LevelUnlocks.IsOpen(4));
             Assert.AreEqual(0, _ads.Shown, "a buyer watches no ad");
             Assert.AreEqual(0, Object.FindFirstObjectByType<LevelSelect>().covers.Count);
-        }
-
-        [UnityTest]
-        public IEnumerator Restore_IsNotShown_ForLevelsNobodyBuys()
-        {
-            Monetization.Override(_ads, new FakeStore());
-            yield return MenuAfterTwenty();
-            Assert.IsNull(Object.FindFirstObjectByType<BlockAd>().restoreButton);
         }
 
         [Test]
