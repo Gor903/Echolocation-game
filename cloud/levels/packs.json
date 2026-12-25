@@ -41,6 +41,7 @@
       "format": 5,
       "size": 40,
       "product": "pack_41_80",
+      "online": false,
       "levels": [
         "41-footsteps",
         "42-side-pockets",

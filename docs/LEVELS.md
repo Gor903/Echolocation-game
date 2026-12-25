@@ -482,7 +482,7 @@ The packs are the same ones every player gets: there is no separate test list
 (Gor, 24 Dec). A pack marked `"online": false` in `packs.json` stays in this
 repository: Unity and the tests have it, but phones say "Coming soon"
 (`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
-line out. 41-80 is online since 25 Dec.
+line out. 41-80 is offline since 25 Dec.
 
 The days are in `cloud/levels/release-dates.json` and nowhere else:
 
