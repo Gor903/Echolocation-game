@@ -39,6 +39,8 @@ namespace EchoLocation.Tests
                 "screenshots need a graphics device (not -nographics)");
             _rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             InstallPack();
+            // The first menu ever opened takes the ad-opened levels back once.
+            LevelUnlocks.AskAgainOnce();
             _saved = new SavedProgress();
             // Hunters and moving walls run on game time: the same on a slow machine.
             Time.captureDeltaTime = Step;
@@ -91,6 +93,9 @@ namespace EchoLocation.Tests
             string source = Path.Combine(Application.dataPath, "..", "cloud", "levels");
             var remote = CloudIndex.Parse(File.ReadAllText(Path.Combine(source, "packs.json")));
             ReleaseDates.Apply(remote, File.ReadAllText(Path.Combine(source, "release-dates.json")));
+            // As publish_levels.py does: a pack that isn't out has no levels online.
+            foreach (var pack in remote)
+                if (!pack.Release.HasValue) pack.Levels.Clear();
             File.Delete(Path.Combine(_packDir, "installed.json"));
             File.WriteAllText(Path.Combine(_packDir, "remote-packs.json"), CloudIndex.Write(remote));
             CloudLevels.Dir = _packDir;
@@ -121,9 +126,9 @@ namespace EchoLocation.Tests
         [UnityTest]
         public IEnumerator LevelOpens()
         {
-            yield return Scene("opens_12_the_key", 12, true, (new Vector2(-4.6f, 0.7f), 0.5f));
-            yield return Scene("opens_31_sliding_door", 31, true, (new Vector2(-2.6f, -0.4f), 0.5f));
-            yield return Scene("opens_61_point_it_wrong", 61, true, (new Vector2(-4.6f, 0f), 0.5f));
+            yield return Scene("opens_12_the_key", 12, true, (new Vector2(-3.4f, 0.9f), 0.45f), (new Vector2(-1.4f, 0.8f), 0.45f));
+            yield return Scene("opens_31_sliding_door", 31, true, (new Vector2(-3.4f, -0.9f), 0.45f), (new Vector2(-1.5f, -0.5f), 0.45f));
+            yield return Scene("opens_61_point_it_wrong", 61, true, (new Vector2(-4.6f, 0f), 0.45f), (new Vector2(-3.2f, 1.2f), 0.45f));
         }
 
         // Each scene: a level, then waves voiced at a few spots; every
@@ -153,9 +158,9 @@ namespace EchoLocation.Tests
         {
             yield return StartLevel(40, false);
             var runner = Object.FindFirstObjectByType<GameBootstrap>().Level;
-            for (int i = 0; i < 600 && runner.HunterPosition(0).Y < 0.7f; i++) yield return null;
-            Assert.Greater(runner.HunterPosition(0).Y, 0.6f, "the guard never came");
-            yield return Waves((new Vector2(2.7f, 3.2f), 0.45f), (new Vector2(3.7f, 3.4f), 0.4f), (new Vector2(4.9f, 3.5f), 0.4f));
+            for (int i = 0; i < 600 && runner.HunterPosition(0).Y < 1.3f; i++) yield return null;
+            Assert.Greater(runner.HunterPosition(0).Y, 1.2f, "the guard never came");
+            yield return Waves((new Vector2(2.7f, 3.2f), 0.45f), (new Vector2(3.7f, 3.4f), 0.4f), (new Vector2(4.7f, 3.4f), 0.4f));
             yield return Shoot("guard_40_night_watch");
         }
 
@@ -164,7 +169,7 @@ namespace EchoLocation.Tests
         public IEnumerator LevelComplete()
         {
             yield return StartLevel(12, false);
-            yield return Waves((new Vector2(2.6f, 0.6f), 0.5f));
+            yield return Waves((new Vector2(3.6f, 0.6f), 0.5f));
             var boot = Object.FindFirstObjectByType<GameBootstrap>();
             DebugSeams.ForcePlayerAt(boot.player, boot.Level.Level.Exit.Center.ToUnity());
             yield return Settle();
