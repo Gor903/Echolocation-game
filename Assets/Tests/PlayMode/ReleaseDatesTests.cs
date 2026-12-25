@@ -99,6 +99,24 @@ namespace EchoLocation.Tests
             CloudLevels.Dir = dir;
         }
 
+        // The same packs as the server has them: the list without days, and the days.
+        private static void SaveServer(string dir, params int[] days)
+        {
+            SaveList(dir, days);
+            string kept = Path.Combine(dir, "remote-packs.json");
+            var packs = CloudIndex.Parse(File.ReadAllText(kept));
+            File.Delete(kept);
+            SaveDates(dir, days.Select(d => (int?)d).ToArray());
+            foreach (var pack in packs) pack.Release = null;
+            File.WriteAllText(Path.Combine(dir, CloudLevels.IndexFile), CloudIndex.Write(packs));
+        }
+
+        // Days from today for 41-80, 81-120, ...; null is "soon".
+        private static void SaveDates(string dir, params int?[] days) =>
+            File.WriteAllText(Path.Combine(dir, CloudLevels.DatesFile), "{ \"format\": 1, \"dates\": { "
+                + string.Join(", ", days.Select((d, i) => $"\"{41 + i * 40}-{80 + i * 40}\": \"{(d.HasValue ? Today.AddDays(d.Value).ToString("yyyy-MM-dd") : "soon")}\""))
+                + " } }");
+
         private static string Day(int fromToday) =>
             Today.AddDays(fromToday).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant();
 
@@ -368,22 +386,22 @@ namespace EchoLocation.Tests
             new[] { LevelSession.StateOf(40), LevelSession.StateOf(41), LevelSession.StateOf(50), LevelSession.StateOf(60) });
 
         // Gor, 24 Dec: names each release day by hand, some days before it. Only
-        // the list on the server changes, never the installed game.
+        // the files on the server change, never the installed game.
         [UnityTest]
         public IEnumerator DaysNamedByHand_ReachTheGameWithoutAnUpdate()
         {
             string levels = "\"" + string.Join("\", \"", Enumerable.Range(41, 40).Select(n => $"{n}-test")) + "\"";
-            string Date(int day) => $"\"release\": \"{Today.AddDays(day):yyyy-MM-dd}\", ";
             string server = Path.Combine(_dir, "server");
             Directory.CreateDirectory(server);
             CloudLevels.BaseUrlOverride = new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
             InstallDates.Set(InstallDates.Game, DateTime.UtcNow.AddDays(-4));
 
-            IEnumerator Publish(string first, string second)
+            IEnumerator Publish(string firstLevels, int? first, int? second)
             {
+                SaveDates(server, first, second);
                 File.WriteAllText(Path.Combine(server, "packs.json"),
-                    "{ \"format\": 1, \"packs\": [ { \"id\": \"pack-41-80\", \"product\": \"pack_41_80\", \"size\": 40, " + first + " }, "
-                    + "{ \"id\": \"pack-81-120\", \"product\": \"pack_81_120\", \"size\": 40, " + second + "\"levels\": [] } ] }");
+                    "{ \"format\": 1, \"packs\": [ { \"id\": \"pack-41-80\", \"product\": \"pack_41_80\", \"size\": 40, \"levels\": [" + firstLevels + "] }, "
+                    + "{ \"id\": \"pack-81-120\", \"product\": \"pack_81_120\", \"size\": 40, \"levels\": [] } ] }");
                 bool arrived = false;
                 void Arrived() => arrived = true;
                 CloudLevels.RemoteChanged += Arrived;
@@ -400,28 +418,28 @@ namespace EchoLocation.Tests
                 ReleaseNotifications.Sync();
             }
 
-            yield return Publish("\"levels\": []", "");
+            yield return Publish("", null, null);
             StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
             Assert.IsNull(_phone.When);
 
             // The day is named; the levels may be online already, the game waits.
-            yield return Publish(Date(9) + $"\"levels\": [{levels}]", "");
+            yield return Publish(levels, 9, null);
             StringAssert.Contains("LEVELS 41-80|COMING " + Day(9), Shown);
             Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
             Assert.AreEqual(Today.AddDays(9), _phone.When.Value.Date);
 
             // The day is here; the next pack has no day yet.
-            yield return Publish(Date(0) + $"\"levels\": [{levels}]", "");
+            yield return Publish(levels, 0, null);
             StringAssert.Contains("OUT TODAY", Shown);
             StringAssert.Contains("|BUY|", Shown);
             StringAssert.Contains("LEVELS 81-120|COMING SOON", Shown);
             Assert.IsNull(_phone.When);
 
-            yield return Publish(Date(0) + $"\"levels\": [{levels}]", Date(14));
+            yield return Publish(levels, 0, 14);
             StringAssert.Contains("LEVELS 81-120|COMING " + Day(14), Shown);
 
             // The day came, but the levels are not online: nothing to buy.
-            yield return Publish(Date(0) + "\"levels\": []", "");
+            yield return Publish("", 0, null);
             StringAssert.Contains("LEVELS 41-80|COMING SOON", Shown);
             Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
         }
@@ -553,8 +571,7 @@ namespace EchoLocation.Tests
 
             IEnumerator PressBuy(string expected, string address, params int[] onServer)
             {
-                SaveList(server, onServer);
-                File.Copy(Path.Combine(server, "remote-packs.json"), Path.Combine(server, "packs.json"), true);
+                SaveServer(server, onServer);
                 CloudLevels.BaseUrlOverride = address ?? new Uri(server + Path.DirectorySeparatorChar).AbsoluteUri;
                 yield return Open(0);
                 StringAssert.Contains("|BUY|", Shown);
@@ -578,8 +595,7 @@ namespace EchoLocation.Tests
         {
             SaveList(_dir, 3);
             string server = Path.Combine(_dir, "server");
-            SaveList(server, 14);
-            File.Move(Path.Combine(server, "remote-packs.json"), Path.Combine(server, "packs.json"));
+            SaveServer(server, 14);
             CloudLevels.Dir = _dir;
             Assert.AreEqual(Today.AddDays(3), CloudLevels.Remote[0].Release);
 

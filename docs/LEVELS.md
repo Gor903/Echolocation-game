@@ -402,7 +402,8 @@ the same way (Gor, 24 Dec).
 
 Levels after the shipped forty reach installed games without a store update
 (Gor, 18 Dec). They live in `cloud/levels/` in this repo: `packs.json` lists
-the packs in order, and each level is a world file in the same format as
+the packs in order, `release-dates.json` has the day each one comes out, one
+line per pack (Gor, 25 Dec), and each level is a world file in the same format as
 above. The game reads a public copy of them from the
 `Gor903/Echolocation` repository (`CloudLevels.DefaultBaseUrls`). Merging
 to main updates the copy (`publish.yml`, `REPOSITORIES.md`); no build is
@@ -481,7 +482,22 @@ The packs are the same ones every player gets: there is no separate test list
 (Gor, 24 Dec). A pack marked `"online": false` in `packs.json` stays in this
 repository: Unity and the tests have it, but phones say "Coming soon"
 (`tools/publish_levels.py`). Gor decides when a pack goes online; then take the
-line out and set its "release" day. 41-80 is offline since 24 Dec.
+line out. 41-80 is online since 25 Dec.
+
+The days are in `cloud/levels/release-dates.json` and nowhere else:
+
+```jsonc
+"dates": {
+  "41-80": "2026-12-25",
+  "81-120": "soon"        // no day yet: "Coming soon"
+}
+```
+
+Editing that file on GitHub works too: merging it to main publishes it.
+`publish_levels.py` refuses a wrong date, a missing line or packs out of order.
+A pack without a day goes online without its levels. The published `packs.json`
+also carries each day as "release", because games up to version 14 look there;
+newer ones read only `release-dates.json`.
 
 Gor names every release day by hand (24 Dec), long before the release, so the day
 and the levels go online separately. No game update is needed:
@@ -497,6 +513,6 @@ and the levels go online separately. No game update is needed:
    "Coming soon" until Gor names its day.
 
 Both are choices of the `level packs` workflow (GitHub > Actions > level packs >
-Run workflow) and commands of `tools/packs.py`. In `packs.json` the day alone is
-`"announced"` next to `"online": false`; an online pack has `"release"`.
-A new pack also needs a line in that workflow's list.
+Run workflow) and commands of `tools/packs.py`: the first changes the pack's line
+in `release-dates.json`, the second takes `"online": false` out of `packs.json`.
+A new pack needs a line in `release-dates.json` and in that workflow's list.

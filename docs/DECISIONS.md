@@ -128,6 +128,16 @@ yet, so that part has never been compiled or run. The iOS target is iPhone
 only. The shared rules are in `unity/_shared/CROSS-PLATFORM.md` on Gor's
 computer.
 
+## 25 Dec 2026 — Release days in a file of their own
+
+Gor: one file with the release dates, one line per pack
+(`cloud/levels/release-dates.json`). `packs.json` keeps the levels, products
+and formats. The game downloads both, and a problem with either leaves the
+phone's old copy in place. The published `packs.json` still carries the days for
+version 14 and older; that can go once nobody plays those. `index.json` (games
+before version 9) and `packs-test.json` (test mode up to version 13) are no
+longer published: only internal testers ever had those versions.
+
 ## Corrections
 
 - 2026-11-30: the first release build omitted `EditorUserBuildSettings.androidCreateSymbols`, so no symbols archive was produced for Play Console's native-crash deobfuscation. Added `AndroidCreateSymbols.Public` to `ReleaseTool.ApplyRelease()` plus a `VerifyRelease()` preflight check, rebuilt. `Build/Echolocation-1.0-1-1.0-v1-IL2CPP.symbols.zip` now exists alongside the AAB; cert owner and permission list re-verified unchanged after the rebuild.

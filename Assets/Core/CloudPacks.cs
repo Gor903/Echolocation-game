@@ -18,7 +18,7 @@ namespace EchoLocation.Core
         // format leaves the pack alone until it is updated from the store.
         public int Format = LevelData.FormatVersion;
         public List<string> Levels = new List<string>();
-        // Paid early access (Gor, 19 Dec): the UTC day the pack comes out.
+        // Paid early access (Gor, 19 Dec): the UTC day the pack comes out (ReleaseDates).
         // None means a free pack (levels) or one coming at an unknown date (no levels yet).
         public DateTime? Release;
         // The store's one-time product that buys the pack in its early-access week.
@@ -32,7 +32,8 @@ namespace EchoLocation.Core
     }
 
     // Reads and writes the pack list. The same shape is used for the index
-    // on the server and for the list of packs installed on the phone.
+    // on the server and for the lists kept on the phone, which hold each
+    // pack's "release" day too.
     public static class CloudIndex
     {
         public const int FormatVersion = 1;
@@ -158,6 +159,51 @@ namespace EchoLocation.Core
                 if (!ok) return false;
             }
             return true;
+        }
+    }
+
+    // The day each pack comes out, in a file of its own on the server
+    // (cloud/levels/release-dates.json; Gor, 25 Dec), one line per pack:
+    //   "41-80": "2026-12-25",
+    //   "81-120": "soon"
+    public static class ReleaseDates
+    {
+        public const int FormatVersion = 1;
+
+        // Gives every pack its day from the file. Any "release" the pack list
+        // itself has is for games up to version 14 and doesn't count.
+        public static void Apply(IList<CloudPack> packs, string json, string where = "release dates")
+        {
+            object root;
+            try
+            {
+                root = JsonLite.Parse(json);
+            }
+            catch (JsonParseException e)
+            {
+                throw new LevelFormatException($"{where}: {e.Message}");
+            }
+            var obj = root as Dictionary<string, object>;
+            if (obj == null) throw new LevelFormatException($"{where}: must be one {{ ... }} object");
+            if (obj.TryGetValue("format", out var f) && f is double fd && fd > FormatVersion)
+                throw new LevelFormatException($"{where}: format {fd} is newer than this game understands");
+            if (!obj.TryGetValue("dates", out var raw) || !(raw is Dictionary<string, object> dates))
+                throw new LevelFormatException($"{where}: \"dates\" is missing");
+
+            foreach (var pack in packs)
+            {
+                string name = pack.Id.StartsWith("pack-", StringComparison.Ordinal) ? pack.Id.Substring(5) : pack.Id;
+                // A pack with no day is free to download, so a forgotten line must not pass for "soon".
+                if (!dates.TryGetValue(name, out var value))
+                    throw new LevelFormatException($"{where}: no line for \"{name}\"");
+                pack.Release = null;
+                if (value is string s && s == "soon") continue;
+                if (!(value is string text) || !CloudIndex.TryParseDay(text, out var day))
+                    throw new LevelFormatException($"{where}: \"{name}\" must be a \"YYYY-MM-DD\" date or \"soon\"");
+                if (pack.Product == null)
+                    throw new LevelFormatException($"{where}: \"{name}\" has a day but no \"product\" to sell");
+                pack.Release = day;
+            }
         }
     }
 

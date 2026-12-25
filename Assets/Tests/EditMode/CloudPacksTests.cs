@@ -45,6 +45,35 @@ namespace EchoLocation.Tests
                 CloudIndex.Parse("{ \"packs\": [ { \"id\": \"a\", \"levels\": [\"x\"] }, { \"id\": \"b\", \"levels\": [\"x\"] } ] }"));
         }
 
+        private static List<CloudPack> TwoPacks() => CloudIndex.Parse(
+            "{ \"packs\": [ { \"id\": \"pack-41-80\", \"product\": \"p1\", \"release\": \"2027-01-01\", \"levels\": [\"41-x\"] }, "
+            + "{ \"id\": \"pack-81-120\", \"levels\": [] } ] }");
+
+        // Gor, 25 Dec: the days come from a file of their own, one line per pack.
+        [Test]
+        public void ReleaseDates_AreTheOnlyDaysThatCount()
+        {
+            var packs = TwoPacks();
+            ReleaseDates.Apply(packs, "// c\n{ \"format\": 1, \"dates\": { \"41-80\": \"2027-02-01\", \"81-120\": \"soon\" } }");
+            Assert.AreEqual(new System.DateTime(2027, 2, 1), packs[0].Release);
+            Assert.IsNull(packs[1].Release);
+
+            ReleaseDates.Apply(packs, "{ \"dates\": { \"41-80\": \"soon\", \"81-120\": \"soon\" } }");
+            Assert.IsNull(packs[0].Release, "not the pack list's own day");
+        }
+
+        [TestCase("{ \"dates\": { \"41-80\": \"2027-02-01\" } }", TestName = "ReleaseDates_RefuseAMissingLine")]
+        [TestCase("{ \"dates\": { \"41-80\": \"1 Feb\", \"81-120\": \"soon\" } }", TestName = "ReleaseDates_RefuseAnotherKindOfDate")]
+        [TestCase("{ \"dates\": { \"41-80\": null, \"81-120\": \"soon\" } }", TestName = "ReleaseDates_RefuseAnEmptyDay")]
+        [TestCase("{ \"dates\": { \"41-80\": \"2027-02-01\", \"81-120\": \"2027-03-01\" } }", TestName = "ReleaseDates_RefuseADayWithNothingToSell")]
+        [TestCase("{ \"format\": 2, \"dates\": { \"41-80\": \"soon\", \"81-120\": \"soon\" } }", TestName = "ReleaseDates_RefuseANewerFormat")]
+        [TestCase("{ }", TestName = "ReleaseDates_RefuseAFileWithoutDates")]
+        [TestCase("nonsense", TestName = "ReleaseDates_RefuseABrokenFile")]
+        public void ReleaseDates_Refuse(string json)
+        {
+            Assert.Throws<LevelFormatException>(() => ReleaseDates.Apply(TwoPacks(), json));
+        }
+
         [Test]
         public void MoreLevels_FetchesEveryNewPack_InOrder()
         {

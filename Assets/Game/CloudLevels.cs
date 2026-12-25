@@ -23,15 +23,17 @@ namespace EchoLocation.Game
         // GitHub Pages serves a public copy of cloud/levels (its `publish`
         // workflow, docs/REPOSITORIES.md): free, on a CDN, made for this.
         // raw.githubusercontent.com is the fallback while Pages is off or down.
-        // Each address must hold packs.json and <level>.json side by side.
+        // Each address must hold packs.json, release-dates.json and <level>.json side by side.
         public static readonly string[] DefaultBaseUrls =
         {
             "https://gor903.github.io/Echolocation/levels/",
             "https://raw.githubusercontent.com/Gor903/Echolocation/main/cloud/levels/",
         };
 
-        // The pack list with release dates and products.
+        // The pack list with products and levels.
         public const string IndexFile = "packs.json";
+        // The day each pack comes out (Core.ReleaseDates).
+        public const string DatesFile = "release-dates.json";
 
         // Tests and the editor can point somewhere else (a file:// folder works).
         public static string BaseUrlOverride;
@@ -241,21 +243,16 @@ namespace EchoLocation.Game
         public static void CheckList(Action<Outcome> done = null) =>
             GetList((remote, outcome) => done?.Invoke(outcome));
 
-        // Downloads and keeps the pack list; null and the reason if that failed.
-        private static void GetList(Action<List<CloudPack>, Outcome> done)
-        {
-            string file = IndexFile;
-            Get(file, (ok, text) =>
+        // Downloads the pack list and the release days and keeps them as one
+        // list; null and the reason if either failed.
+        private static void GetList(Action<List<CloudPack>, Outcome> done) =>
+            GetListFile(IndexFile, done, index => GetListFile(DatesFile, done, dates =>
             {
-                if (!ok)
-                {
-                    done(null, text == NotFound ? Outcome.Broken : Outcome.Offline);
-                    return;
-                }
                 List<CloudPack> remote;
                 try
                 {
-                    remote = CloudIndex.Parse(text, "cloud " + file);
+                    remote = CloudIndex.Parse(index, "cloud " + IndexFile);
+                    ReleaseDates.Apply(remote, dates, "cloud " + DatesFile);
                 }
                 catch (LevelFormatException e)
                 {
@@ -268,8 +265,14 @@ namespace EchoLocation.Game
                 foreach (var pack in Installed) InstallDates.Note(pack.Id, ServerNowUtc);
                 SaveRemote(remote);
                 done(remote, Outcome.NothingNew);
+            }));
+
+        private static void GetListFile(string file, Action<List<CloudPack>, Outcome> failed, Action<string> done) =>
+            Get(file, (ok, text) =>
+            {
+                if (ok) done(text);
+                else failed(null, text == NotFound ? Outcome.Broken : Outcome.Offline);
             });
-        }
 
         // Whether the game's server answers at all (being told "not found" counts).
         public static void CheckOnline(Action<bool> done) =>
