@@ -1,7 +1,7 @@
 name: level packs
 
 # Gor's buttons for the downloadable levels (24 Dec): upload a release date, or upload a pack.
-# Changes cloud/levels/packs.json on main (tools/packs.py) and publishes it. No game update needed.
+# Changes cloud/levels (release-dates.json, packs.json) on main (tools/packs.py) and publishes it. No game update needed.
 on:
   workflow_dispatch:
     inputs:

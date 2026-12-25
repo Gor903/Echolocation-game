@@ -1,0 +1,15 @@
+// The day each level pack comes out, one line per pack (Gor, 25 Dec 2026).
+// Only this file holds the days; packs.json holds everything else.
+//
+// - "2027-02-01" is year-month-day. The pack opens at midnight UTC (4:00 in Yerevan).
+// - "soon" means no day yet: the game says "Coming soon".
+// - Only Gor names a day. A day can move until it comes, not after.
+// - The levels must be online before their day (docs/LEVELS.md, "Putting a pack online").
+// - A new pack gets a line here and an entry in packs.json, in the same order.
+{
+  "format": 1,
+  "dates": {
+    "41-80": "2026-12-25",
+    "81-120": "soon"
+  }
+}

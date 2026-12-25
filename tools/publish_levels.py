@@ -3,11 +3,12 @@
 
     publish_levels.py <cloud/levels> <target>
 
-Copies packs.json and the level files it lists. A pack with "online": false stays in this
-project, for Unity and the tests: online it has no levels, so phones say "Coming soon", or
-"Coming 14 Jan" once it also has "announced": "2027-01-14". For older games: packs-test.json (test mode up to version 13) is a copy of
-the same list, and index.json (before 19 December 2026) has no packs.
+Copies release-dates.json, packs.json and the level files it lists. A pack with
+"online": false, or with no day yet, goes online without its levels.
+The published packs.json also gets each day as "release": games up to version 14 read it
+there. Newer ones read release-dates.json only.
 """
+import datetime
 import json
 import re
 import shutil
@@ -15,28 +16,57 @@ import sys
 from pathlib import Path
 
 
-def public(pack):
+def parse(text):
+    return json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.M))
+
+
+def label(pack):
+    """ "41-80", as release-dates.json calls the pack."""
+    return pack["id"].removeprefix("pack-")
+
+
+def load(folder):
+    """packs.json, and the day of each pack ("2027-02-01", or None for "soon"), checked."""
+    index = parse((Path(folder) / "packs.json").read_text(encoding="utf-8"))
+    lines = parse((Path(folder) / "release-dates.json").read_text(encoding="utf-8"))["dates"]
+    names = [label(pack) for pack in index["packs"]]
+    if list(lines) != names:
+        sys.exit(f"release-dates.json must have one line for each pack in packs.json, in the same order: {', '.join(names)}")
+    days, before = {}, ""
+    for name, day in lines.items():
+        if day != "soon" and not is_day(day):
+            sys.exit(f'{name}: the date must look like "2027-02-01", or be "soon", not {day!r}.')
+        if day != "soon" and day <= before:
+            sys.exit(f"{name} must come out after the pack before it.")
+        days[name] = None if day == "soon" else day
+        before = "9999" if day == "soon" else day
+    return index, days
+
+
+def is_day(text):
+    try:
+        return datetime.date.fromisoformat(text).isoformat() == text
+    except (TypeError, ValueError):
+        return False
+
+
+def public(pack, day):
     """The pack as phones get it."""
-    announced = pack.pop("announced", None)
-    if pack.pop("online", True):
-        if announced:
-            sys.exit(f'{pack["id"]}: "announced" is only for "online": false; set "release"')
-        return pack
-    shown = {"id": pack["id"], "size": pack["size"], "levels": []}
-    if announced:
-        shown.update(release=announced, product=pack["product"])
-    return shown
+    online = pack.pop("online", True)
+    if day is None:
+        return {"id": pack["id"], "size": pack["size"], "levels": []}
+    levels = pack.pop("levels")
+    return {**pack, "release": day, "levels": levels if online else []}
 
 
 def main(source, target):
     source, target = Path(source), Path(target)
-    text = re.sub(r"^\s*//.*$", "", (source / "packs.json").read_text(encoding="utf-8"), flags=re.M)
-    index = json.loads(text)
-    index["packs"] = [public(pack) for pack in index["packs"]]
+    index, days = load(source)
+    index["packs"] = [public(pack, days[label(pack)]) for pack in index["packs"]]
+    dates = {"format": 1, "dates": {name: day or "soon" for name, day in days.items()}}
     target.mkdir(parents=True)
-    for name in ("packs.json", "packs-test.json"):
-        (target / name).write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
-    (target / "index.json").write_text('{ "format": 1, "packs": [] }\n', encoding="utf-8")
+    for name, content in (("packs.json", index), ("release-dates.json", dates)):
+        (target / name).write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
     levels = [level for pack in index["packs"] for level in pack["levels"]]
     for level in levels:
         shutil.copy(source / f"{level}.json", target)

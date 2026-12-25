@@ -28,8 +28,20 @@ namespace EchoLocation.Tests
         }
 
         // The list every player reads.
-        private static List<CloudPack> Packs() =>
-            CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "packs.json")), "cloud/levels/packs.json");
+        private static List<CloudPack> Packs()
+        {
+            var packs = CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "packs.json")), "cloud/levels/packs.json");
+            ReleaseDates.Apply(packs, File.ReadAllText(Path.Combine(CloudDir, "release-dates.json")), "cloud/levels/release-dates.json");
+            return packs;
+        }
+
+        // Gor, 25 Dec: the days are in release-dates.json only.
+        [Test]
+        public void PackList_HoldsNoReleaseDays()
+        {
+            foreach (var pack in CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "packs.json"))))
+                Assert.IsNull(pack.Release, pack.Id);
+        }
 
         [Test]
         public void EveryPack_PassesTheInstallChecks()
@@ -74,7 +86,7 @@ namespace EchoLocation.Tests
             foreach (var path in Directory.GetFiles(CloudDir, "*.json"))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
-                if (id == "packs") continue;
+                if (id == "packs" || id == "release-dates") continue;
                 Assert.IsTrue(listed.Contains(id), $"cloud/levels/{id}.json is not in packs.json");
             }
         }

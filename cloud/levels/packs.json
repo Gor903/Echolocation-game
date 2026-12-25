@@ -3,36 +3,32 @@
 // downloads the next one once it is free or unlocked. Served by GitHub
 // Pages (docs/REPOSITORIES.md), raw.githubusercontent.com as fallback.
 //
-// Paid early access (Gor, 19 and 23 Dec): a pack with a "release" day (UTC)
+// The day each pack comes out is in release-dates.json, not here.
+//
+// Paid early access (Gor, 19 and 23 Dec): a pack that has a day (UTC)
 // can only be bought ("product", a one-time product in Play Console and App
 // Store Connect, $2.99) for "earlyAccessDays". They count from the release
 // day, or from that many days after this player installed the pack before it
 // (the game itself for 41-80) if that is later. After that it can be
 // downloaded free, once the last level before it is passed (until then only
 // buying loads it), and one rewarded ad opens each ten of its levels
-// (Core/LevelBlocks). A pack without "release" needs no ads.
+// (Core/LevelBlocks).
 // "levels": [] announces a pack before its levels are ready ("Coming
-// soon", or "Coming 5 Jan" with a release day); "size" is how many
+// soon", or "Coming 5 Jan" once it has a day); "size" is how many
 // levels it will have, for the "41-80" label.
 //
 // - Each pack's "levels" are world files in this folder (same format as
 //   Assets/Resources/Levels, docs/LEVELS.md), played in this order.
 // - Only add levels at the END of a pack, and only add packs at the end:
-//   players' progress is by position. Don't move a pack's release day
-//   once it is out for players. Before that it can move: phones ask for this list every
-//   time the game opens and correct their copy and their notification.
-// - Every release also gives the pack after it a "release" day (Gor, 23 Dec:
-//   a new pack every two weeks); MORE LEVELS shows it.
+//   players' progress is by position.
 // - After changing a pack that players may already have, raise its
 //   "version" so their game fetches it again.
 // - "format" is the world file format the pack needs; older games leave it
 //   alone and say "Update the game".
 // - "online": false keeps a pack off the server (tools/publish_levels.py):
-//   Unity and the tests have it, phones say "Coming soon". Gor (24 Dec)
-//   names each day by hand, long before it: "announced": "2027-01-14" puts
-//   only the day online. Before that day take both lines out and set the
-//   same "release" day, so the levels are online in time.
-//   Never set a day without Gor. Unity's "release" days here are not real.
+//   Unity and the tests have it, phones say "Coming soon", or "Coming 14 Jan"
+//   once it has a day. Take the line out before that day, so the levels
+//   are online in time.
 // This is the only list, for test mode and Unity too (Gor, 24 Dec).
 // CloudLevelFileTests checks every file here like the shipped levels.
 {
@@ -45,7 +41,6 @@
       "format": 5,
       "size": 40,
       "product": "pack_41_80",
-      "release": "2026-12-25",
       "levels": [
         "41-footsteps",
         "42-side-pockets",
@@ -92,6 +87,7 @@
     {
       "id": "pack-81-120",
       "size": 40,
+      "product": "pack_81_120",
       "levels": []
     }
   ]
