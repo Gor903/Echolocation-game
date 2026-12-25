@@ -34,6 +34,15 @@ namespace EchoLocation.Tests
             Assert.AreEqual(0, LevelSession.CurrentIndex);
         }
 
+        // The Day items: the server's clock moves to the pack's own day.
+        [Test]
+        public void DayItems_ReachTheReleaseDaysInTheFile()
+        {
+            foreach (var pack in CloudLevelFileTests.Packs())
+                Assert.AreEqual(pack.Release, pack.Release.HasValue
+                    ? System.DateTime.UtcNow.Date.AddDays(TestMenu.DaysUntilRelease(pack.Id).Value) : (System.DateTime?)null, pack.Id);
+        }
+
         [Test]
         public void PassLevel40_IsReadyForTheNextPack_ButOpensNoneOfIt()
         {
