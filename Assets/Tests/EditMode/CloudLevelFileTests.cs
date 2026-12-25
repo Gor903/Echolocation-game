@@ -28,7 +28,7 @@ namespace EchoLocation.Tests
         }
 
         // The list every player reads.
-        private static List<CloudPack> Packs()
+        internal static List<CloudPack> Packs()
         {
             var packs = CloudIndex.Parse(File.ReadAllText(Path.Combine(CloudDir, "packs.json")), "cloud/levels/packs.json");
             ReleaseDates.Apply(packs, File.ReadAllText(Path.Combine(CloudDir, "release-dates.json")), "cloud/levels/release-dates.json");

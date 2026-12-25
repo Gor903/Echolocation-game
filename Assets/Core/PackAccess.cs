@@ -7,7 +7,7 @@ namespace EchoLocation.Core
     public enum PackState
     {
         Free,         // no release date: anyone can download it
-        Owned,        // bought, or already on the phone
+        Owned,        // bought and out, or already on the phone
         Upcoming,     // announced; not out yet (or no levels yet)
         EarlyAccess,  // this player's paid week: only buying unlocks it
         AdUnlock,     // after early access: anyone can download it; an ad opens each ten levels (LevelBlocks)
@@ -29,9 +29,10 @@ namespace EchoLocation.Core
 
         public static PackState StateOf(CloudPack pack, DateTime serverNowUtc, bool owned, DateTime? previousInstalledUtc = null)
         {
+            // Not out yet, also for a player who bought it before its day was moved (Gor, 25 Dec).
+            if (pack.Levels.Count == 0 || serverNowUtc < pack.Release) return PackState.Upcoming;
             if (owned) return PackState.Owned;
-            if (!pack.Release.HasValue) return pack.Levels.Count > 0 ? PackState.Free : PackState.Upcoming;
-            if (pack.Levels.Count == 0 || serverNowUtc < pack.Release.Value) return PackState.Upcoming;
+            if (!pack.Release.HasValue) return PackState.Free;
             return serverNowUtc < AdUnlockFrom(pack, previousInstalledUtc) ? PackState.EarlyAccess : PackState.AdUnlock;
         }
 

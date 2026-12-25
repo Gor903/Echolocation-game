@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,12 +21,16 @@ namespace EchoLocation.EditorTools
         private const string Skip20 = "EchoLocation/Skip to level 20";
         private const string Skip40 = "EchoLocation/Skip to level 40";
         private const string Pass40 = "EchoLocation/Level 40 passed (41-80 not loaded)";
+        private const string Bought = "EchoLocation/Level 40 passed, 41-80 already bought";
         private const string Skip50 = "EchoLocation/Skip to level 50 (after getting 41-80)";
         private const string NoInternet = "EchoLocation/No internet";
-        private const string WeekLater = "EchoLocation/One week later";
+        private const string DayToday = "EchoLocation/Day/Today";
+        private const string DayOut41 = "EchoLocation/Day/Release day of 41-80 (BUY)";
+        private const string DayWeek41 = "EchoLocation/Day/One week after 41-80 (GET LEVELS)";
+        private const string DayOut81 = "EchoLocation/Day/Release day of 81-120";
 
         private const string NoInternetKey = "EchoLocation.NoInternet";
-        private const string WeekLaterKey = "EchoLocation.WeekLater";
+        private const string DayKey = "EchoLocation.Day";
         private const string ScenePath = "Assets/Scenes/Game.unity";
 
         // Pressing Play reloads scripts, which would forget the check marks.
@@ -37,7 +42,28 @@ namespace EchoLocation.EditorTools
         private static void Apply()
         {
             ConnectionPrompt.DebugOffline = SessionState.GetBool(NoInternetKey, false);
-            CloudLevels.DebugDayOffset = SessionState.GetBool(WeekLaterKey, false) ? 7 : 0;
+            CloudLevels.DebugDayOffset = DaysAhead(SessionState.GetString(DayKey, DayToday)) ?? 0;
+        }
+
+        // How far ahead a Day item is; null while its pack has no day ("soon").
+        private static int? DaysAhead(string item)
+        {
+            switch (item)
+            {
+                case DayOut41: return DaysUntilRelease("pack-41-80");
+                case DayWeek41: return DaysUntilRelease("pack-41-80") + PackAccess.DefaultEarlyAccessDays;
+                case DayOut81: return DaysUntilRelease("pack-81-120");
+                default: return 0;
+            }
+        }
+
+        // From the project's own cloud/levels, which the game reads in Unity.
+        public static int? DaysUntilRelease(string packId)
+        {
+            string folder = Path.Combine(Application.dataPath, "..", "cloud", "levels");
+            var packs = CloudIndex.Parse(File.ReadAllText(Path.Combine(folder, CloudLevels.IndexFile)));
+            ReleaseDates.Apply(packs, File.ReadAllText(Path.Combine(folder, CloudLevels.DatesFile)));
+            return (CloudPlan.Find(packs, packId)?.Release - DateTime.UtcNow.Date)?.Days;
         }
 
         [MenuItem(NewPlayer, false, 1)]
@@ -54,7 +80,7 @@ namespace EchoLocation.EditorTools
         public static void ClearEverything()
         {
             SessionState.EraseBool(NoInternetKey);
-            SessionState.EraseBool(WeekLaterKey);
+            SessionState.EraseString(DayKey);
             Apply();
             PlayerPrefs.DeleteAll();
             CloudLevels.ClearForTests();
@@ -80,7 +106,16 @@ namespace EchoLocation.EditorTools
             OpenStartMenu();
         }
 
-        [MenuItem(Skip50, false, 26)]
+        // The store gives a purchase back after the game's data is deleted (Gor, 25 Dec).
+        [MenuItem(Bought, false, 26)]
+        private static void OnBought()
+        {
+            PassLevel40();
+            PackOwnership.GrantProduct("pack_41_80");
+            OpenStartMenu();
+        }
+
+        [MenuItem(Skip50, false, 27)]
         private static void OnSkip50() => Skip(50);
 
         [MenuItem(Skip50, true)]
@@ -92,8 +127,8 @@ namespace EchoLocation.EditorTools
             OpenStartMenu();
         }
 
-        // Ready for MORE LEVELS (Gor, 24 Dec): BUY, or GET LEVELS with "One week
-        // later". Forgets 41-80, so they can be loaded again every time.
+        // Ready for MORE LEVELS (Gor, 24 Dec): what it shows depends on the Day
+        // items. Forgets 41-80, so they can be loaded again every time.
         public static void PassLevel40()
         {
             CloudLevels.ClearForTests();
@@ -131,18 +166,45 @@ namespace EchoLocation.EditorTools
         [MenuItem(NoInternet, true)]
         private static bool CheckNoInternet() => Check(NoInternet, SessionState.GetBool(NoInternetKey, false));
 
-        // The week after installing is over: once level 40 is passed,
-        // MORE LEVELS has GET LEVELS instead of BUY.
-        [MenuItem(WeekLater, false, 43)]
-        private static void OnWeekLater()
+        // MORE LEVELS as it will be on that day (Gor, 25 Dec). The days come from
+        // release-dates.json; one without a day can't be chosen.
+        [MenuItem(DayToday, false, 43)]
+        private static void OnToday() => GoTo(DayToday);
+
+        [MenuItem(DayToday, true)]
+        private static bool CheckToday() => CheckDay(DayToday);
+
+        [MenuItem(DayOut41, false, 44)]
+        private static void OnOut41() => GoTo(DayOut41);
+
+        [MenuItem(DayOut41, true)]
+        private static bool CheckOut41() => CheckDay(DayOut41);
+
+        [MenuItem(DayWeek41, false, 45)]
+        private static void OnWeek41() => GoTo(DayWeek41);
+
+        [MenuItem(DayWeek41, true)]
+        private static bool CheckWeek41() => CheckDay(DayWeek41);
+
+        [MenuItem(DayOut81, false, 46)]
+        private static void OnOut81() => GoTo(DayOut81);
+
+        [MenuItem(DayOut81, true)]
+        private static bool CheckOut81() => CheckDay(DayOut81);
+
+        private static void GoTo(string day)
         {
-            Toggle(WeekLaterKey);
+            SessionState.SetString(DayKey, day);
+            Apply();
             // MORE LEVELS shows it when opened again.
             if (EditorApplication.isPlaying) GameBootstrap.ShowMenu();
         }
 
-        [MenuItem(WeekLater, true)]
-        private static bool CheckWeekLater() => Check(WeekLater, SessionState.GetBool(WeekLaterKey, false));
+        private static bool CheckDay(string day)
+        {
+            Menu.SetChecked(day, SessionState.GetString(DayKey, DayToday) == day);
+            return DaysAhead(day).HasValue;
+        }
 
         private static void Toggle(string key)
         {
