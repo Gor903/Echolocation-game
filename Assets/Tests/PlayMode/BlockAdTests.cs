@@ -303,6 +303,39 @@ namespace EchoLocation.Tests
             LevelSession.Refresh();
         }
 
+        // Gor, 25 Dec: level 40 passed, 41-80 loaded, and the menu still said LEVEL 40.
+        [UnityTest]
+        public IEnumerator LoadingThePack_MovesTheMenuToLevel41_WithItsAd()
+        {
+            for (int block = 2; block < 4; block++) LevelUnlocks.Open(block);
+            SavedProgress.Pass(40);
+            LevelSession.CurrentIndex = 39;
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            Assert.AreEqual("LEVEL 40", MenuLevel(), "nothing after it yet");
+
+            var select = OpenLevelSelect();
+            yield return null;
+            InstallPack();
+            select.Close();
+            yield return null;
+            yield return null;
+            Assert.AreEqual("LEVEL 41", MenuLevel());
+            var start = Object.FindFirstObjectByType<StartScreen>();
+            Assert.IsNotNull(start.startAd, "START asks for the ad of 41-50");
+
+            PackOwnership.GrantProduct("pack_41_80");
+            TestScenes.LoadMenu();
+            yield return null;
+            yield return null;
+            Assert.AreEqual("LEVEL 41", MenuLevel(), "bought: no ad");
+            Assert.IsNull(Object.FindFirstObjectByType<StartScreen>().startAd);
+        }
+
+        private static string MenuLevel() =>
+            Object.FindFirstObjectByType<StartScreen>().levelButton.GetComponentInChildren<Text>(true).text;
+
         // Gor, 23 Dec: RESTORE PURCHASES only where packs are sold or opened with an ad.
         [UnityTest]
         public IEnumerator Restore_IsBesideTheAdOfASoldPack_AndOpensItForABuyer()

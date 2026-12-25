@@ -3,9 +3,9 @@ using UnityEngine.UI;
 
 namespace EchoLocation.Game
 {
-    // "LEVEL 01" button on the start screen: shows the chosen level and
-    // opens the level select screen (LevelSelect). Start then plays the
-    // chosen level. Built at runtime by cloning the Start button, like
+    // "LEVEL 01" button on the start screen: shows the level START plays
+    // next (Gor, 25 Dec: 41 once 41-80 are loaded, not still 40) and
+    // opens the level select screen (LevelSelect). Built at runtime by cloning the Start button, like
     // SoundChoiceButton.
     public class LevelChoiceButton : MonoBehaviour
     {
@@ -41,18 +41,24 @@ namespace EchoLocation.Game
             // Over the whole start menu: the menu's parent is the canvas.
             var menu = transform.parent as RectTransform;
             var canvas = menu != null && menu.parent is RectTransform c ? c : menu;
+            var before = MenuState();
             OpenSelect = LevelSelect.Open(canvas, _template, () =>
             {
                 OpenSelect = null;
-                Refresh();
-            });
+                // Levels loaded or opened there: START's ad sign and the star
+                // total are made with the menu, so make it again.
+                if (!before.Equals(MenuState())) GameBootstrap.ShowMenu();
+                else Refresh();
+            }, LevelSession.NextToPlay / LevelSelect.PageSize);
         }
+
+        private static (int Count, int Next, bool Open) MenuState() =>
+            (LevelSession.Count, LevelSession.NextToPlay, LevelUnlocks.IsLevelOpen(LevelSession.NextToPlay));
 
         private void Refresh()
         {
             if (_label == null) return;
-            int i = LevelSession.CurrentIndex;
-            _label.text = SonarStyle.Caps(Strings.Format(StringKey.LevelChoice, i + 1));
+            _label.text = SonarStyle.Caps(Strings.Format(StringKey.LevelChoice, LevelSession.NextToPlay + 1));
         }
     }
 }
