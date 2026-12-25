@@ -57,12 +57,12 @@ def radial_mask(size, cx, cy, r_full, r_zero):
     return mask
 
 
-def scene(size, centre, scale, walls, exit_at, transparent=False):
+def scene(size, centre, scale, walls, exit_at):
     """The motif: a star calling out, rings spreading, walls lit as far as the echo reached."""
     w, h = size[0] * SS, size[1] * SS
     cx, cy = centre[0] * SS, centre[1] * SS
     s = scale * SS
-    base = Image.new("RGBA", (w, h), (0, 0, 0, 0) if transparent else GROUND + (255,))
+    base = Image.new("RGBA", (w, h), GROUND + (255,))
 
     # Walls, faded by distance from the caller.
     wall_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -102,13 +102,7 @@ def scene(size, centre, scale, walls, exit_at, transparent=False):
     return base
 
 
-# A room in units of the scene's scale, caller at (0, 0).
-ICON_WALLS = [
-    [(-1.55, -1.55), (1.55, -1.55), (1.55, 1.55), (-1.55, 1.55), (-1.55, -1.55)],
-    [(0.55, -1.55), (0.55, -0.75)],
-    [(-1.55, 0.7), (-0.8, 0.7)],
-]
-
+# Rooms are in units of the scene's scale, caller at (0, 0).
 FEATURE_WALLS = [
     [(-2.6, -1.5), (1.0, -1.5), (1.0, -0.4)],
     [(1.0, 0.4), (1.0, 1.5), (-2.6, 1.5), (-2.6, -1.5)],
@@ -118,18 +112,49 @@ FEATURE_WALLS = [
 ]
 
 
+# The icon (Gor, 25 Dec): the player's white circle and three cyan waves, fading outward.
+# Radius, line width (in halves of the icon's visible part) and alpha.
+ICON_WAVES = ((0.36, 0.045, 255), (0.58, 0.038, 165), (0.80, 0.032, 90))
+ICON_PLAYER = 0.17
+NOTIFICATION_WAVES = ((0.62, 0.1, 255), (0.96, 0.1, 255))
+NOTIFICATION_PLAYER = 0.32
+
+
+def draw_waves(layer, unit, waves, color):
+    d = ImageDraw.Draw(layer)
+    c = layer.width / 2
+    for r, width, a in waves:
+        r *= unit
+        d.ellipse((c - r, c - r, c + r, c + r), outline=color + (a,), width=round(width * unit))
+
+
+def draw_dot(layer, r, fill):
+    c = layer.width / 2
+    ImageDraw.Draw(layer).ellipse((c - r, c - r, c + r, c + r), fill=fill)
+
+
+def app_icon(size, visible, transparent=False):
+    """visible: how much of the picture the launcher shows (an adaptive icon's edges are cut off)."""
+    n = size * SS
+    unit = visible * SS / 2
+    base = Image.new("RGBA", (n, n), CYAN + (0,) if transparent else GROUND + (255,))
+    waves = Image.new("RGBA", (n, n), CYAN + (0,))
+    draw_waves(waves, unit, ICON_WAVES, CYAN)
+    base = Image.alpha_composite(base, glow(waves, 0.04 * unit))
+    halo = Image.new("RGBA", (n, n), (200, 240, 250, 0))
+    draw_dot(halo, 1.75 * ICON_PLAYER * unit, (200, 240, 250, 75))
+    base = Image.alpha_composite(base, halo.filter(ImageFilter.GaussianBlur(0.06 * unit)))
+    draw_dot(base, ICON_PLAYER * unit, (255, 255, 255, 255))
+    return base
+
+
 def notification_icon(size):
-    """The star inside its first ring. Android keeps only the alpha, so it is plain white."""
+    """The same picture in plain white: Android keeps only its alpha."""
     n = size * 8
-    c = n / 2
-    alpha = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(alpha)
-    r = 0.96 * c
-    d.ellipse((c - r, c - r, c + r, c + r), outline=255, width=int(0.11 * c))
-    d.polygon(star_points(c, c, 0.66 * c, 0.19 * c), fill=255)
-    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
-    out.putalpha(alpha.resize((size, size), Image.LANCZOS))
-    return out
+    layer = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    draw_waves(layer, n / 2, NOTIFICATION_WAVES, (255, 255, 255))
+    draw_dot(layer, NOTIFICATION_PLAYER * n / 2, (255, 255, 255, 255))
+    return layer
 
 
 def save(img, path, size, opaque=True):
@@ -154,17 +179,17 @@ def spaced_width(draw, text, font, tracking):
 
 def main():
     # Store icon and legacy launcher icon: the same 512 picture.
-    icon = scene((512, 512), (256, 256), 128, ICON_WALLS, (1.0, -1.0))
+    icon = app_icon(512, 512)
     save(icon, ART / "store-icon-512.png", (512, 512))
     save(icon, ICONS / "legacy-icon-512.png", (512, 512))
 
-    # Adaptive icon: the motif inside the central safe zone, on a solid ground layer.
-    fg = scene((432, 432), (216, 216), 74, ICON_WALLS, (1.0, -1.0), transparent=True)
+    # Adaptive icon: the circle and waves inside the central safe zone, on a solid ground layer.
+    fg = app_icon(432, 288, transparent=True)
     save(fg, ICONS / "adaptive-foreground.png", (432, 432), opaque=False)
     save(Image.new("RGBA", (432, 432), GROUND + (255,)), ICONS / "adaptive-background.png", (432, 432), opaque=False)
 
     # The small picture in a notification.
-    save(notification_icon(96), ICONS / "notification-star.png", (96, 96), opaque=False)
+    save(notification_icon(96), ICONS / "notification-waves.png", (96, 96), opaque=False)
 
     # Feature graphic: the motif on the left, the name on the right.
     w, h = 1024, 500

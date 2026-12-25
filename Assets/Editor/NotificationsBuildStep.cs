@@ -10,7 +10,7 @@ namespace EchoLocation.EditorTools
     public sealed class NotificationsBuildStep : IPreprocessBuildWithReport
     {
         // Android draws the small icon in one colour from its alpha, so it can't be the app icon.
-        const string IconPath = "Assets/Icons/notification-star.png";
+        const string IconPath = "Assets/Icons/notification-waves.png";
         const string IconId = "release_star"; // AndroidNotificationService
 
         public int callbackOrder => -10;
