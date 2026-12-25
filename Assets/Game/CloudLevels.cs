@@ -66,6 +66,8 @@ namespace EchoLocation.Game
 
         // Editor menu: pretend days have passed, to try early access and ad unlock.
         public static int DebugDayOffset;
+        // Editor menu: the connection breaks when this file is asked for.
+        public static string DebugLostAt;
 
         public static bool HasServerTime => _serverTimeAtFetch.HasValue;
 
@@ -431,10 +433,11 @@ namespace EchoLocation.Game
             request.timeout = TimeoutSeconds;
             request.SendWebRequest().completed += _ =>
             {
-                bool ok = request.result == UnityWebRequest.Result.Success;
+                bool lost = file == DebugLostAt;
+                bool ok = !lost && request.result == UnityWebRequest.Result.Success;
                 // Reached the server, but it said no (404...): not a
                 // connection problem, so don't ask the player to connect.
-                bool reached = request.result == UnityWebRequest.Result.ProtocolError;
+                bool reached = !lost && request.result == UnityWebRequest.Result.ProtocolError;
                 string text = ok ? request.downloadHandler.text : null;
                 if (ok && file == IndexFile && PackAccess.TryParseHttpDate(request.GetResponseHeader("Date"), out var serverNow))
                 {

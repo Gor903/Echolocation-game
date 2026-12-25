@@ -255,7 +255,7 @@ namespace EchoLocation.EditorTools
                 },
                 new StoryStep
                 {
-                    Day = Jan15, Passed = 40, Days = Two, See = new[] { Out41, "OUT TODAY" }, Button = Buy, ButtonLoads = 80, Then = "Don't press BUY. Leave the popup open and press Next step here.",
+                    Day = Jan15, Passed = 40, Days = Two, See = new[] { Out41, "OUT TODAY" }, Button = Buy, Then = "Don't press BUY. Leave the popup open and press Next step here.",
                 },
                 new StoryStep
                 {

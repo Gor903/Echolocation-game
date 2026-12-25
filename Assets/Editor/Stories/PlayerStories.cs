@@ -62,6 +62,7 @@ namespace EchoLocation.EditorTools
             Current = null;
             CloudLevels.BaseUrlOverride = null;
             CloudLevels.Dir = null;
+            CloudLevels.DebugLostAt = null;
             Monetization.Override(null, null);
             if (Application.isPlaying) Monetization.Init();
             LevelSession.Refresh();
@@ -83,6 +84,7 @@ namespace EchoLocation.EditorTools
             CloudLevels.BaseUrlOverride = new Uri(Cloud + Path.DirectorySeparatorChar).AbsoluteUri;
             if (CloudLevels.Dir != Phone) CloudLevels.Dir = Phone;
             CloudLevels.DebugDayOffset = (Date(s.Day) - DateTime.UtcNow.Date).Days;
+            CloudLevels.DebugLostAt = s.CutOff ? Originals()[CutOffAt - 41] + ".json" : null;
             Store.Outcome = s.Payment;
             Ads.Outcome = s.Ad;
             Monetization.Override(Ads, Store);
@@ -135,7 +137,6 @@ namespace EchoLocation.EditorTools
 
             var ids = Originals();
             if (s.BrokenLevel) File.WriteAllText(LevelFile(Cloud, ids[4]), "{ \"name\": ");
-            if (s.CutOff) File.Delete(LevelFile(Cloud, ids[CutOffAt - 41]));
             if (s.FixedPack)
             {
                 string file = LevelFile(Cloud, ids[0]);
