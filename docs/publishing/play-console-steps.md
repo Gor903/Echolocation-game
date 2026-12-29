@@ -12,9 +12,10 @@ Everything the human pastes, in the order the console asks for it.
 Menu labels change without notice. If wording has drifted, match by
 meaning — the order of steps does not depend on it.
 
-Every number here was read from the artifact on 2026-11-30, never from a
-build log. Re-read them with the commands in `release-build.md` after
-any rebuild; a rebuild changes sizes and invalidates the sideload APK.
+The file names, sizes, version and permissions below describe the first
+build (version code 1, before ads and purchases). Re-read them from the
+bundle you upload, with the commands in `release-build.md`. The answers
+under App content are current and come from `play-console-answers.md`.
 
 **Order matters more than polish.** Steps 1–4 are one evening. Step 5 is
 weeks of calendar nobody can shorten, so the point of this order is to
@@ -69,7 +70,7 @@ the wrong artifact.
 
 | Field | Value |
 | --- | --- |
-| App name | `Echolocation` |
+| App name | `Echolocation: Dark Maze` |
 | Default language | en-US |
 | App or game | Game |
 | Free or paid | Free |
@@ -118,11 +119,12 @@ for removal, not merely rejection.
 
 ### App access
 
-**All functionality is available without restriction from a clean install - no login, no account, no locked content, no credentials needed.**
+**All functionality is available without special access.** The full text
+is in `play-console-answers.md`.
 
 ### Ads
 
-**This app does not contain ads.**
+**Yes, the app contains ads** (rewarded ads the player chooses to watch).
 
 ### Content rating
 
@@ -135,8 +137,8 @@ Start the questionnaire. Email: the support address. Category: **Game**.
 | Profanity | None |
 | Drugs, alcohol, tobacco | None |
 | Gambling and simulated gambling | None |
-| Real-money purchases | None |
-| Data sharing, location | None |
+| Real-money purchases | Yes — digital purchases (level packs) |
+| Data sharing, location | No location sharing with other users |
 | User interaction, user-generated content | None |
 
 Expected result: **Everyone (PEGI 3 / equivalent)**. Submit the questionnaire — the
@@ -151,20 +153,15 @@ rating is not applied until you do.
 
 ### Data safety
 
-| Question | Answer |
-| --- | --- |
-| Does the app collect or share user data? | **No** |
-| Encryption in transit | Not applicable - no network requests |
-| Deletion on request | Not applicable - nothing is collected or stored |
-
-Expected result: **No data collected** and **No data shared**.
+**Yes, the app collects and shares data** (the AdMob SDK). Fill the table
+row by row from **Data safety** in `play-console-answers.md`.
 
 ### Remaining declarations
 
 | Declaration | Answer |
 | --- | --- |
-| Advertising ID | **Not used** — `AD_ID` is not in the manifest |
-| Restricted permissions | None (see Keep-at-hand table above) |
+| Advertising ID | **Yes, used** — advertising, analytics and fraud prevention by the AdMob SDK |
+| Restricted permissions | None |
 | Background location | No |
 | Health, finance, government, news | No |
 
@@ -172,10 +169,10 @@ Expected result: **No data collected** and **No data shared**.
 
 **Main store listing → en-US.**
 
-App name — 12 of 30 characters:
+App name — 23 of 30 characters:
 
 ```
-Echolocation
+Echolocation: Dark Maze
 ```
 
 Short description — 69 of 80 characters:

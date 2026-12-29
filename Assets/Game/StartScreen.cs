@@ -111,7 +111,7 @@ namespace EchoLocation.Game
 
             // Marked last: the other buttons are copies of START.
             startButton.onClick.AddListener(OnStartClicked);
-            int next = LevelSession.FirstUnpassed();
+            int next = LevelSession.NextToPlay;
             if (parent != null && !LevelUnlocks.IsLevelOpen(next))
                 startAd = BlockAd.Mark(startButton, parent, LevelBlocks.Of(next), () => Play(next));
             else if (parent != null && LevelSession.NeedsStars(next)) StarPopup.Mark(startButton, parent, next);
@@ -157,11 +157,12 @@ namespace EchoLocation.Game
         }
 
         // START continues the run: the first level not yet passed (level 1
-        // in a new game), after the ad if its ten levels need one. Any other level
+        // in a new game; with all passed, the last one chosen), after the ad
+        // if its ten levels need one. Any other level
         // is picked in the level select.
         private void OnStartClicked()
         {
-            int next = LevelSession.FirstUnpassed();
+            int next = LevelSession.NextToPlay;
             if (LevelSession.NeedsStars(next)) StarPopup.Show(transform.parent as RectTransform, startButton, next, levelButton.ShowSelect);
             else if (startAd != null && !LevelUnlocks.IsLevelOpen(next)) startAd.Watch();
             else Play(next);

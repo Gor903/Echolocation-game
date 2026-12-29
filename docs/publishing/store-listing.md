@@ -42,7 +42,7 @@ In `~/Desktop/games/game-artifacts/EchoLocation/` (outside the repo).
 ### App name
 
 ```
-Echolocation
+Echolocation: Dark Maze
 ```
 
 ### Short description
@@ -163,4 +163,5 @@ countries is safe — a player on any locale gets a working interface
 rather than missing text.
 
 Android does not localise the launcher label. It reads
-**Echolocation** in every locale, which is intended, not a bug.
+**Echolocation** (without the store subtitle) in every locale, which is
+intended, not a bug.

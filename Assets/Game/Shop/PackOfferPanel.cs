@@ -18,7 +18,7 @@ namespace EchoLocation.Game
     //    waits (Gor, 23 Dec).
     // Until then a row also says "Pass level 40 to start this pack": bought
     // levels open in order too.
-    // RESTORE PURCHASES is under the button. A row each for the pack after it
+    // RESTORE PURCHASES is under the button, for sale or not. A row each for the pack after it
     // if that is out, and for the next release day. A free or bought pack
     // downloads at once, with a progress bar; OK closes the popup and the
     // download goes on. No internet and other news use the same popup.
@@ -120,7 +120,11 @@ namespace EchoLocation.Game
                             ShowPacks();
                             Warn(MessageFor(outcome));
                         }
-                        else _popup.Say(Strings.Get(MessageFor(outcome)), "");
+                        else
+                        {
+                            _popup.Say(Strings.Get(MessageFor(outcome)), "");
+                            OfferRestore();
+                        }
                         break;
                 }
             }, fromOffer);
@@ -171,6 +175,7 @@ namespace EchoLocation.Game
             {
                 _next = null;
                 _popup.Say(Strings.Get(StringKey.NoNewLevels), "");
+                OfferRestore();
                 return;
             }
             _next = packs[0];
@@ -182,6 +187,7 @@ namespace EchoLocation.Game
             _popup.Say(Strings.Format(StringKey.PackLevels, range),
                 freeLater ? Strings.Format(StringKey.PackFreeAfterLevel, OutText(_next), LevelSession.Count) : StatusText(_next, _state),
                 upcoming ? SonarStyle.Echo : SonarStyle.Muted);
+            OfferRestore();
 
             var later = PackAccess.ListedAfter(packs, CloudLevels.ServerNowUtc);
             int row = 0;
@@ -207,11 +213,22 @@ namespace EchoLocation.Game
             if (upcoming) return;
             if (_state == PackState.EarlyAccess || freeLater)
             {
+                // Not sold to a game too old to play it.
+                if (_next.Format > LevelData.FormatVersion)
+                {
+                    Warn(StringKey.NeedsGameUpdate);
+                    return;
+                }
                 _forSale = true;
                 string price = Monetization.Purchases.PriceOf(_next.Product);
                 _popup.SetMain(price != null ? Strings.Format(StringKey.BuyPack, price) : Strings.Get(StringKey.BuyPackNoPrice), Buy);
             }
             else _popup.SetMain(Strings.Format(StringKey.GetLevels, range), LoadOffer);
+        }
+
+        // Apple wants it wherever packs are listed, also before any is for sale.
+        private void OfferRestore()
+        {
             if (Monetization.Purchases.CanRestore) _popup.SetSmall(Strings.Get(StringKey.RestorePurchases), Restore);
         }
 
@@ -307,7 +324,7 @@ namespace EchoLocation.Game
                 _busy = false;
                 if (this == null) return;
                 Refresh();
-                bool owned = _next != null && PackOwnership.Owns(_next);
+                bool owned = CloudLevels.NotInstalled().Exists(PackOwnership.Owns);
                 Warn(!ok ? StringKey.StoreUnavailable : owned ? StringKey.PurchasesRestored : StringKey.NothingToRestore);
             });
         }

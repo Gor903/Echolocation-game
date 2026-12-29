@@ -43,9 +43,11 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           ECHOLOCATION_IOS_PROFILE_BASE64: ${{ secrets.ECHOLOCATION_IOS_PROFILE_BASE64 }}
+          ECHOLOCATION_ADMOB_IOS_APP_ID: ${{ secrets.ECHOLOCATION_ADMOB_IOS_APP_ID }}
+          ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID: ${{ secrets.ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID }}
         run: |
           missing=0
-          for v in APPLE_TEAM_ID APPLE_DIST_P12_BASE64 APPLE_DIST_P12_PASS ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 ECHOLOCATION_IOS_PROFILE_BASE64; do
+          for v in APPLE_TEAM_ID APPLE_DIST_P12_BASE64 APPLE_DIST_P12_PASS ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 ECHOLOCATION_IOS_PROFILE_BASE64 ECHOLOCATION_ADMOB_IOS_APP_ID ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID; do
             if [ -z "${!v}" ]; then echo "::error::secret $v is not set"; missing=1; fi
           done
           [ "$missing" = 0 ] || exit 1
@@ -211,6 +213,9 @@ jobs:
           [ "$(pb CFBundleVersion)" = "${{ github.run_number }}" ] || { echo "::error::CFBundleVersion is not the run number"; exit 1; }
           [ "$(pb ITSAppUsesNonExemptEncryption)" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption is not false"; exit 1; }
           [ "$(pb UIDeviceFamily | tr -d ' \n')" = "Array{12}" ] || { echo "::error::UIDeviceFamily is not iPhone and iPad"; exit 1; }
+          for key in GADApplicationIdentifier NSUserTrackingUsageDescription SKAdNetworkItems; do
+            pb "$key" >/dev/null || { echo "::error::$key is missing from Info.plist"; exit 1; }
+          done
           echo "ipa ok: $IOS_BUNDLE_ID build ${{ github.run_number }}, profile $embedded"
 
       - uses: actions/upload-artifact@v7

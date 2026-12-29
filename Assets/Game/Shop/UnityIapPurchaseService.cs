@@ -16,6 +16,8 @@ namespace EchoLocation.Game
         private readonly HashSet<string> _fetched = new HashSet<string>();
         private Action<PurchaseOutcome> _buyDone;
         private Action<bool> _restoreDone;
+        // The product Google says is "already owned", while its payment is checked.
+        private string _checking;
 
         public event Action Changed;
 
@@ -25,6 +27,12 @@ namespace EchoLocation.Game
         {
             if (_store != null) return;
             _store = UnityIAPServices.StoreController();
+            // Connect() also returns after failing, so only these events say which it was.
+            _store.OnStoreConnected += () =>
+            {
+                _connected = true;
+                FetchMissing();
+            };
             _store.OnStoreDisconnected += failure =>
             {
                 _connected = false;
@@ -43,6 +51,7 @@ namespace EchoLocation.Game
             {
                 Debug.LogWarning($"Purchases: owned products not fetched: {failure.FailureReason}");
                 FinishRestore(false);
+                FinishCheck(false);
             };
             _store.OnPurchasePending += OnPurchasePending;
             _store.OnPurchaseConfirmed += OnPurchaseConfirmed;
@@ -52,14 +61,11 @@ namespace EchoLocation.Game
             try
             {
                 await _store.Connect();
-                _connected = true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"Purchases: store connection failed: {e.Message}");
-                return;
             }
-            FetchMissing();
         }
 
         public void SetProducts(IEnumerable<string> productIds)
@@ -108,8 +114,6 @@ namespace EchoLocation.Game
             try
             {
                 await _store.Connect();
-                _connected = true;
-                FetchMissing();
             }
             catch (Exception e)
             {
@@ -158,9 +162,10 @@ namespace EchoLocation.Game
         {
             if (order.FailureReason == PurchaseFailureReason.DuplicateTransaction)
             {
-                // Already owned (bought on another phone, or a lost confirmation).
-                Grant(order);
-                Finish(PurchaseOutcome.Bought);
+                // Already owned (bought on another phone, or a lost confirmation),
+                // or a payment still waiting: only the store's list tells which.
+                foreach (var item in order.CartOrdered.Items()) _checking = item.Product?.definition?.id;
+                _store.FetchPurchases();
                 return;
             }
             if (order.FailureReason != PurchaseFailureReason.UserCancelled)
@@ -170,8 +175,22 @@ namespace EchoLocation.Game
 
         private void OnPurchasesFetched(Orders orders)
         {
-            foreach (var order in orders.ConfirmedOrders) Grant(order);
+            bool paid = false;
+            foreach (var order in orders.ConfirmedOrders)
+            {
+                Grant(order);
+                foreach (var item in order.CartOrdered.Items())
+                    if (item.Product?.definition?.id == _checking) paid = true;
+            }
             FinishRestore(true);
+            FinishCheck(paid);
+        }
+
+        private void FinishCheck(bool paid)
+        {
+            if (_checking == null) return;
+            _checking = null;
+            Finish(paid ? PurchaseOutcome.Bought : PurchaseOutcome.Pending);
         }
 
         private void FinishRestore(bool ok)

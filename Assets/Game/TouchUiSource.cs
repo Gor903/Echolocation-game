@@ -30,6 +30,8 @@ namespace EchoLocation.Game
         private Vector2 _moveAxis;
         private bool _voicePressed;
         private bool _pausePressed;
+        // The finger steering; a second one on the stick is ignored.
+        private int? _stickPointer;
 
         public Vector2 MoveAxis => _moveAxis;
         public bool VoicePressedThisFrame => _voicePressed;
@@ -39,9 +41,9 @@ namespace EchoLocation.Game
         {
             if (joystickTrigger != null)
             {
-                AddEntry(joystickTrigger, EventTriggerType.PointerDown, UpdateJoystick);
+                AddEntry(joystickTrigger, EventTriggerType.PointerDown, GrabJoystick);
                 AddEntry(joystickTrigger, EventTriggerType.Drag, UpdateJoystick);
-                AddEntry(joystickTrigger, EventTriggerType.PointerUp, ResetJoystick);
+                AddEntry(joystickTrigger, EventTriggerType.PointerUp, ReleaseJoystick);
             }
             if (voiceButtonTrigger != null) AddEntry(voiceButtonTrigger, EventTriggerType.PointerDown, _ => RaiseVoicePressed());
             if (pauseButtonTrigger != null) AddEntry(pauseButtonTrigger, EventTriggerType.PointerDown, _ => RaisePausePressed());
@@ -58,9 +60,17 @@ namespace EchoLocation.Game
         public void RaiseVoicePressed() => _voicePressed = true;
         public void RaisePausePressed() => _pausePressed = true;
 
+        private void GrabJoystick(BaseEventData data)
+        {
+            if (_stickPointer.HasValue) return;
+            _stickPointer = ((PointerEventData)data).pointerId;
+            UpdateJoystick(data);
+        }
+
         private void UpdateJoystick(BaseEventData data)
         {
             var eventData = (PointerEventData)data;
+            if (eventData.pointerId != _stickPointer) return;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 joystickBackground, eventData.position, eventData.pressEventCamera, out var local);
             var clamped = Vector2.ClampMagnitude(local, joystickRadius);
@@ -68,11 +78,25 @@ namespace EchoLocation.Game
             SetMoveAxis(clamped / joystickRadius);
         }
 
-        private void ResetJoystick(BaseEventData data)
+        private void ReleaseJoystick(BaseEventData data)
         {
-            joystickKnob.anchoredPosition = Vector2.zero;
+            if (((PointerEventData)data).pointerId == _stickPointer) ResetJoystick();
+        }
+
+        private void ResetJoystick()
+        {
+            _stickPointer = null;
+            if (joystickKnob != null) joystickKnob.anchoredPosition = Vector2.zero;
             SetMoveAxis(Vector2.zero);
         }
+
+        // The finger's release may never arrive once the app is left.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ResetJoystick();
+        }
+
+        private void OnDisable() => ResetJoystick();
 
         private static void AddEntry(EventTrigger trigger, EventTriggerType type, UnityAction<BaseEventData> callback)
         {

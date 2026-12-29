@@ -20,7 +20,7 @@ namespace EchoLocation.Tests
             public AdOutcome Outcome;
             public int Shown;
             public void Init() { }
-            public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done)
+            public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done, Func<bool> stillWanted = null)
             {
                 Shown++;
                 done(Outcome);
@@ -145,6 +145,16 @@ namespace EchoLocation.Tests
             yield return TapStart();
             Assert.AreEqual(2, _ads.Shown);
             Assert.IsTrue(LevelUnlocks.IsOpen(2));
+        }
+
+        [UnityTest]
+        public IEnumerator AdDroppedWhileLoading_OpensNothing_AndSaysNothing()
+        {
+            yield return MenuAfterTwenty();
+            _ads.Outcome = AdOutcome.Cancelled;
+            yield return TapStart();
+            Assert.IsFalse(LevelUnlocks.IsOpen(2));
+            Assert.AreEqual("WATCH TO OPEN 21-30", Line(Object.FindFirstObjectByType<BlockAd>()));
         }
 
         [UnityTest]
