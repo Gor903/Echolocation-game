@@ -5,6 +5,7 @@
 #                               CI_PLATFORMS="PlayMode" runs one half; CI_FILTER="Name1;Name2" (or a regex) only those tests
 #   tools/ci_unity.sh release    signed .aab through EchoLocation.EditorTools.ReleaseTool.CIBuildRelease
 #   tools/ci_unity.sh apk        one debug-signed APK, to check the Android build (ads, store) compiles and links
+#   tools/ci_unity.sh ios        Xcode project into .artifacts/builds/ios (ios.yml signs it on a Mac runner)
 #   tools/ci_unity.sh shots      store screenshots (PlayMode StoreShots) under Xvfb, into .artifacts/store-art/screenshots
 #
 # Every trap this script steps around cost a CI round on Hypnotic Rings; see unity/_shared/CI.md.
@@ -24,8 +25,8 @@ fail() { printf '  FAIL  %s\n' "$*" >&2; }
 
 job="${1:-}"
 case "$job" in
-  tests|release|diag|apk|shots) ;;
-  *) echo "usage: $0 tests | release | diag | apk | shots" >&2; exit 2 ;;
+  tests|release|diag|apk|shots|ios) ;;
+  *) echo "usage: $0 tests | release | diag | apk | shots | ios" >&2; exit 2 ;;
 esac
 
 command -v python3 >/dev/null 2>&1 || { apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null; }
@@ -195,6 +196,28 @@ PY
     return 1
   fi
   ls -l "$ECHOLOCATION_ARTIFACTS"/Build/Echolocation-check.apk
+}
+
+ios() {
+  # The live-editor bridge must not ship.
+  python3 - "$PROJECT_ROOT/Packages/manifest.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path) as f:
+    manifest = json.load(f)
+manifest["dependencies"].pop("com.unity.pipeline", None)
+with open(path, "w") as f:
+    json.dump(manifest, f, indent=2)
+    f.write("\n")
+PY
+  unity build-ios -buildTarget iOS -quit -executeMethod EchoLocation.EditorTools.BuildIOS.CIExport
+  local status=$?
+  if [ "$status" -ne 0 ] || [ ! -d "$PROJECT_ROOT/.artifacts/builds/ios/Unity-iPhone.xcodeproj" ]; then
+    fail "no Xcode project (unity exit $status)"
+    grep -E "error CS|Exception|preflight|Build FAILED|Echolocation iOS" -A4 "$LOG_DIR/build-ios.log" | tail -40
+    return 1
+  fi
+  say "Xcode project exported"
 }
 
 shots() {

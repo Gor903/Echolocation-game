@@ -1,0 +1,259 @@
+name: ios signed build
+
+# Unity exports the Xcode project, a Mac runner signs it into an .ipa; TestFlight upload only on request from main.
+# By hand only, like android.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to TestFlight: main only, ask the owner first"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.6.4f1-ios-4.0.0
+  IOS_BUNDLE_ID: com.gor903.echolocation
+  XCODE_EXPORT_DIR: .artifacts/builds/ios
+  IPA_NAME: Echolocation.ipa
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    concurrency:
+      group: unity-licence
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fail in seconds, before the 3 hour Unity export, if a secret is missing or the p12 and profile do not match
+      - name: Check the iOS signing secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DIST_P12_BASE64: ${{ secrets.APPLE_DIST_P12_BASE64 }}
+          APPLE_DIST_P12_PASS: ${{ secrets.APPLE_DIST_P12_PASS }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ECHOLOCATION_IOS_PROFILE_BASE64: ${{ secrets.ECHOLOCATION_IOS_PROFILE_BASE64 }}
+        run: |
+          missing=0
+          for v in APPLE_TEAM_ID APPLE_DIST_P12_BASE64 APPLE_DIST_P12_PASS ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 ECHOLOCATION_IOS_PROFILE_BASE64; do
+            if [ -z "${!v}" ]; then echo "::error::secret $v is not set"; missing=1; fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          umask 077
+          dir="$RUNNER_TEMP/ios-check"
+          mkdir -p "$dir"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s' "$APPLE_DIST_P12_BASE64" | base64 -d > "$dir/dist.p12"
+          printf '%s' "$ECHOLOCATION_IOS_PROFILE_BASE64" | base64 -d > "$dir/app.mobileprovision"
+          tools/ios_signing_check.sh "$dir/dist.p12" "$dir/app.mobileprovision"
+
+      - name: Free disk for the editor image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: library-ios-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/**', 'Assets/**/*.meta') }}
+          restore-keys: library-ios-
+
+      - name: Export the Xcode project
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ECHOLOCATION_IOS_BUILD: ${{ github.run_number }}
+          ECHOLOCATION_ADMOB_IOS_APP_ID: ${{ secrets.ECHOLOCATION_ADMOB_IOS_APP_ID }}
+          ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID: ${{ secrets.ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID }}
+        run: |
+          docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
+            -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e ECHOLOCATION_IOS_BUILD \
+            -e ECHOLOCATION_ADMOB_IOS_APP_ID -e ECHOLOCATION_ADMOB_IOS_REWARDED_PACK_ID \
+            "$UNITY_IMAGE" tools/ci_unity.sh ios
+
+      # tar keeps the executable bits that upload-artifact drops
+      - name: Pack the Xcode project
+        run: |
+          sudo find "$XCODE_EXPORT_DIR" -type f \( -name '*.sh' -o -name il2cpp -o -name bee_backend \) -exec chmod +x {} +
+          tar -czf "$RUNNER_TEMP/xcode.tar.gz" -C "$XCODE_EXPORT_DIR" .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xcode-project
+          path: ${{ runner.temp }}/xcode.tar.gz
+          retention-days: 7
+
+  xcode:
+    needs: export
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      LC_ALL: en_US.UTF-8
+      LANG: en_US.UTF-8
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: xcode-project
+
+      - name: Unpack
+        run: mkdir xcode && tar -xzf xcode.tar.gz -C xcode
+
+      - name: Install the signing identity and profile
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DIST_P12_BASE64: ${{ secrets.APPLE_DIST_P12_BASE64 }}
+          APPLE_DIST_P12_PASS: ${{ secrets.APPLE_DIST_P12_PASS }}
+          ECHOLOCATION_IOS_PROFILE_BASE64: ${{ secrets.ECHOLOCATION_IOS_PROFILE_BASE64 }}
+        run: |
+          fastlane --version
+          xcodebuild -version
+          umask 077
+          dir="$RUNNER_TEMP/ios-signing"
+          mkdir -p "$dir"
+          KC_PASS=$(openssl rand -hex 24)
+          echo "::add-mask::$KC_PASS"
+          KC="$dir/build.keychain-db"
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          # codesign needs Apple's intermediate to chain the distribution certificate
+          curl -fsSL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$dir/wwdr.cer"
+          security import "$dir/wwdr.cer" -k "$KC" -T /usr/bin/codesign
+          printf '%s' "$APPLE_DIST_P12_BASE64" | base64 -D > "$dir/dist.p12"
+          security import "$dir/dist.p12" -k "$KC" -P "$APPLE_DIST_P12_PASS" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC" | grep -q "($APPLE_TEAM_ID)" \
+            || { echo "::error::no signing identity for team $APPLE_TEAM_ID in the keychain"; exit 1; }
+          printf '%s' "$ECHOLOCATION_IOS_PROFILE_BASE64" | base64 -D > "$dir/app.mobileprovision"
+          security cms -D -i "$dir/app.mobileprovision" > "$dir/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$dir/profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$dir/profile.plist")
+          for target in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$target"
+            cp "$dir/app.mobileprovision" "$target/$PROFILE_UUID.mobileprovision"
+          done
+          echo "profile: $PROFILE_NAME $PROFILE_UUID"
+          {
+            echo "KC=$KC"
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+          } >> "$GITHUB_ENV"
+
+      - name: Point Unity-iPhone at the profile
+        working-directory: xcode
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          fastlane run update_code_signing_settings path:Unity-iPhone.xcodeproj use_automatic_signing:false \
+            targets:Unity-iPhone team_id:"$APPLE_TEAM_ID" code_sign_identity:"Apple Distribution" \
+            profile_name:"$PROFILE_NAME" profile_uuid:"$PROFILE_UUID" bundle_identifier:"$IOS_BUNDLE_ID"
+          fastlane run update_code_signing_settings path:Unity-iPhone.xcodeproj use_automatic_signing:false \
+            targets:UnityFramework team_id:"$APPLE_TEAM_ID" code_sign_identity:"Apple Distribution"
+          for target in Unity-iPhone UnityFramework; do
+            echo "--- $target"
+            xcodebuild -showBuildSettings -project Unity-iPhone.xcodeproj -target "$target" -configuration Release \
+              | grep -E 'CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER|DEVELOPMENT_TEAM|PRODUCT_BUNDLE_IDENTIFIER'
+          done
+
+      - name: Build the signed .ipa
+        working-directory: xcode
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          opts="$RUNNER_TEMP/ExportOptions.plist"
+          rm -f "$opts"
+          pb() { /usr/libexec/PlistBuddy -c "$1" "$opts"; }
+          pb "Add :method string app-store-connect"
+          pb "Add :signingStyle string manual"
+          pb "Add :teamID string $APPLE_TEAM_ID"
+          pb "Add :signingCertificate string Apple Distribution"
+          pb "Add :provisioningProfiles dict"
+          pb "Add :provisioningProfiles:$IOS_BUNDLE_ID string $PROFILE_NAME"
+          pb "Add :manageAppVersionAndBuildNumber bool false"
+          fastlane run build_app project:Unity-iPhone.xcodeproj scheme:Unity-iPhone configuration:Release \
+            export_method:app-store export_options:"$opts" \
+            output_directory:"$RUNNER_TEMP/ipa" output_name:"$IPA_NAME" \
+            archive_path:"$RUNNER_TEMP/app.xcarchive" buildlog_path:"$RUNNER_TEMP/gym-logs" include_symbols:true
+
+      - name: Check the .ipa
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          rm -rf "$RUNNER_TEMP/ipa-check" && mkdir "$RUNNER_TEMP/ipa-check"
+          unzip -q "$RUNNER_TEMP/ipa/$IPA_NAME" -d "$RUNNER_TEMP/ipa-check"
+          app=$(ls -d "$RUNNER_TEMP"/ipa-check/Payload/*.app)
+          codesign --verify --deep --strict "$app"
+          info=$(codesign -dvv "$app" 2>&1)
+          grep -q "Authority=Apple Distribution" <<<"$info" || { echo "::error::not signed by an Apple Distribution identity"; exit 1; }
+          grep -q "TeamIdentifier=$APPLE_TEAM_ID" <<<"$info" || { echo "::error::signed by another team"; exit 1; }
+          security cms -D -i "$app/embedded.mobileprovision" > "$RUNNER_TEMP/embedded.plist"
+          embedded=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/embedded.plist")
+          [ "$embedded" = "$PROFILE_UUID" ] || { echo "::error::embedded profile $embedded is not $PROFILE_UUID"; exit 1; }
+          plist="$app/Info.plist"
+          pb() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+          [ "$(pb CFBundleIdentifier)" = "$IOS_BUNDLE_ID" ] || { echo "::error::wrong CFBundleIdentifier"; exit 1; }
+          [ "$(pb CFBundleVersion)" = "${{ github.run_number }}" ] || { echo "::error::CFBundleVersion is not the run number"; exit 1; }
+          [ "$(pb ITSAppUsesNonExemptEncryption)" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption is not false"; exit 1; }
+          [ "$(pb UIDeviceFamily | tr -d ' \n')" = "Array{12}" ] || { echo "::error::UIDeviceFamily is not iPhone and iPad"; exit 1; }
+          echo "ipa ok: $IOS_BUNDLE_ID build ${{ github.run_number }}, profile $embedded"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: echolocation-ipa-${{ github.sha }}
+          path: ${{ runner.temp }}/ipa/${{ env.IPA_NAME }}
+          retention-days: 7
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: gym-logs-${{ github.sha }}
+          path: ${{ runner.temp }}/gym-logs
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload to TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          key_json="$RUNNER_TEMP/asc-api-key.json"
+          python3 -I - "$key_json" <<'PY'
+          import base64, json, os, sys
+          key = base64.b64decode(os.environ["ASC_KEY_P8_BASE64"]).decode()
+          body = {"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": key, "in_house": False}
+          with open(sys.argv[1], "w") as f:
+              json.dump(body, f)
+          PY
+          fastlane run upload_to_testflight api_key_path:"$key_json" ipa:"$RUNNER_TEMP/ipa/$IPA_NAME" \
+            skip_waiting_for_build_processing:true
+
+      - name: Remove the signing material
+        if: always()
+        run: |
+          [ -z "${KC:-}" ] || security delete-keychain "$KC" || true
+          rm -rf "$RUNNER_TEMP/ios-signing" "$RUNNER_TEMP/asc-api-key.json" "$RUNNER_TEMP/ipa-check" "$RUNNER_TEMP/embedded.plist"
+          if [ -n "${PROFILE_UUID:-}" ]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision" \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          fi
