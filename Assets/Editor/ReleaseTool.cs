@@ -287,13 +287,11 @@ namespace EchoLocation.EditorTools
             PlayerSettings.stripEngineCode = true;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
 
-            // "Landscape, locked" (docs/DECISIONS.md) means a single fixed
-            // orientation, not auto-rotation between the two landscapes -
-            // the MVP used AutoRotation; this is a correction, recorded in
-            // DECISIONS.md's Corrections section.
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
-            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+            // Landscape only, either way up: a tablet or an open foldable held the
+            // other way must not show the game upside down (docs/DECISIONS.md, 30 Dec).
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
 
@@ -340,13 +338,14 @@ namespace EchoLocation.EditorTools
             {
                 problems.Add("development build is on");
             }
-            if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.LandscapeLeft)
+            if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.AutoRotation ||
+                !PlayerSettings.allowedAutorotateToLandscapeLeft || !PlayerSettings.allowedAutorotateToLandscapeRight)
             {
-                problems.Add($"defaultInterfaceOrientation is {PlayerSettings.defaultInterfaceOrientation}, expected LandscapeLeft (locked)");
+                problems.Add("orientation must auto-rotate between the two landscapes");
             }
-            if (PlayerSettings.allowedAutorotateToPortrait || PlayerSettings.allowedAutorotateToLandscapeRight)
+            if (PlayerSettings.allowedAutorotateToPortrait || PlayerSettings.allowedAutorotateToPortraitUpsideDown)
             {
-                problems.Add("orientation is not fully locked - an autorotate flag is still enabled");
+                problems.Add("portrait is allowed - the game is landscape only");
             }
 
             const string manifestPath = "Assets/Plugins/Android/AndroidManifest.xml";

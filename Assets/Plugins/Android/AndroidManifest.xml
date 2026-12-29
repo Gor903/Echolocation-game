@@ -18,10 +18,11 @@
     <!-- The message on a release day (ReleaseNotifications). Android 13+ asks the player first. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <application android:extractNativeLibs="false">
+    <!-- A game keeps its landscape lock on tablets and open foldables (Android 16 ignores it for other apps). -->
+    <application android:extractNativeLibs="false" android:appCategory="game">
         <activity android:name="com.unity3d.player.UnityPlayerGameActivity"
                   android:theme="@style/BaseUnityGameActivityTheme"
-                  android:screenOrientation="landscape"
+                  android:screenOrientation="sensorLandscape"
                   android:launchMode="singleTask"
                   android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
                   android:hardwareAccelerated="false"

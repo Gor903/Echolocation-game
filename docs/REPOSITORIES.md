@@ -30,6 +30,7 @@ minutes a month, and CI stops when they are used up.
 | `tests.yml` | by hand | 12 min for everything |
 | `store-shots.yml` | by hand | 7 min |
 | `android.yml`, `android-check.yml`, `android-diag.yml` | by hand | 14 min |
+| `ios.yml` (signed iOS build) | by hand | needs the Apple secrets; TestFlight upload only from main |
 | `level-packs.yml` (upload date, upload pack) | by hand | 1 min |
 | `publish.yml` | a merge to main that changes levels, the privacy page or store art | 1 min |
 
