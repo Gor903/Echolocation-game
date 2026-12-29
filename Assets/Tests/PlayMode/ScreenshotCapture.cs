@@ -21,7 +21,11 @@ namespace EchoLocation.Tests
     [Category("StoreDrafts")]
     public class ScreenshotCapture
     {
-        const int Width = 1920, Height = 1080;
+        // Each store and device wants its own size: SHOTS_SIZE=2868x1320 (else 1920x1080).
+        static readonly int[] Size = System.Array.ConvertAll(
+            (System.Environment.GetEnvironmentVariable("SHOTS_SIZE") ?? "1920x1080").Split('x'), int.Parse);
+        static int Width => Size[0];
+        static int Height => Size[1];
         const float Step = 1f / 30f;
         const string DownloadedPack = "pack-41-80";
 

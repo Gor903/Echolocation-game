@@ -147,6 +147,51 @@ software OpenGL. Run the `store screenshots` workflow by hand:
 Levels, positions and timings are in `ScreenshotCapture`: edit there, not
 in the images.
 
+## App Store — en-US, 1.0
+
+Entered in App Store Connect on 30 Dec 2026. Category: Games (Puzzle,
+Adventure). Age rating 4+. Price free, all countries, manual release.
+Support URL and privacy URL: <https://gor903.github.io/Echolocation/privacy/>.
+
+### App Store subtitle
+
+```
+Find the way out by sound
+```
+
+### App Store promotional text
+
+```
+Find the exit in total darkness. Call out, watch the echo draw the walls, and remember them before they fade.
+```
+
+### App Store keywords
+
+```
+maze,puzzle,dark,sound,echo,audio,logic,escape,sonar,stealth,headphones,blind,walls,keys
+```
+
+### App Store review notes
+
+```
+No account or login is needed. Levels 1-20 are free. After level 20, each next ten levels open with one rewarded ad that the player chooses to watch. Level packs 41-80 and 81-120 are not released yet, so MORE LEVELS shows COMING SOON; their in-app purchases go on sale with a later level update downloaded by the game. RESTORE PURCHASES is at the bottom of the MORE LEVELS window (tap the level button on the main menu, then MORE LEVELS). The game is played in landscape, best with headphones.
+```
+
+The description is the Play full description above, with two sentences
+shortened and no "Privacy policy linked below" line.
+
+### App Store screenshots
+
+Seven per set, the Play list without `more_levels_coming_soon.png`, captured
+by `ScreenshotCapture.cs` with `SHOTS_SIZE` set: iPhone 2622x1206, iPhone Duo
+2853x2007, iPad 13" 2752x2064. Kept in the artifacts folder under
+`store-art/appstore-*`.
+
+Google Play 7" and 10" tablet slots use the same seven at 1920x1080.
+
+The Play foldable slot is left empty (it is optional): it demands a 10:16
+portrait shot of the outer screen, and the game only runs in landscape.
+
 ## Additional locales
 
 > Delete this section when shipping one locale. Otherwise repeat the
