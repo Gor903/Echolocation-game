@@ -177,7 +177,7 @@ maze,puzzle,dark,sound,echo,audio,logic,escape,sonar,stealth,headphones,blind,wa
 ### App Store review notes
 
 ```
-No account or login is needed. Levels 1-20 are free. After level 20, each next ten levels open with one rewarded ad that the player chooses to watch. Level packs 41-80 and 81-120 are not released yet, so MORE LEVELS shows COMING SOON; their in-app purchases go on sale with a later level update downloaded by the game. RESTORE PURCHASES is at the bottom of the MORE LEVELS window (tap the level button on the main menu, then MORE LEVELS). The game is played in landscape, best with headphones.
+No account or login is needed. Levels 1-20 are free. After level 20, each next ten levels open with one rewarded ad that the player chooses to watch. Level pack 41-80 is not released yet, so MORE LEVELS shows COMING SOON; its in-app purchase goes on sale with a later level update downloaded by the game. RESTORE PURCHASES is at the bottom of the MORE LEVELS window (tap the level button on the main menu, then MORE LEVELS). The game is played in landscape, best with headphones.
 ```
 
 The description is the Play full description above, with two sentences
