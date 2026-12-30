@@ -497,8 +497,7 @@ The days are in `cloud/levels/release-dates.json` and nowhere else:
 
 ```jsonc
 "dates": {
-  "41-80": "2026-12-25",
-  "81-120": "soon"        // no day yet: "Coming soon"
+  "41-80": "soon"           // no day yet: "Coming soon"
 }
 ```
 
