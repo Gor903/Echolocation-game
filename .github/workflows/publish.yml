@@ -1,13 +1,13 @@
 name: publish
 
 # Copies what must be public into Gor903/Echolocation (docs/REPOSITORIES.md): the downloadable
-# levels, the privacy page and the store art, and moves its `game` submodule to this commit.
+# levels, the home, support and privacy pages and the store art, and moves its `game` submodule to this commit.
 # That repository's own `pages` workflow then puts them on gor903.github.io/Echolocation/.
 # PUBLIC_DEPLOY_KEY is a deploy key that can write to that one repository.
 on:
   push:
     branches: [main]
-    paths: ['cloud/**', 'tools/publish_levels.py', 'docs/publishing/privacy/**', 'docs/publishing/art/**', '.github/workflows/publish.yml']
+    paths: ['cloud/**', 'tools/publish_levels.py', 'docs/publishing/privacy/**', 'docs/publishing/site/**', 'docs/publishing/art/**', '.github/workflows/publish.yml']
   workflow_dispatch:
 
 concurrency:
@@ -45,9 +45,11 @@ jobs:
               json.loads(re.sub(r"^\s*//.*$", "", open(f, encoding="utf-8").read(), flags=re.M))
           PY
           rm -rf .public/cloud/levels
-          mkdir -p .public/cloud .public/privacy .public/store-art
+          mkdir -p .public/cloud .public/privacy .public/support .public/store-art
           python3 tools/publish_levels.py cloud/levels .public/cloud/levels
           cp docs/publishing/privacy/index.html docs/publishing/privacy/style.css .public/privacy/
+          cp docs/publishing/site/index.html .public/index.html
+          cp docs/publishing/site/support/index.html .public/support/
           pip install --quiet pillow
           ECHOLOCATION_ARTIFACTS="$RUNNER_TEMP/art" python3 docs/publishing/art/make-store-art.py >/dev/null
           cp "$RUNNER_TEMP"/art/store-art/*.png .public/store-art/
@@ -63,7 +65,7 @@ jobs:
         working-directory: .public
         run: |
           set -euo pipefail
-          git add cloud privacy store-art
+          git add cloud privacy support index.html store-art
           git update-index --add --cacheinfo "160000,$GITHUB_SHA,game"
           git diff --cached --quiet && { echo "nothing changed"; exit 0; }
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \

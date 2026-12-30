@@ -167,6 +167,43 @@ namespace EchoLocation.Tests
         // Every screen on an iPhone 17 Pro (Gor, 23 Dec), whose safe area
         // leaves out the camera cutout and the home bar.
         // Some thirty pictures: a slow CI machine needs more than the usual three minutes.
+        [UnityTest]
+        public IEnumerator PackOnSale()
+        {
+            var saved = new SavedProgress();
+            string dir = Path.Combine(Application.temporaryCachePath, "pack-shot");
+            try
+            {
+                Directory.CreateDirectory(dir);
+                CloudLevels.Dir = dir;
+                var pack = new CloudPack { Id = "pack-41-80", Product = "pack_41_80", Size = 40, Release = System.DateTime.UtcNow.Date };
+                for (int i = 41; i <= 80; i++) pack.Levels.Add($"{i}-test");
+                File.WriteAllText(Path.Combine(dir, "remote-packs.json"), CloudIndex.Write(new[] { pack }));
+                LevelSession.Refresh();
+                _rt.Release();
+                _rt = new RenderTexture(2622, 1206, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                SafeAreaFitter.Simulated = BackArrowTests.IPhone;
+                Monetization.Override(null, new BlockAdTests.FakeStore());
+                PackOwnership.ClearForTests();
+                SavedProgress.Pass(40);
+                TestScenes.LoadMenu();
+                yield return OnCamera();
+                var start = Object.FindFirstObjectByType<StartScreen>();
+                start.levelButton.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return OnCamera();
+                PackOfferPanel.Show(Object.FindFirstObjectByType<LevelSelect>().GetComponent<RectTransform>(), start.startButton, null, check: false);
+                yield return OnCamera();
+                Save(Camera.main, "buy_41_80");
+            }
+            finally
+            {
+                CloudLevels.Dir = null;
+                Monetization.Override(null, null);
+                LevelSession.Refresh();
+                saved.Restore();
+            }
+        }
+
         [Timeout(600000)]
         [UnityTest]
         public IEnumerator IPhoneScreens()

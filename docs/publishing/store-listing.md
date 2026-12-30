@@ -151,7 +151,10 @@ in the images.
 
 Entered in App Store Connect on 30 Dec 2026. Category: Games (Puzzle,
 Adventure). Age rating 4+. Price free, all countries, manual release.
-Support URL and privacy URL: <https://gor903.github.io/Echolocation/privacy/>.
+Support URL: <https://gor903.github.io/Echolocation/support/>. Marketing URL:
+<https://gor903.github.io/Echolocation/>. Privacy URL:
+<https://gor903.github.io/Echolocation/privacy/>. Content rights: no
+third-party content.
 
 ### App Store subtitle
 
