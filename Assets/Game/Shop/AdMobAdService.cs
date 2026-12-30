@@ -17,15 +17,29 @@ namespace EchoLocation.Game
         readonly AdSettings settings = AdSettings.Load();
         readonly Dictionary<string, RewardedAd> rewarded = new Dictionary<string, RewardedAd>();
         readonly HashSet<string> loading = new HashSet<string>();
+        readonly WaitingAd waiting = new WaitingAd();
         Action<bool> onConsent;
         Action onLoaded;
         bool askingConsent, started;
 
+        // The consent form and Apple's tracking question open over the menu, or
+        // right after an ad button was tapped; never over a level being played.
+        bool MayInterrupt => GameBootstrap.OnMenu || (onConsent != null && waiting.StillWanted);
+
         public void Init()
         {
             MobileAdsEventExecutor.Initialize();
+            GameBootstrap.MenuOpened += OnMenuOpened;
             AskConsent();
             // Consent given in an earlier session already allows requests, so ads need not wait for the round-trip.
+            StartIfAllowed();
+        }
+
+        // What was put off because a level had started.
+        void OnMenuOpened()
+        {
+            if (started) return;
+            AskConsent();
             StartIfAllowed();
         }
 
@@ -41,9 +55,39 @@ namespace EchoLocation.Game
                     ConsentDone();
                     return;
                 }
-                ConsentForm.LoadAndShowConsentFormIfRequired(formError => OnMain(() =>
+                if (ConsentInformation.ConsentStatus != ConsentStatus.Required)
                 {
-                    if (formError != null) Debug.LogWarning($"Consent form failed: {formError.Message}");
+                    ConsentDone();
+                    return;
+                }
+                ShowConsentForm();
+            }));
+        }
+
+        // Loading takes a moment too, so it asks again whether the form may open.
+        void ShowConsentForm()
+        {
+            if (!MayInterrupt)
+            {
+                askingConsent = false;
+                return;
+            }
+            ConsentForm.Load((form, loadError) => OnMain(() =>
+            {
+                if (loadError != null)
+                {
+                    Debug.LogWarning($"Consent form failed to load: {loadError.Message}");
+                    ConsentDone();
+                    return;
+                }
+                if (!MayInterrupt)
+                {
+                    askingConsent = false;
+                    return;
+                }
+                form.Show(showError => OnMain(() =>
+                {
+                    if (showError != null) Debug.LogWarning($"Consent form failed: {showError.Message}");
                     ConsentDone();
                 }));
             }));
@@ -65,7 +109,7 @@ namespace EchoLocation.Game
 
         void StartIfAllowed()
         {
-            if (started || !ConsentInformation.CanRequestAds()) return;
+            if (started || !ConsentInformation.CanRequestAds() || !MayInterrupt) return;
             started = true;
             // Between the consent form and the first ad request, as Apple asks.
             TrackingPrompt.Ask(() => OnMain(() => MobileAds.Initialize(_ => OnMain(() =>
@@ -87,33 +131,41 @@ namespace EchoLocation.Game
             }));
         }
 
-        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done)
+        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done, Func<bool> stillWanted = null)
         {
+            string unit = UnitFor(placement);
+            int ticket = waiting.Begin(done, stillWanted);
             // Started offline, the game has no consent answer yet: ask again now that an ad is wanted.
             if (!started)
             {
-                onConsent += ok =>
+                onConsent = ok =>
                 {
-                    if (ok) ShowOrLoad(UnitFor(placement), done);
-                    else done?.Invoke(AdOutcome.Unavailable);
+                    if (ok) ShowOrLoad(unit, ticket);
+                    else waiting.Take(ticket)?.Invoke(AdOutcome.Unavailable);
                 };
                 AskConsent();
+                StartIfAllowed();
                 return;
             }
-            ShowOrLoad(UnitFor(placement), done);
+            ShowOrLoad(unit, ticket);
         }
 
-        void ShowOrLoad(string unit, Action<AdOutcome> done)
+        void ShowOrLoad(string unit, int ticket)
         {
-            if (TryShow(unit, done)) return;
+            if (!waiting.IsWaiting(ticket)) return;
+            if (Ready(unit))
+            {
+                Show(unit, ticket);
+                return;
+            }
 
-            bool waiting = true;
             void Loaded()
             {
-                if (!waiting || loading.Contains(unit)) return;
-                waiting = false;
+                if (waiting.IsWaiting(ticket) && loading.Contains(unit)) return;
                 onLoaded -= Loaded;
-                if (!TryShow(unit, done)) done?.Invoke(AdOutcome.Unavailable);
+                if (!waiting.IsWaiting(ticket)) return;
+                if (Ready(unit)) Show(unit, ticket);
+                else waiting.Take(ticket)?.Invoke(AdOutcome.Unavailable);
             }
 
             onLoaded += Loaded;
@@ -123,25 +175,29 @@ namespace EchoLocation.Game
             async void GiveUpLater()
             {
                 await Task.Delay(LoadTimeoutMs);
-                if (!waiting) return;
-                waiting = false;
+                if (!waiting.IsWaiting(ticket)) return;
                 onLoaded -= Loaded;
                 Debug.LogWarning("Rewarded ad took too long to load");
-                done?.Invoke(AdOutcome.Unavailable);
+                waiting.Take(ticket)?.Invoke(AdOutcome.Unavailable);
             }
         }
 
-        // False when no ad is ready to show.
-        bool TryShow(string unit, Action<AdOutcome> done)
+        bool Ready(string unit)
         {
             if (!rewarded.TryGetValue(unit, out RewardedAd ad)) return false;
+            if (ad.CanShowAd()) return true;
+            // Expired.
             rewarded.Remove(unit);
-            if (!ad.CanShowAd())
-            {
-                // Expired.
-                ad.Destroy();
-                return false;
-            }
+            ad.Destroy();
+            return false;
+        }
+
+        void Show(string unit, int ticket)
+        {
+            Action<AdOutcome> done = waiting.Take(ticket);
+            if (done == null) return;
+            RewardedAd ad = rewarded[unit];
+            rewarded.Remove(unit);
 
             bool earned = false, finished = false;
 
@@ -151,14 +207,13 @@ namespace EchoLocation.Game
                 if (finished) return;
                 finished = true;
                 ad.Destroy();
-                done?.Invoke(earned ? AdOutcome.Earned : otherwise);
+                done(earned ? AdOutcome.Earned : otherwise);
                 Load(unit);
             }
 
             ad.OnAdFullScreenContentClosed += () => OnMain(() => Finish(AdOutcome.Dismissed));
             ad.OnAdFullScreenContentFailed += _ => OnMain(() => Finish(AdOutcome.Unavailable));
             ad.Show(_ => OnMain(() => earned = true));
-            return true;
         }
 
         public void ShowPrivacyOptions()

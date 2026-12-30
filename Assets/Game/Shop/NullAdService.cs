@@ -13,7 +13,7 @@ namespace EchoLocation.Game
 
         public void Init() { }
 
-        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done)
+        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done, Func<bool> stillWanted = null)
         {
             var outcome = _editor ? AdOutcome.Earned : AdOutcome.Unavailable;
             if (_editor) Debug.Log($"Ads: pretend rewarded ad for {placement}: {outcome} (editor)");

@@ -30,6 +30,8 @@ namespace EchoLocation.Game
             // from 30 Hz to 120 Hz left every frame waiting ~130 ms to be
             // shown while the game itself took ~5 ms (Gor's phone, 19 Dec).
             Application.targetFrameRate = 60;
+            // One physics step per frame: at 50 Hz some frames showed no movement.
+            Time.fixedDeltaTime = 1f / 60f;
             OpenMenu = true;
             WallsOnlyTestRoom = false;
         }
@@ -57,6 +59,11 @@ namespace EchoLocation.Game
 
         public bool MenuShown { get; private set; }
 
+        // Whether the menu is what is loaded now, and a call each time it comes
+        // up: the ad service's prompts wait for it.
+        public static bool OnMenu { get; private set; }
+        public static event System.Action MenuOpened;
+
         public RoomBuilder room;
         public WaveSystem waveSystem;
         public WaveRendererGpu waveRendererGpu;
@@ -75,6 +82,7 @@ namespace EchoLocation.Game
         public void Awake()
         {
             MenuShown = OpenMenu;
+            OnMenu = MenuShown;
             if (!MenuShown) return;
             // On the menu nothing of the game runs: room, player, waves,
             // reveal, audio and clock stay off until START reloads the scene.
@@ -103,6 +111,7 @@ namespace EchoLocation.Game
             {
                 // Ad consent (where the law asks for it) and restoring bought packs start with the menu.
                 Monetization.Init();
+                MenuOpened?.Invoke();
                 LevelUnlocks.AskAgainOnce();
                 var parent = touchUi != null ? touchUi.transform.parent as RectTransform : null;
                 StartScreen.Build(parent, pauseOverlay != null ? pauseOverlay.resumeButton : null);

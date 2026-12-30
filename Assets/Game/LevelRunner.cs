@@ -78,6 +78,7 @@ namespace EchoLocation.Game
         private Text _title;
         private Text _hint;
         private float _startedAt;
+        private float _titleAge;
 
         public int WavesUsed { get; private set; }
         // Why the level was lost (red, a hunter, a dead zone, or no waves left on a boss level).
@@ -274,7 +275,9 @@ namespace EchoLocation.Game
         {
             if (_title != null)
             {
-                float t = Time.unscaledTime - _startedAt;
+                // Stands still while paused, so an interrupted player still reads it.
+                _titleAge += Time.deltaTime;
+                float t = _titleAge;
                 float a = 1f - Mathf.Clamp01((t - TitleSeconds) / TitleFadeSeconds);
                 SetAlpha(_title, a);
                 SetAlpha(_hint, 0.8f * a);

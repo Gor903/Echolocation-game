@@ -40,7 +40,7 @@ namespace EchoLocation.EditorTools
 
         public void Init() { }
 
-        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done) => done?.Invoke(Outcome);
+        public void ShowRewarded(RewardedPlacement placement, Action<AdOutcome> done, Func<bool> stillWanted = null) => done?.Invoke(Outcome);
 
         public void ShowPrivacyOptions() { }
     }

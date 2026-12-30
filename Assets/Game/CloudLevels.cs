@@ -365,15 +365,20 @@ namespace EchoLocation.Game
         private static void Install(List<CloudPack> remote, CloudPack pack, Dictionary<string, string> files)
         {
             Directory.CreateDirectory(Dir);
-            foreach (var kv in files) File.WriteAllText(Path.Combine(Dir, kv.Key + ".json"), kv.Value);
+            foreach (var kv in files) WriteWhole(Path.Combine(Dir, kv.Key + ".json"), kv.Value);
             var merged = CloudPlan.Merge(remote, _installedCopy(), pack);
-            string manifest = Path.Combine(Dir, ManifestName);
-            string temp = manifest + ".tmp";
-            File.WriteAllText(temp, CloudIndex.Write(merged));
-            if (File.Exists(manifest)) File.Delete(manifest);
-            File.Move(temp, manifest);
+            WriteWhole(Path.Combine(Dir, ManifestName), CloudIndex.Write(merged));
             _installed = merged;
             InstallDates.Note(pack.Id, ServerNowUtc);
+        }
+
+        // The old file stands until the new one is complete.
+        private static void WriteWhole(string path, string text)
+        {
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, text);
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
         }
 
         private static List<CloudPack> ReadList(string name, string what)

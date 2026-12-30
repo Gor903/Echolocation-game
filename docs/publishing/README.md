@@ -35,7 +35,7 @@ ticking — the build refuses to run if any of it drifts.
 | Where | Value |
 | --- | --- |
 | In game (title screen) | Echolocation |
-| Store listing, en-US | Echolocation |
+| Store listing, en-US | Echolocation: Dark Maze |
 | Launcher label, package, artifact | Echolocation |
 | Application id | `com.gor903.echolocation` |
 

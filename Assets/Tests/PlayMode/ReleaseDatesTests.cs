@@ -152,7 +152,7 @@ namespace EchoLocation.Tests
             StringAssert.Contains("LEVELS 41-80|COMING " + Day(14), Shown);
             StringAssert.DoesNotContain("81-120", Shown);
             Assert.IsFalse(Panel.actionButton.gameObject.activeSelf);
-            Assert.IsFalse(Panel.restoreButton.gameObject.activeSelf);
+            Assert.IsTrue(Panel.restoreButton.gameObject.activeSelf, "Restore is there before anything is for sale");
         }
 
         // Gor, 25 Dec: 41-80 were bought, then got a later day. The popup said

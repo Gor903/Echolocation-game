@@ -101,11 +101,15 @@ namespace EchoLocation.Game
                         _busy = false;
                         Say(StringKey.AdNotFinished);
                         break;
+                    case AdOutcome.Cancelled:
+                        _busy = false;
+                        Say(null);
+                        break;
                     default:
                         OpenFreeIfOnline();
                         break;
                 }
-            });
+            }, () => this != null && isActiveAndEnabled);
         }
 
         // Wi-Fi without internet looks connected to the phone, so the
