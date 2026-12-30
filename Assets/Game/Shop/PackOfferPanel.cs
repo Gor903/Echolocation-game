@@ -325,7 +325,8 @@ namespace EchoLocation.Game
                 if (this == null) return;
                 Refresh();
                 bool owned = CloudLevels.NotInstalled().Exists(PackOwnership.Owns);
-                Warn(!ok ? StringKey.StoreUnavailable : owned ? StringKey.PurchasesRestored : StringKey.NothingToRestore);
+                // A closed Apple sign-in ends here too: the store may be fine.
+                Warn(!ok ? StringKey.RestoreFailed : owned ? StringKey.PurchasesRestored : StringKey.NothingToRestore);
             });
         }
     }

@@ -99,6 +99,7 @@ namespace EchoLocation.Game
         RestorePurchases,
         PurchasesRestored,
         NothingToRestore,
+        RestoreFailed,
         Privacy,
     }
 
@@ -223,6 +224,7 @@ namespace EchoLocation.Game
             { StringKey.RestorePurchases, "Restore purchases" },
             { StringKey.PurchasesRestored, "Purchases restored" },
             { StringKey.NothingToRestore, "No purchases found" },
+            { StringKey.RestoreFailed, "Purchases not restored. Try again" },
             { StringKey.Privacy, "Privacy" },
             // Wave counter with a limit: {0} used, {1} allowed.
             { StringKey.WaveCounterLimit, "Waves {0:00} / {1:00}" },
